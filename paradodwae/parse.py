@@ -43,9 +43,10 @@ _NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
 def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
     before = norm[max(0, start - 2) : start]
     after = norm[end : end + 4]
+    after2 = norm[end + 1 : end + 5] if norm[end : end + 1] in ("은", "는", "을", "를", "도") else ""  # "허락을 못 받았어요"
     return (
         any(before.endswith(n) for n in t.negations_before)
-        or any(after.startswith(n) for n in t.negations_after)
+        or any(after.startswith(n) or (after2 and after2.startswith(n)) for n in t.negations_after)
         or bool(_NOT_THAT.match(norm[end : end + 9]))
     )
 
@@ -161,6 +162,11 @@ def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
 OEM = "위탁 제조(OEM)"
 _RESOLD = {"사입", "위탁판매", "내가 쓰던 물건"}
 _GAVE_UP = ("비싸서", "비싸", "려다", "려고했", "할까", "포기", "돈이없", "대신직접")
+def _drops(norm: str, h: Hit, k: Hit) -> bool:
+    """직구한 물건은 뒤에 '수입해서'처럼 수입한다는 말이 올 때만 버린다('타오바오에서 샀어요'는 산 곳일 뿐)."""
+    return not (h.key == "직구한 물건" and k.key == "해외 직접 수입" and "수입" not in norm[k.start : k.end])
+
+
 _SELF_MADE = ("직접", "집에서", "혼자", "손수", "제가만", "제가구", "내가만", "내가구")  # 이런 말이 있으면 약한 별칭(우리 브랜드)을 맡겨 만든 것으로 보지 않는다
 
 
@@ -169,7 +175,7 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     norm = normalize(text)
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
     hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
-    hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) for k in hits)]
+    hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) and _drops(norm, h, k) for k in hits)]
     if not hits and fact.weak and not any(w in norm for w in _SELF_MADE):  # 다른 별칭이 하나도 없고 곁말(맡긴다는 뜻의 말)이 있을 때만 약한 별칭을 본다
         weak = [
             (normalize(a), v)
@@ -179,7 +185,8 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
         ]
         hits = [h for h in _find(t, norm, weak) if not _by_others(fact, norm, h)]
     keys = {h.key for h in hits}
-    if OEM in keys and (keys & _RESOLD or (any(w in norm for w in _SELF_MADE) and any(w in norm for w in _GAVE_UP))):
+    brand = any(normalize(a) in norm for a in fact.weak.get(OEM, ()))
+    if OEM in keys and ((keys & _RESOLD and not brand) or (any(w in norm for w in _SELF_MADE) and any(w in norm for w in _GAVE_UP))):
         hits = [h for h in hits if h.key != OEM]  # "OEM으로 만든 제품을 사입", "맡기면 비싸서 집에서 직접"
     out: list[str] = []
     for h in hits:
@@ -214,7 +221,7 @@ _YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "�
 _NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "아니", "아니오", "안", "못")
 
 
-_UNSURE = ("모르", "모름", "몰라", "못했", "못함", "같은데", "같아", "듯", "확실", "아마도", "글쎄")
+_UNSURE = ("모르", "모름", "몰라", "못했", "못함", "같은데", "같아", "듯", "확실", "아마도", "글쎄", "봤", "확인", "찾았", "근데", "일부", "보여", "보이")
 
 
 def _loose_value(fact: Fact, raw: str, raw_text: str = "") -> list[str]:
