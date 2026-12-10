@@ -396,6 +396,9 @@ def check_store(t: Tables, code: str = "", items: str = "") -> str:
         return locked(t)
     except st.StoreError:
         return render_check(t, extra, day, extra_notes=["가게를 읽는 중 문제가 생겼어요"] + notes) if extra else _simple(t, "⚠️ 가게를 읽지 못했어요", "잠시 뒤 다시 해 주세요.")
+    if not shop.items and not extra:
+        return _simple(t, f"🏪 가게 {norm}에 저장된 물건이 없어요",
+                       f'"가게 코드 {norm}, 반찬 | 조리식품 | 공유주방에서 만들어 택배로 팔아요"처럼 물건을 저장하거나, 가게째 지우려면 "가게 코드 {norm} 지워 줘"라고 해 주세요.')
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     if extra:
         notes = ["이번에 함께 보낸 물건은 저장하지 않았어요. 저장하려면 \"가게에 저장해 줘\"라고 해 주세요"] + notes
@@ -500,5 +503,11 @@ def delete_store(t: Tables, code: str = "", item: str = "") -> str:
     if not done:
         return _simple(t, "🗑️ 이미 없어요", f"가게 코드 {norm}" + (f"에 '{item.strip()}'" if item.strip() else "") + "는 서버에 없어요.")
     if item.strip():
-        return _simple(t, f"🗑️ '{item.strip()}'을(를) 지웠어요", f"가게 코드 {norm}의 다른 물건은 그대로예요.")
-    return _simple(t, f"🗑️ 가게 {norm}를 지웠어요", "서버에 남은 기록이 없어요.")
+        try:
+            left = st.load_store(norm, day)
+        except (st.Locked, st.StoreError):
+            left = None
+        rest = (f"가게 코드 {norm}의 다른 물건({', '.join(i.name for i in left.items)})은 그대로예요." if left and left.items
+                else f'가게 코드 {norm}에 남은 물건이 없어요. 물건을 다시 저장하거나, 가게째 지우려면 "가게 코드 {norm} 지워 줘"라고 해 주세요.')
+        return _simple(t, f"🗑️ {josa(item.strip(), '을', '를')} 지웠어요", rest)
+    return _simple(t, f"🗑️ 가게 {josa(norm, '을', '를')} 지웠어요", "서버에 남은 기록이 없어요.")

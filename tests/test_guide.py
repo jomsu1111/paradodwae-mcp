@@ -368,3 +368,13 @@ def test_new_item_inherits_same_business_progress():
     plan = _plan(code, "김치")
     assert plan.done.get("HYG_EDU") == "2026-12-10"
     assert "LABEL_FOOD" not in plan.done  # 물건별 일은 이어받지 않는다
+
+
+def test_after_deleting_last_item():
+    """마지막 물건을 지우면 남은 물건이 없다고 알리고, 점검·안내도 빈 가게라고 답한다."""
+    t = load()
+    code = _save()
+    out = sc.delete_store(t, code, "반찬")
+    assert "반찬을 지웠어요" in out and "남은 물건이 없어요" in out
+    assert "저장된 물건이 없어요" in sc.check_store(t, code)
+    assert "저장된 물건이 없어요" in g.guide_step(t, code)

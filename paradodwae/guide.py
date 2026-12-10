@@ -364,6 +364,8 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
         shop = st.load_store(norm, day)
         if shop is None:
             return not_found(t, norm)
+        if not shop.items:
+            return _simple(t, f"🧭 가게 {norm}에 저장된 물건이 없어요", '안내할 물건을 먼저 "가게에 저장해 줘"로 저장해 주세요.')
         it = _pick_item(shop, item)
         if it is None:
             names = ", ".join(i.name for i in shop.items) or "(없음)"
