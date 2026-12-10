@@ -632,13 +632,30 @@ rules:
     sources: [IMPFOOD_15, FSA_RULE38_IMPORT, FSA_ENF21_5_SOBUN, IMPFOOD_20, IMPFOOD_4]
     contacts: [MFDS, GU_HYGIENE, KCS]
 
+  - id: P_ABROAD_AGENT_SOBUN_BANNED
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 구매대행, processing: 소분, sobun_ban: 해당}
+    verdict: 팔 수 없음
+    reason: 구매대행으로 들여온 식품도 나눠 담아 팔면 소분 규정이 그대로 적용돼요. 통·병조림, 레토르트, 어육제품, 전분, 장류·식초(개별 포장 제외) 등은 나눠 담아 팔 수 없어요
+    sources: [FSA_RULE38_IMPORT]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: P_ABROAD_AGENT_SOBUN_HOME
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 구매대행, processing: 소분, workplace: 집 주방}
+    verdict: 팔 수 없음
+    reason: 식품을 나눠 담는 곳은 집과 분리돼 있어야 해서, 구매대행으로 들여온 식품도 집에서는 소분해 팔 수 없어요
+    sources: [FSA_RULE_B14_5, FSA_RULE38_IMPORT]
+    contacts: [GU_HYGIENE]
   - id: P_ABROAD_SOBUN
     axis: 영업
-    when: {category: 가공식품 유통, source_group: 해외, processing: 소분}
-    verdict: 판정 불가
-    reason: 해외 식품을 구매대행으로 들여와 나눠 담아 파는 경우는 판정하지 못했어요. 구매대행업은 소비자 주문을 받아 수입하는 영업이라서, 들여온 식품을 나눠 담아 파는 거래를 정한 조문을 원문에서 찾지 못했어요
-    sources: []
-    contacts: [MFDS]
+    when: {category: 가공식품 유통, source: 해외 구매대행, processing: 소분}
+    verdict: 조건부
+    reason: 구매대행업은 소비자의 요청에 따라 구매를 대신해 수입하는 영업이에요. 미리 들여와 나눠 담아 파는 건 여기에 들지 않고 수입해서 파는 영업이라서, 수입식품등 수입·판매업 등록과 수입신고에 더해 나눠 담는 일은 식품소분업 신고 대상이에요(소분 대상 식품에 수입식품도 들어가요)
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, FOOD_IMPORT_KEEP, HYG_EDU, FACILITY_SOBUN, REPORT_SOBUN, BIZ_REG, LABEL_SOBUN]
+    sources: [IMPFOOD_ENF2, IMPFOOD_15, FSA_RULE38_IMPORT, FSA_ENF21_5_SOBUN, IMPFOOD_20, IMPFOOD_4]
+    contacts: [MFDS, GU_HYGIENE, KCS]
+
 
   - id: P_ABROAD_AGENT
     axis: 영업
@@ -719,13 +736,23 @@ rules:
     sources: [HFA_RULE_B4_3, HFA_6_3, HFA_12_3, HFA_RULE_B4_4]
     contacts: [MFDS]
 
+  - id: H_ABROAD_IMPORT_SOBUN
+    axis: 영업
+    when: {category: 건강기능식품, source: 해외 직접 수입, processing: 소분}
+    verdict: 조건부
+    reason: 해외에서 직접 들여온 건강기능식품을 나눠 담아 파려면 수입식품등 수입·판매업 등록과 수입신고에 더해 맞춤형건강기능식품판매업 신고가 필요해요. 수입된 건강기능식품을 소분한 것도 맞춤형건강기능식품이고, 건강기능식품판매업자는 포장된 건강기능식품을 소분해 팔 수 없어요. 관리사가 상담한 소비자에게만 팔 수 있어요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, HFOOD_EDU_CUSTOM, HFOOD_CUSTOM_MANAGER, HFOOD_CUSTOM_REPORT, HFOOD_CUSTOM_SELL, HFOOD_CUSTOM_LABEL, BIZ_REG]
+    sources: [IMPFOOD_15, HFA_3_1_2, HFA_6_3, HFA_12_3, HFA_RULE_B4_3, HFA_RULE_B4_4]
+    contacts: [MFDS]
   - id: H_SOBUN
     axis: 영업
-    when: {category: 건강기능식품, processing: 소분}
-    verdict: 판정 불가
-    reason: 해외에서 들여온 건강기능식품을 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
-    sources: []
+    when: {category: 건강기능식품, source: 해외 구매대행, processing: 소분}
+    verdict: 조건부
+    reason: 구매대행업은 소비자의 요청에 따라 구매를 대신해 수입하는 영업이에요. 미리 들여와 나눠 담아 파는 건 여기에 들지 않고 수입해서 파는 영업이라서, 수입식품등 수입·판매업 등록과 수입신고에 더해 맞춤형건강기능식품판매업 신고가 필요해요(건강기능식품판매업자는 포장된 건강기능식품을 소분해 팔 수 없어요). 관리사가 상담한 소비자에게만 팔 수 있어요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, HFOOD_EDU_CUSTOM, HFOOD_CUSTOM_MANAGER, HFOOD_CUSTOM_REPORT, HFOOD_CUSTOM_SELL, HFOOD_CUSTOM_LABEL, BIZ_REG]
+    sources: [IMPFOOD_ENF2, IMPFOOD_15, HFA_3_1_2, HFA_6_3, HFA_12_3, HFA_RULE_B4_3, HFA_RULE_B4_4]
     contacts: [MFDS]
+
 
   - id: H_ABROAD_AGENT
     axis: 영업
@@ -800,10 +827,12 @@ rules:
   - id: C_ABROAD_SOBUN
     axis: 영업
     when: {category: 화장품, source_group: 해외, processing: 소분}
-    verdict: 판정 불가
-    reason: 해외 화장품을 구매대행으로 들여와 나눠 담아 파는 경우는 판정하지 못했어요. 구매대행(수입대행형 거래)에서 나눠 담아 파는 일을 정한 조문을 원문에서 찾지 못했어요
-    sources: []
-    contacts: [MFDS]
+    verdict: 조건부
+    reason: 구매대행(수입대행형 거래)으로 들여온 화장품이라도 내용물을 나눠 파는 건 맞춤형화장품판매업 신고를 한 곳(조제관리사 필요)만 할 수 있어요. 미리 들여와 나눠 팔려면 화장품책임판매업 등록과 정식 수입신고에 더해 맞춤형화장품판매업 신고가 필요해요
+    steps: [REGISTER_COSMETIC_RESP, CUSTOMS_IMPORT, REPORT_CUSTOM_COSMETIC, BIZ_REG]
+    sources: [COS_3, COS_2_3_2, COS_ENF2_IMPORT, COS_16_SOBUN, COS_3_2]
+    contacts: [MFDS, KCS]
+
 
   - id: C_ABROAD_AGENT
     axis: 영업
@@ -1232,13 +1261,21 @@ rules:
     sources: [MDA_6_15, MDA_26, CUSTOMS_241, MFDS_MDA_IMPORT]
     contacts: [MFDS, KCS]
 
+  - id: X_MEDDEV_JIKGU_USED
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 직구한 물건, opened: 뜯음}
+    verdict: 팔 수 없음
+    reason: 쓰던 의료기기를 개인끼리 중고로 파는 것은 현행 법령상 금지라고 식약처가 답했어요. 해외에서 직접 산 의료기기는 자가사용 수입 면제 대상도 아닐 것이라고 식약처가 안내했어요. 중고 의료기기는 품질과 안전을 책임질 수 있는 의료기기 업체만 사고팔 수 있어요
+    sources: [MFDS_MDA_USED, MDA_RULE39, MFDS_MDA_IMPORT]
+    contacts: [MFDS, KCS]
   - id: X_MEDDEV_JIKGU
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기, source: 직구한 물건}
     verdict: 판정 불가
-    reason: 허가·인증·신고를 받지 않은 의료기기는 누구든지 팔 수 없고, 해외에서 직접 산 의료기기는 자가사용 수입 면제 대상이 아닐 것이라고 식약처가 안내했어요. 다만 쓰다 남은 직구 의료기기를 되파는 경우를 직접 다룬 조문은 못 찾았어요. 식약처에 물어보세요
+    reason: 허가·인증·신고를 받지 않은 의료기기는 누구든지 팔 수 없고, 해외에서 직접 산 의료기기는 자가사용 수입 면제 대상이 아닐 것이라고 식약처가 안내했어요. 다만 뜯지 않은 직구 의료기기를 되파는 경우를 직접 다룬 조문은 못 찾았어요. 식약처에 물어보세요
     sources: [MDA_26, MFDS_MDA_IMPORT, MDA_RULE32, MDA_IMPORT_EXEMPT]
     contacts: [MFDS, KCS]
+
 
   - id: X_MEDDEV_AGENCY
     axis: 영업
@@ -1335,6 +1372,18 @@ rules:
     sources: [PHARM_2_7, PHARM_44]
     contacts: [MFDS]
 
+  - id: X_QUASI_USED_SEALED
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source: 내가 쓰던 물건, opened: 안 뜯음}
+    verdict: 팔 수 있음
+    reason: 국내에서 허가·신고된 의약외품을 사서 뜯지 않은 채 개인이 되파는 건 따로 판매 허가나 신고가 필요 없어요. 식약처는 적법하게 허가(신고)받아 제조(수입)된 의약외품은 판매자 자격을 따로 제한하지 않는다고 답했어요. 다만 불결하거나 오염·변질된 의약외품은 누구든지 팔 수 없어요
+    sources: [MFDS_QUASI_SELLER, PHARM_2_7, PHARM_62, PHARM_66]
+    contacts: [MFDS]
+
+# ── 조문만으로 정하지 못해 바꾸지 않은 규칙 (판정 불가 유지) ──
+# L_EGG_COOKED (삶은·구운 달걀): 알가열제품 정의는 식품공전 제5 18-1 알가공품에 있으나 시행령 제2조제4항의 용어는 '알가열성형제품'이라 같은 것인지 조문으로 못 정함.
+# X_MEDDEV_AGENCY (의료기기 구매대행): 구매대행을 직접 다룬 조문·식약처 해석을 못 찾음(의약외품과 달리 해석이 없음).
+# X_MEDDEV_COVID (코로나 자가검사키트): 고시 제54조제3호가 식약처장 공고 장소를 가리키는데 현행 공고 원문을 못 찾음.
   - id: X_QUASI_USED
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의약외품, source: 내가 쓰던 물건}
