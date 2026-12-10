@@ -129,10 +129,22 @@ def check_wordings(t: Tables | None = None) -> list[str]:
     return errors
 
 
+NEGATIONS_AFTER = ("아님", "아니", "아닙", "절대아", "없")
+
+
 def wording_hits(platform: str, copy: str, category: str | None = None) -> list[PlatformWording]:
     """분류가 정해져 있으면 그 분류에 걸리는 표현만. '특A급'처럼 긴 표현이 걸리면 그 안의 'A급'은 따로 세지 않는다."""
     norm = normalize(copy or "")
-    cands = [w for w in wordings() if w.platform == platform and w.phrase in norm
+
+    def used(ph: str) -> bool:  # '가품 아님'·'이미테이션 아니에요'처럼 바로 뒤에서 부정하면 쓴 것으로 치지 않는다
+        i = norm.find(ph)
+        while i >= 0:
+            if not norm.startswith(NEGATIONS_AFTER, i + len(ph)):
+                return True
+            i = norm.find(ph, i + 1)
+        return False
+
+    cands = [w for w in wordings() if w.platform == platform and used(w.phrase)
              and (not w.categories or category is None or category in w.categories)]
     cands.sort(key=lambda w: -len(w.phrase))
     out: list[PlatformWording] = []

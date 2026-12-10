@@ -950,3 +950,10 @@ scenarios:
     tool: check_sale
     args: {message: "텀블러 사입해서 팔래요", item: "텀블러"}
     expect: ["아직 정할 수 없어요", "식품용 표시"]
+
+  # ---- 앱이 막는 문구(쿠팡·당근·번개장터) ----
+  - id: PW1
+    title: 번개장터 판매글에 레플리카·카톡 유도 → 앱 정책 표현 2개, "가품 아님"은 안 셈
+    tool: check_listing
+    args: {copy: "가품 아님! 레플리카 아니고 정품급이에요. 문의는 카톡으로", item: "운동화", category: "전기·생활용품", platform: "번개장터"}
+    expect: ["번개장터 정책상 쓰면 안 되는 표현", "\"카톡\""]

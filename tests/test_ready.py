@@ -102,3 +102,10 @@ def test_real_platform_wording_rows():
     out = check_listing(load(), platform="스마트스토어", copy="건선에도 순한 비누", item="수제 비누", category="화장품")
     assert "🚫 스마트스토어 정책상 쓰면 안 되는 표현 1개" in out and "\"건선\"" in out
     assert "정책상 쓰면 안 되는 표현" not in check_listing(load(), platform="스마트스토어", copy="건선", item="반찬", category="조리식품")
+
+
+def test_platform_wording_negation_and_messenger():
+    from paradodwae import market
+    assert market.wording_hits("당근", "정품이에요 가품 아님") == []
+    assert [w.display for w in market.wording_hits("당근", "가품이지만 상태 좋아요")] == ["가품"]
+    assert [w.display for w in market.wording_hits("번개장터", "문의는 카톡으로 주세요")] == ["카톡"]
