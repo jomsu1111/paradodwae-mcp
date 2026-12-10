@@ -168,6 +168,42 @@ rules:
     sources: [FOREST_36]
     contacts: [GU_FOREST]
 
+  # ── 축산물(일부): 직접 만든 육가공품, 받아서 파는 고기. 계란·꿀 등은 규칙 없음 → 판정 불가 ──
+  - id: L_MEAT_PROC_MAKE
+    axis: 영업
+    when: {category: 축산물, meat_kind: 육가공품, source: 직접 제조}
+    verdict: 조건부
+    reason: 육포·소시지 같은 식육가공품을 만들어 팔려면 작업장마다 시·도의 식육가공업 허가를 받거나, 고기를 파는 가게에서 직접 최종 소비자에게만 판다면 식육즉석판매가공업 신고를 해야 해요. 둘 다 법이 정한 시설을 갖춰야 해요
+    steps: [LIVESTOCK_PROC_PERMIT, BIZ_REG]
+    sources: [LPA_ENF21_PROC, LPA_22_24]
+    contacts: [GU_HYGIENE]
+
+  - id: L_POULTRY_CONSIGN
+    axis: 영업
+    when: {category: 축산물, meat_kind: 닭·오리 고기, source: 위탁판매}
+    verdict: 팔 수 있음
+    reason: 닭·오리 고기를 통신판매하면서 보관·배송을 식육판매업 등 축산물 영업자에게 맡기면 식육판매업 신고를 하지 않아도 돼요
+    steps: [BIZ_REG]
+    sources: [LPA_ENF21_SALE]
+    contacts: [GU_HYGIENE]
+
+  - id: L_MEAT_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: [소·돼지 등 고기, 닭·오리 고기], source_group: 국내 유통}
+    verdict: 조건부
+    reason: 고기(식육·포장육)를 받아서 파는 것은 식육판매업이라, 법이 정한 시설을 갖추고 구청에 신고해야 해요
+    steps: [MEAT_SALE_REPORT, BIZ_REG]
+    sources: [LPA_ENF21_SALE, LPA_22_24]
+    contacts: [GU_HYGIENE]
+
+  - id: L_NOT_YET
+    axis: 영업
+    when: {category: 축산물}
+    verdict: 판정 불가
+    reason: 계란·꿀·우유, 직접 기른 가축의 고기, 받아서 파는 육가공품은 규모·방식별 예외가 많아 아직 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요
+    sources: []
+    contacts: [GU_HYGIENE]
+
   # ── 해외형: 직구한 물건 되팔기(유통 분류 공통) ──────────────────────────
   - id: J_RESELL
     axis: 영업
@@ -483,6 +519,15 @@ rules:
     reason: KC 대상도 안전기준준수 품목도 아닌 공예품은 따로 인증 없이 팔 수 있어요
     steps: [BIZ_REG]
     sources: [JEONAN_RULE_ANNEX, JEONAN_RULE_B6]
+    contacts: [KATS]
+
+  - id: K_RESELL_STD
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 국내 유통, kc_target: 대상 아님, std_item: 해당}
+    verdict: 조건부
+    reason: 장신구·가죽제품·옷 같은 안전기준준수 품목은 받아서 파는 사람도 안전기준 표시가 없는 제품을 팔거나 진열·보관하면 안 돼요. 받은 제품에 표시가 붙어 있는지 확인하세요
+    steps: [STD_MARK_CHECK, BIZ_REG]
+    sources: [JEONAN_30, JEONAN_RULE_B6]
     contacts: [KATS]
 
   - id: K_UNMARKED_FREE

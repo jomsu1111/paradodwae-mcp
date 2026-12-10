@@ -49,6 +49,7 @@ async def check_sale(
     message: str,
     item: str = "",
     category: str = "",
+    meat_kind: str = "",
     source: str = "",
     bought_for: str = "",
     fisher: str = "",

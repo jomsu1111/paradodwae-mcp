@@ -32,9 +32,11 @@ categories:
     contacts: [GU_HYGIENE, NFQS]
     contrast: processing
   축산물:
-    desc: 고기·계란·우유·꿀·육포·소시지 등 축산물(꿀 포함)
-    implemented: false
+    desc: 고기·계란·우유·꿀·육포·소시지 등 축산물(꿀 포함). 직접 만든 육포·소시지 같은 육가공품과 받아서 파는 고기만 판정하고, 계란·꿀·우유와 직접 기른 가축은 판정 불가 + 문의처
+    implemented: true
+    axes: [영업, 판매방식, 권리, 광고]
     contacts: [GU_HYGIENE, MFDS]
+    contrast: source
   가공식품 유통:
     processing_group: 유통
     axes: [영업, 판매방식, 표시, 권리, 광고]

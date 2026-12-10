@@ -4,7 +4,7 @@
 # - groups: 규칙 조건에서 값 묶음 이름으로 쓸 수 있다(processing_group 같은 파생 사실).
 # 별칭은 짧은 낱말이 엉뚱한 곳에 걸리지 않도록 되도록 구체적으로 적는다.
 
-order: [source, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y]
+order: [meat_kind, source, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y]
 
 negations:
   before: ["안"]
@@ -329,6 +329,24 @@ facts:
       집에서 번식: 집에서 낳은 새끼를 팔면
       사 와서 되팔기: 사 온 동물을 되팔면
       키우던 동물: 키우던 동물을 보내면
+
+  meat_kind:
+    show_label: true
+    label: 축산물 종류
+    values:
+      소·돼지 등 고기: [소고기, 돼지고기, 한우, 한돈, 삼겹살, 목살, 갈비, 등심, 안심, 정육, 양고기, 염소고기]
+      닭·오리 고기: [닭고기, 생닭, 닭가슴살, 닭다리, 오리고기, 생오리]
+      육가공품: [육포, 소시지, 햄, 베이컨, 떡갈비, 양념육, 훈제고기]
+      계란: [계란, 달걀, 유정란, 메추리알]
+      그 외: [꿀, 벌꿀, 우유, 치즈, 버터, 요거트]
+    question: 생고기(소·돼지 등)인가요, 닭·오리 고기인가요, 육포·소시지 같은 육가공품인가요, 계란인가요, 꿀·우유 같은 그 외 것인가요?
+    example_value: 육가공품
+    phrases:
+      소·돼지 등 고기: 소·돼지 고기면
+      닭·오리 고기: 닭·오리 고기면
+      육가공품: 육가공품이면
+      계란: 계란이면
+      그 외: 꿀·우유 등이면
 
   ticket_kind:
     label: 표 종류
