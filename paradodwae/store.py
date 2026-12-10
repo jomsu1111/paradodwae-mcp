@@ -340,16 +340,18 @@ def delete(code: str, item: str, today: date) -> bool:
         con.close()
 
 
-def set_progress(store: Store, item: str, step: str, today: date, done: bool, renew: bool = False) -> None:
+def set_progress(store: Store, item: str, step: str, today: date, done: bool, renew: bool = False, on: date | None = None) -> None:
     """할 일 하나를 완료로 적거나(done) 지운다. item은 저장된 물건 이름 그대로, 가게 단위 할 일은 "".
-    renew면 다시 한 날로 완료일을 바꾼다(보건증 다시 받기처럼 주기가 있는 할 일)."""
+    renew면 다시 한 날로 완료일을 바꾼다(보건증 다시 받기처럼 주기가 있는 할 일).
+    on을 주면 완료일은 그 날로 적는다(같은 영업 물건에서 이어받을 때). 가게를 쓴 날은 today."""
     d = today.isoformat()
+    when = (on or today).isoformat()
     con = _connect()
     try:
         with con:
             if done:
                 verb = "REPLACE" if renew else "IGNORE"  # 보통은 첫 완료일 유지
-                con.execute(f"INSERT OR {verb} INTO progress VALUES (?, ?, ?, ?)", (store.key, item, step, d))
+                con.execute(f"INSERT OR {verb} INTO progress VALUES (?, ?, ?, ?)", (store.key, item, step, when))
             else:
                 con.execute("DELETE FROM progress WHERE key = ? AND item = ? AND step = ?", (store.key, item, step))
             con.execute("UPDATE stores SET used_on = ? WHERE key = ?", (d, store.key))
@@ -358,9 +360,9 @@ def set_progress(store: Store, item: str, step: str, today: date, done: bool, re
     finally:
         con.close()
     if done and renew:
-        store.progress[(item, step)] = d
+        store.progress[(item, step)] = when
     elif done:
-        store.progress.setdefault((item, step), d)
+        store.progress.setdefault((item, step), when)
     else:
         store.progress.pop((item, step), None)
     store.used_on = d

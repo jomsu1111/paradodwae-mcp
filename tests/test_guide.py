@@ -355,3 +355,16 @@ def test_done_asks_to_keep_document():
     code = _save()
     out = g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
     assert "받은 서류(위생교육 수료증)를 갖고 있는지" in out and '"1번 취소"' in out
+
+
+def test_new_item_inherits_same_business_progress():
+    """반찬에서 신고·위생교육을 끝낸 뒤 김치를 새로 저장하면, 김치도 그 일을 끝낸 것으로 이어받는다(끝낸 날 그대로)."""
+    t = load()
+    code = _save()
+    g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
+    g.guide_step(t, code, "반찬", "done", "제품마다 표시사항 붙이기")
+    out = sc.save_store(t, KIMCHI, code=code)
+    assert "이어받았어요: 김치: 식품위생교육 받기" in out
+    plan = _plan(code, "김치")
+    assert plan.done.get("HYG_EDU") == "2026-12-10"
+    assert "LABEL_FOOD" not in plan.done  # 물건별 일은 이어받지 않는다

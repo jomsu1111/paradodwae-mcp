@@ -71,6 +71,25 @@ def siblings(t: Tables, shop: st.Store, it: st.StoredItem, sid: str) -> list[str
     return out
 
 
+def inherit_progress(t: Tables, shop: st.Store, day) -> list[str]:
+    """새로 저장한 물건이 같은 영업을 하는 물건에서 이미 끝낸 신고·교육·만들 곳을 이어받는다(끝낸 날 그대로).
+    이어받은 '물건: 할 일' 목록을 돌려준다."""
+    from datetime import date as _date
+    ids = {it.name: step_ids(t, analyze_stored(t, it)[1]) for it in shop.items}
+    out = []
+    for it in shop.items:
+        mine = _biz(t, ids[it.name])
+        for sid in mine:
+            if (it.name, sid) in shop.progress:
+                continue
+            got = [shop.progress[(o.name, sid)] for o in shop.items
+                   if o.name != it.name and (o.name, sid) in shop.progress and _biz(t, ids[o.name]) == mine]
+            if got:
+                st.set_progress(shop, it.name, sid, day, True, on=_date.fromisoformat(min(got)))
+                out.append(f"{it.name}: {t.steps[sid].title}")
+    return out
+
+
 def _keep_doc(t: Tables, sid: str) -> str:
     """끝냈다고 할 때, 그 단계에서 받아야 하는 서류를 갖고 있는지 스스로 확인하게 한다(서버는 서류를 확인하지 못한다)."""
     docs = [t.docs[d] for d in t.steps[sid].gives if d in t.docs]

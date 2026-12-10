@@ -447,12 +447,16 @@ def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> 
         baseline = st.mark_checked(shop, day)
         if said_orders:
             st.set_orders(shop, *said_orders, day)
+        from .guide import inherit_progress  # guide가 이 모듈을 불러 쓰므로 여기서 불러온다
+        got = inherit_progress(t, shop, day)
     except st.Locked:
         return locked(t)
     except st.StoreError:
         return render_check(t, entries, day, extra_notes=[SAVE_FAILED] + notes)
     if over:
         notes = [f"가게에는 물건을 {st.MAX_ITEMS}개까지 저장해요. 저장하지 못한 물건: {', '.join(over)}"] + notes
+    if got:
+        notes = [f"같은 영업이라 이미 끝낸 일을 이어받았어요: {', '.join(got)}"] + notes
     if not top:
         names = ", ".join(s.name for s in stored)
         top = [f"### 🏪 가게 {norm}에 저장했어요 — {names}"]
