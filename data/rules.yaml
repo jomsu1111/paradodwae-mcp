@@ -746,7 +746,7 @@ rules:
     verdict: 조건부
     reason: 화장품 내용물을 나눠 담아 팔려면 맞춤형화장품판매업 신고와 조제관리사가 필요해요
     steps: [REPORT_CUSTOM_COSMETIC, BIZ_REG]
-    sources: [COS_16, COS_3_2]
+    sources: [COS_16, COS_3_2, COS_16_SOBUN]
     contacts: [MFDS]
 
   - id: C_RESELL

@@ -117,7 +117,7 @@ steps:
   REPORT_CUSTOM_COSMETIC:
     title: 식약처에 맞춤형화장품판매업 신고
     detail: 시설을 갖추고 맞춤형화장품조제관리사(일부 제품은 소분 교육 받은 종업원)를 둬야 해요.
-    sources: [COS_3_2, COS_16]
+    sources: [COS_3_2, COS_16, COS_16_SOBUN]
     how: 정부24나 의약품안전나라에서 온라인으로 신고하거나, 방문·우편으로 판매업소 소재지 관할 지방식품의약품안전청에 해요. 맞춤형화장품조제관리사 자격증 사본과 시설 명세서를 내고, 처리기간은 총 15일이에요. 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요.
     how_sources: [GOV24_COS_CUSTOM, MFDS_SEOUL_CUSTOM]
     where:
@@ -216,19 +216,19 @@ steps:
   REGISTER_FOOD_AGENCY:
     title: 식약처(지방청)에 수입식품등 인터넷 구매대행업 등록
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
-    sources: [IMPFOOD_15, IMPFOOD_ENF2]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
   REGISTER_FOOD_IMPORT:
     title: 식약처(지방청)에 수입식품등 수입·판매업 등록
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
-    sources: [IMPFOOD_15, IMPFOOD_ENF2]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
   FOOD_AGENCY_DECLARE:
     title: 주문마다 통관 전에 구매대행 수입신고
     detail: 지방식약청에 구매대행 수입신고서를 내요. 한글 표시사항은 생략할 수 있어요.
-    sources: [IMPFOOD_20]
+    sources: [IMPFOOD_20, IMPFOOD_RULE27]
   FOOD_IMPORT_DECLARE:
     title: 들여올 때마다 식약처 수입신고
     detail: 한글 표시가 된 포장지(또는 스티커)를 갖춰 신고하고, 검사에 맞아야 팔 수 있어요.
-    sources: [IMPFOOD_20]
+    sources: [IMPFOOD_20, IMPFOOD_RULE27]
   FOOD_IMPORT_KEEP:
     title: 수입신고확인증·신고필증 2년 보관
     detail: 지방식품의약품안전청이 내준 수입신고확인증과 세관이 내준 신고필증을 발급일부터 2년 보관해요.
