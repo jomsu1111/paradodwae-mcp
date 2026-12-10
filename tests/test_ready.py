@@ -70,7 +70,8 @@ def test_code_uses_stored_item_and_progress():
 def test_penalty_lines_for_left_steps():
     t = load()
     step = dataclasses.replace(t.steps["REPORT_JUKSEOK"], penalty="신고 없이 팔면 벌칙을 받아요(시험용)", penalty_sources=("FSA_RULE52",))
-    t2 = dataclasses.replace(t, steps={**t.steps, "REPORT_JUKSEOK": step})
+    bare = {k: dataclasses.replace(v, penalty="", penalty_sources=()) for k, v in t.steps.items()}  # 실제 벌칙이 앞 칸을 채우지 않게
+    t2 = dataclasses.replace(t, steps={**bare, "REPORT_JUKSEOK": step})
     out = ready.check_before_upload(t2, message="공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
     assert "**⚖️ 안 하고 팔면**\n- 구청 위생과에 즉석판매제조·가공업 신고: 신고 없이 팔면 벌칙을 받아요(시험용)" in out
 
@@ -109,3 +110,9 @@ def test_platform_wording_negation_and_messenger():
     assert market.wording_hits("당근", "정품이에요 가품 아님") == []
     assert [w.display for w in market.wording_hits("당근", "가품이지만 상태 좋아요")] == ["가품"]
     assert [w.display for w in market.wording_hits("번개장터", "문의는 카톡으로 주세요")] == ["카톡"]
+
+
+def test_real_penalties_show_before_upload():
+    out = ready.check_before_upload(load(), message="공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
+    block = out.split("**⚖️ 안 하고 팔면**")[1]
+    assert "과태료" in block or "벌금" in block

@@ -159,7 +159,8 @@ def check_before_upload(t: Tables, message: str = "", item: str = "", category: 
         if left:
             names = " → ".join(t.steps[s].title for s in left) if level < 1 else f"{len(left)}개"
             blocks.append(f"**📋 남은 할 일:** {names}")
-            pens = [t.steps[s] for s in left if t.steps[s].penalty][:SHOW_PENALTIES]
+            # 무거운 벌칙(징역)부터: 과태료만 셋 보이고 무신고 영업이 가려지지 않게. 같은 무게면 할 일 순서
+            pens = sorted((t.steps[s] for s in left if t.steps[s].penalty), key=lambda x: "징역" not in x.penalty)[:SHOW_PENALTIES]
             if pens and level < 2:
                 blocks.append("**⚖️ 안 하고 팔면**\n" + "\n".join(f"- {s.title}: {s.penalty}" for s in pens))
             hint = f'가게 코드 {stored and st.normalize_code(code)}로 "하나씩 안내해 줘"' if stored else '"가게에 저장해 줘" 다음 "하나씩 안내해 줘"'
