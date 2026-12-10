@@ -11,11 +11,11 @@ from functools import lru_cache
 import yaml
 
 from .formatting import MAX_CHARS, RULE, _footer, josa
-from .parse import parse
+from .parse import normalize, parse
 from .tables import DATA_DIR, Tables
 
 BLANK = "＿＿"
-NAME_FIELDS = ("품명", "제품명", "품목 또는 명칭", "품목 및 제품명")
+NAME_FIELDS = ("품명", "제품명", "품목 또는 명칭", "품목 및 제품명", "도서명")
 
 
 @lru_cache(maxsize=1)
@@ -42,14 +42,21 @@ def check(t: Tables) -> list[str]:
         for k, vs in (m.get("when") or {}).items():
             if k not in t.facts or any(v not in t.facts[k].values for v in vs):
                 errors.append(f"notice map: 조건 {k}")
+        if "words" in m and not all(isinstance(w, str) and w for w in m["words"]):
+            errors.append(f"notice map {m['group']}: 빈 낱말")
     n = d["notice"]
     if not n["url"].startswith("https://www.law.go.kr/") or len(str(n["checked"])) != 10:
         errors.append("notice: 주소·확인일")
     return errors
 
 
-def pick(category: str | None, facts: dict[str, str]) -> dict | None:
+def pick(category: str | None, facts: dict[str, str], name: str = "") -> dict | None:
+    """name(물건 이름)이 words 중 하나로 끝나는 줄을 먼저 본다. 합성어는 뒤가 머리라서 끝만 본다."""
+    head = normalize(name)
     for m in table()["map"]:
+        words = m.get("words")
+        if words and not (head and any(head.endswith(normalize(w)) for w in words)):
+            continue
         if category in m["category"] and all(facts.get(k) in vs for k, vs in (m.get("when") or {}).items()):
             return m
     return None
@@ -83,8 +90,8 @@ def make_notice(t: Tables, message: str = "", item: str = "", category: str = ""
             "### ❓ 상품정보제공고시: 무엇을 파는지 알려 주세요\n"
             f"물건 이름과 분류를 알려 주면 고시의 품목군과 채울 칸을 보여 드려요. 분류: {cats}\n\n{tail}"
         )
-    m = pick(p.category, p.facts)
     name = p.name or item
+    m = pick(p.category, p.facts, name)
     if m is None:
         return (
             f"### ❔ 상품정보제공고시: {josa(p.category, '은', '는')} 칸을 만들지 않았어요\n"

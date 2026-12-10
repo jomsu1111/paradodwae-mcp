@@ -68,9 +68,9 @@ def test_item_limit():
 def test_30_day_purge(monkeypatch):
     t = load()
     code = _code(sc.save_store(t, ITEMS))
-    monkeypatch.setenv("PARADODWAE_TODAY", "2027-01-10")
+    monkeypatch.setenv("PARADODWAE_TODAY", "2027-01-09")
     assert "가게 점검" in sc.check_store(t, code=code)  # 30일째: 아직 있음, 사용일 갱신
-    monkeypatch.setenv("PARADODWAE_TODAY", "2027-02-10")
+    monkeypatch.setenv("PARADODWAE_TODAY", "2027-02-09")
     assert "찾지 못했어요" in sc.check_store(t, code=code)
 
 
@@ -80,7 +80,7 @@ def test_same_day_recheck_is_identical(monkeypatch):
     monkeypatch.setenv("PARADODWAE_TODAY", "2026-12-20")
     first = sc.check_store(t, code=code)
     second = sc.check_store(t, code=code)
-    assert first == second and "지난 점검(2026-12-11)" in first
+    assert first == second and "지난 점검(2026-12-10)" in first
 
 
 def test_store_full(monkeypatch):

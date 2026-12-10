@@ -32,7 +32,7 @@ categories:
     contacts: [GU_HYGIENE, NFQS]
     contrast: processing
   축산물:
-    desc: 고기·계란·우유·꿀·육포·소시지 등 축산물(꿀 포함). 직접 만든 육포·소시지 같은 육가공품, 받아서 파는 고기·달걀만 판정하고, 직접 생산한 계란·꿀·우유와 직접 기른 가축은 판정 불가 + 문의처
+    desc: 고기·계란·메추리알·우유·치즈·꿀·육포·소시지 등 축산물(꿀 포함). 해외에서 들여오는 축산물, 삶은 알 같은 알가공품, 꿀 가공품·로열젤리는 판정 불가 + 문의처
     implemented: true
     axes: [영업, 판매방식, 권리, 광고]
     contacts: [GU_HYGIENE, MFDS]
@@ -90,7 +90,7 @@ categories:
     contrast: rights
     contacts: [KCC]
   판매 제한 품목:
-    desc: 술·담배·의약품·콘택트렌즈·반려동물(분양 포함) 등 법으로 온라인 판매를 막거나 따로 허가가 필요한 것
+    desc: 술·담배·의약품·콘택트렌즈·반려동물(분양 포함)·의료기기(체온계·혈압계·콘돔 등)·의약외품(생리대·보건용 마스크 등) 등 법으로 온라인 판매를 막거나 따로 허가·신고가 필요한 것
     implemented: true
     axes: [영업]
     contacts: [MFDS]

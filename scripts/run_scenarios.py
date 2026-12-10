@@ -71,11 +71,11 @@ def run_one(sc: dict) -> str:
         store.reset_guard()
         try:
             if "steps" not in sc:
-                os.environ["PARADODWAE_TODAY"] = str(sc.get("today", "2026-12-11"))
+                os.environ["PARADODWAE_TODAY"] = str(sc.get("today", "2026-12-10"))
                 return _call(sc["tool"], sc["args"])
             outs, code = [], ""
             for i, step in enumerate(sc["steps"], 1):
-                os.environ["PARADODWAE_TODAY"] = str(step.get("today", "2026-12-11"))
+                os.environ["PARADODWAE_TODAY"] = str(step.get("today", "2026-12-10"))
                 args = {k: str(v).replace("{code}", code) for k, v in step["args"].items()}
                 out = _call(step["tool"], args)
                 m = CODE.search(out)

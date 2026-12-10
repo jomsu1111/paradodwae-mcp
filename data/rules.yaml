@@ -168,7 +168,7 @@ rules:
     sources: [FOREST_36]
     contacts: [GU_FOREST]
 
-  # ── 축산물(일부): 직접 만든 육가공품, 받아서 파는 고기·달걀. 직접 생산 계란·꿀 등은 규칙 없음 → 판정 불가 ──
+  # ── 축산물(일부): 육가공품, 고기·달걀·메추리알·유가공품·꿀. 수입 축산물·알가공품·꿀 가공품은 규칙 없음 → 판정 불가 ──
   - id: L_MEAT_PROC_MAKE
     axis: 영업
     when: {category: 축산물, meat_kind: 육가공품, source: 직접 제조}
@@ -250,19 +250,75 @@ rules:
     sources: [LPA_ENF21_EGG, LPA_22_24]
     contacts: [GU_HYGIENE]
 
-  - id: L_HONEY
+  - id: L_EGG_COOKED
     axis: 영업
-    when: {category: 축산물, meat_kind: 꿀}
+    when: {category: 축산물, meat_kind: [계란, 메추리알], processing: [껍질벗김, 절임, 분쇄, 조리]}
+    explicit: [processing]
     verdict: 판정 불가
-    reason: 꿀은 축산물위생관리법의 축산물(고기·우유·알과 그 가공품)이 아니라 식품이에요. 직접 친 꿀을 신고 없이 팔 수 있는지 정한 조항을 찾지 못해 판정하지 않을게요. 꿀벌을 길러 꿀을 파는 양봉농가는 시·군·구에 등록해야 해요
-    sources: [LPA_2, BEE_13]
+    reason: 삶거나 까거나 가공한 알은 알가공품으로 볼 수 있어 날달걀과 기준이 달라요. 아직 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요
+    sources: []
     contacts: [GU_HYGIENE, MFDS]
+
+  - id: L_EGG_OWN_SMALL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 계란, source: 직접 생산, egg_farm: 10㎡ 미만}
+    verdict: 팔 수 있음
+    reason: 닭 기르는 시설이 10㎡ 미만이라 가축사육업 등록을 하지 않아도 되는 농가가 직접 낳은 달걀을 파는 것은 식용란수집판매업에서 빠져서 신고하지 않아도 돼요
+    steps: [BIZ_REG]
+    sources: [LPA_ENF21_EGG_OWN, LIVESTOCK_ENF14_3]
+    contacts: [GU_HYGIENE]
+
+  - id: L_EGG_OWN_FARM
+    axis: 영업
+    when: {category: 축산물, meat_kind: 계란, source: 직접 생산, egg_farm: 가축사육업 등록 농가}
+    verdict: 조건부
+    reason: 등록한 농가가 직접 낳은 달걀이라도 소비자에게 팔면 식용란수집판매업 신고가 필요해요(낳은 달걀 전부를 선별포장업·수집판매업 영업자에게만 넘기면 빼 줘요). 가정에 가는 달걀은 식용란선별포장업소에서 선별·포장해야 하고, 몇 가지 인증을 갖춘 농가만 직접 선별·포장할 수 있어요
+    steps: [EGG_FARM_REPORT, EGG_GRADING, BIZ_REG]
+    sources: [LPA_ENF21_EGG_OWN, LPA_RULE_B13_EGG, LPA_22_24]
+    contacts: [GU_HYGIENE]
+
+  - id: L_QUAIL_EGG
+    axis: 영업
+    when: {category: 축산물, meat_kind: 메추리알, source: [직접 생산, 위탁판매, 사입, 브랜드 공식 판매]}
+    verdict: 팔 수 있음
+    reason: 메추리알도 식용란이지만, 식용란수집판매업은 달걀만 해당하고 달걀 같은 포장 의무도 없어서 날 메추리알을 그대로 파는 데 축산물판매업 신고는 필요 없어요. 삶거나 까서 가공하면 알가공품이라 따로 봐야 해요
+    steps: [BIZ_REG]
+    sources: [LPA_RULE1_2, LPA_ENF21_EGG, LPA_ENF12_7]
+    contacts: [GU_HYGIENE]
+
+  - id: L_HONEY_OWN
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀, source: 직접 생산}
+    verdict: 조건부
+    reason: 꿀은 축산물위생관리법의 축산물이 아니라 식품이에요. 직접 딴 꿀을 직접 나눠 담아 파는 것은 식품소분업에서 빠지고, 꿀을 따는 것은 식품제조·가공업이 아니라는 대법원 판결이 있어 식품 영업신고 없이 팔 수 있어요. 다만 꿀벌을 길러 꿀을 파는 양봉농가는 시·군·구에 등록해야 해요. 다른 재료를 섞어 꿀청 등을 만들면 따로 봐야 해요
+    steps: [BEE_FARM_REG, BIZ_REG]
+    sources: [FSA_RULE38_HONEY, PREC_92DO420, BEE_13, LPA_2]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: L_HONEY_SOBUN
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀, source_group: 국내 유통, processing: 소분}
+    explicit: [processing]
+    verdict: 조건부
+    reason: 남이 딴 꿀을 받아 나눠 담아 팔면 식품소분업 신고가 필요해요(직접 딴 꿀을 직접 나눠 담는 경우만 빠져요)
+    steps: [HYG_EDU, FACILITY_SOBUN, REPORT_SOBUN, BIZ_REG, LABEL_SOBUN]
+    sources: [FSA_RULE38_HONEY, FSA_ENF21_5, FSA_RULE_B14_5]
+    contacts: [GU_HYGIENE]
+
+  - id: L_HONEY_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 꿀은 축산물이 아니라 식품이라, 포장된 꿀을 뜯지 않고 그대로 받아 파는 건 식품 영업신고 대상이 아니에요(300㎡ 이상 매장만 신고). 큰 통으로 받아 나눠 담으면 식품소분업 신고가 필요해요
+    steps: [BIZ_REG]
+    sources: [LPA_2, FSA_ENF21_5, FSA_RULE39, FSA_RULE38_HONEY]
+    contacts: [GU_HYGIENE]
 
   - id: L_NOT_YET
     axis: 영업
     when: {category: 축산물}
     verdict: 판정 불가
-    reason: 직접 기른 닭의 계란, 메추리알, 꿀, 해외에서 들여오는 축산물은 규모·방식별 예외가 많아 아직 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요
+    reason: 해외에서 들여오는 축산물, 직접 만든 꿀 가공품처럼 아직 규칙표에 넣지 못한 경우예요. 아래 문의처에 확인하세요
     sources: []
     contacts: [GU_HYGIENE]
 
@@ -899,6 +955,85 @@ rules:
     reason: 키우던 반려동물을 돈을 받고 다른 집에 보내는 경우는 영업 허가 규정이 직접 다루지 않아 규칙표에 넣지 못했어요. 되풀이하면 판매업으로 볼 수 있어요
     sources: [ANIMAL_RULE38]
     contacts: [GU_ANIMAL]
+
+  - id: X_MEDDEV_MAKE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source_group: 직접}
+    verdict: 조건부
+    reason: 의료기기를 직접 만들어 팔려면 식약처 제조업 허가를 받고 제품마다 허가·인증을 받거나 신고해야 해요. 허가 없이 만든 의료기기는 누구도 팔 수 없어요
+    steps: [MEDDEV_MFG_PERMIT, MEDDEV_SALE_REPORT, BIZ_REG]
+    sources: [MDA_6_15, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_MEDDEV_IMPORT
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 의료기기를 해외에서 들여와 팔려면 식약처 수입업 허가를 받고 제품마다 수입허가·인증을 받거나 신고해야 해요
+    steps: [MEDDEV_IMPORT_PERMIT, MEDDEV_SALE_REPORT, BIZ_REG]
+    sources: [MDA_6_15, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_MEDDEV_EXEMPT
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, meddev_kind: 신고 면제 품목, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 콘돔과 휴대폰·가전에 결합해 쓰는 혈당측정기는 의료기기 판매업 신고 없이 팔 수 있어요. 허가·인증·신고된 제품을 정식 업체에서 받아야 해요
+    steps: [MEDDEV_BUY_LEGIT, BIZ_REG]
+    sources: [MDA_17, MDA_RULE38, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_MEDDEV_SALE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 의료기기를 받아서 팔려면 구청(보건소)에 의료기기 판매업 신고를 해야 해요. 식약처가 고시로 신고를 면제한 품목도 있으니 파는 제품이 거기 드는지 물어보세요
+    steps: [MEDDEV_SALE_REPORT, MEDDEV_BUY_LEGIT, BIZ_REG]
+    sources: [MDA_17, MDA_RULE38, MDA_26, MDA_RULE40]
+    contacts: [GU_HEALTH, MFDS]
+
+  - id: X_MEDDEV_OTHER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기}
+    verdict: 판정 불가
+    reason: 쓰던 의료기기나 직구·구매대행한 의료기기를 파는 경우는 규칙표에 근거를 넣지 못했어요. 판매업 신고 없이 팔 수 있는지 식약처에 물어보세요
+    sources: [MDA_17, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_QUASI_MAKE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source_group: 직접}
+    verdict: 조건부
+    reason: 생리대·보건용 마스크 같은 의약외품을 직접 만들어 팔려면 식약처에 제조업 신고를 하고 품목마다 허가를 받거나 신고해야 해요
+    steps: [QUASI_MFG_REPORT, BIZ_REG]
+    sources: [PHARM_2_7, PHARM_31_42]
+    contacts: [MFDS]
+
+  - id: X_QUASI_IMPORT
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 의약외품을 해외에서 들여와 팔려면 식약처에 수입업 신고를 하고 품목마다 허가를 받거나 신고해야 해요
+    steps: [QUASI_IMPORT_REPORT, BIZ_REG]
+    sources: [PHARM_2_7, PHARM_31_42]
+    contacts: [MFDS]
+
+  - id: X_QUASI_RESELL
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 약국에서만 팔 수 있는 것은 의약품이고, 의약외품은 허가·신고된 제품을 받아서 팔면 따로 판매 허가가 없어도 돼요
+    steps: [BIZ_REG]
+    sources: [PHARM_2_7, PHARM_44]
+    contacts: [MFDS]
+
+  - id: X_QUASI_OTHER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품}
+    verdict: 판정 불가
+    reason: 쓰던 의약외품이나 직구·구매대행한 의약외품을 파는 경우는 규칙표에 근거를 넣지 못했어요
+    sources: [PHARM_2_7]
+    contacts: [MFDS]
 
   - id: X_TODO
     axis: 영업

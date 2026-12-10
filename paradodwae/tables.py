@@ -35,6 +35,11 @@ class Fact:
     default: str | None = None
     phrases: dict[str, str] = field(default_factory=dict)
     show_label: bool = False  # 값만으로 뜻이 모호하면 "KC 표시 있음"처럼 이름을 붙여 보인다
+    # 값 → 바로 앞에 오면 그 값이 아니게 되는 말("공장에서 만든"의 만든은 직접 제조가 아니다)
+    others_before: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    own_before: tuple[str, ...] = ()  # others_before 말 앞에 이것이 오면 다시 자기 것("우리 공장에서 만든")
+    # 값 → 이 값들이 뒤에 나오면 버린다("재료 사서 반찬 만들어"의 사서는 재료를 산 것)
+    dropped_if_later: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def shown(self, value: str) -> str:
         return f"{self.label} {value}" if self.show_label else value
@@ -85,6 +90,7 @@ class Step:
     title: str
     detail: str
     sources: tuple[str, ...]
+    by_item: dict[str, str] = field(default_factory=dict)  # 품목 id → detail 뒤에 붙일 문장(자가품질검사 주기 등)
 
 
 @dataclass(frozen=True)
@@ -194,6 +200,9 @@ def _load() -> Tables:
             default=spec.get("default"),
             phrases=dict(spec.get("phrases") or {}),
             show_label=bool(spec.get("show_label", False)),
+            others_before={k: _tuple(v) for k, v in (spec.get("others_before") or {}).items()},
+            own_before=_tuple(spec.get("own_before") or ()),
+            dropped_if_later={k: _tuple(v) for k, v in (spec.get("dropped_if_later") or {}).items()},
         )
 
     items = tuple(
@@ -228,7 +237,10 @@ def _load() -> Tables:
 
     sy = _read_yaml("steps.yaml")
     steps = {
-        k: Step(step_id=k, title=v["title"], detail=v["detail"], sources=_tuple(v.get("sources")))
+        k: Step(
+            step_id=k, title=v["title"], detail=v["detail"], sources=_tuple(v.get("sources")),
+            by_item=dict(v.get("by_item") or {}),
+        )
         for k, v in sy["steps"].items()
     }
 
@@ -388,10 +400,14 @@ def check(t: Tables) -> list[str]:
                 errors.append(f"rule {r.id}: explicit 사실 {f}가 조건에 없음")
         if r.verdict != "팔 수 있음" and not r.contacts:
             errors.append(f"rule {r.id}: {r.verdict}인데 문의처가 없음")
+    item_ids = {it.item_id for it in t.items}
     for st in t.steps.values():
         for s in st.sources:
             if s not in t.sources:
                 errors.append(f"step {st.step_id}: 근거 {s}")
+        for i in st.by_item:
+            if i not in item_ids:
+                errors.append(f"step {st.step_id}: 모르는 품목 {i}")
     for w in t.wording:
         if w.source_id not in t.sources:
             errors.append(f"wording {w.phrase}: 근거 {w.source_id}")
@@ -422,7 +438,7 @@ def check(t: Tables) -> list[str]:
     return errors
 
 
-NOT_LAW = ("광진구청",)  # 지자체 안내 페이지는 법령이 아니라 시행일을 따지지 않는다
+NOT_LAW = ("광진구청", "대법원")  # 지자체 안내 페이지·판결은 법령이 아니라 시행일을 따지지 않는다
 
 
 def _check_laws(t: Tables) -> list[str]:

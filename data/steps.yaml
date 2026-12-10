@@ -23,7 +23,15 @@ steps:
   SELF_QUALITY:
     title: 자가품질검사 하기
     detail: 만든 제품이 기준·규격에 맞는지 정해진 주기로 검사해요(시행규칙 별표 12). 검사기관에 맡길 수 있고, 기록은 2년 보관해요.
-    sources: [FSA_31, FSA_RULE31]
+    sources: [FSA_31, FSA_RULE31, FSA_RULE_B12]
+    # 별표 12 제6호가목(식품제조·가공업) 주기. 식품유형이 이름으로 분명한 품목만 적는다(반찬·김치·청은 유형이 갈려 뺀다).
+    by_item:
+      PEPPER_POWDER: 고춧가루는 3개월마다 1회 이상이에요.
+      JAM: 잼류는 3개월마다 1회 이상이에요.
+      GOCHUJANG: 장류는 3개월마다 1회 이상이에요.
+      JANGAJJI: 절임류는 3개월마다 1회 이상이에요.
+      PERILLA_OIL: 들기름은 2개월마다 1회 이상이에요.
+      SESAME_OIL: 참기름은 별표에 따로 적히지 않은 식품이라 1개월마다 1회 이상이에요.
   REPORT_MEAL_SALE:
     title: 구청 위생과에 집단급식소 식품판매업 신고
     detail: 급식소에 식품을 대는 영업이에요. 직접 농사지은 농산물을 파는 경우는 빼요.
@@ -168,10 +176,46 @@ steps:
     title: 구청에 식용란수집판매업 신고
     detail: 달걀을 사서 파는 영업이에요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_EGG, LPA_22_24]
+  EGG_FARM_REPORT:
+    title: 구청에 식용란수집판매업 신고
+    detail: 직접 낳은 달걀이라도 소비자에게 팔면 해요. 법이 정한 시설을 갖추고 신고해요.
+    sources: [LPA_ENF21_EGG_OWN, LPA_22_24]
+  EGG_GRADING:
+    title: 식용란선별포장업소에서 선별·포장하기
+    detail: 가정에 가는 달걀은 선별포장업소에 맡겨 선별·포장해요. 동물복지·유기 인증과 안전관리인증(HACCP)을 함께 받았거나, 농장식별번호가 있는 닭 1만 마리 이하 농가가 안전관리인증을 받으면(낳은 달걀 10% 이상을 직접 검란해 6개월 이상 기록하면 인증으로 갈음) 직접 선별·포장해 팔 수 있어요. 동물복지 인증 농가는 소비자 직거래일 때만이에요.
+    sources: [LPA_RULE_B13_EGG]
+  BEE_FARM_REG:
+    title: 시·군·구에 양봉농가 등록
+    detail: 꿀벌을 길러 꿀 등을 생산해 파는 농가는 등록해요.
+    sources: [BEE_13]
   KIDS_AGE:
     title: 사용연령에 맞는 어린이에게만 팔기
     detail: 안전기준이 사용연령을 정한 어린이제품은 그 연령에 맞지 않는 어린이에게 팔면 안 돼요. 상품 페이지에 사용연령을 적어요.
     sources: [KIDS_29]
+  MEDDEV_SALE_REPORT:
+    title: 구청(보건소)에 의료기기 판매업 신고
+    detail: 영업소마다 영업소가 있는 시·군·구에 신고해요. 콘돔처럼 신고가 면제된 의료기기만 팔면 하지 않아도 돼요.
+    sources: [MDA_17, MDA_RULE38]
+  MEDDEV_BUY_LEGIT:
+    title: 허가받은 의료기기를 정식 업체에서만 사기
+    detail: 제조업자·수입업자·판매업자에게서만 사고, 허가·인증·신고된 제품인지와 사용기한이 지나지 않았는지 확인해요.
+    sources: [MDA_26, MDA_RULE40]
+  MEDDEV_MFG_PERMIT:
+    title: 식약처 의료기기 제조업 허가와 제품 허가·인증·신고
+    detail: 의료기기를 만들어 팔려면 제조업 허가를 받고, 제품마다 허가·인증을 받거나 신고해야 해요.
+    sources: [MDA_6_15, MDA_26]
+  MEDDEV_IMPORT_PERMIT:
+    title: 식약처 의료기기 수입업 허가와 제품 수입허가·인증·신고
+    detail: 의료기기를 들여와 팔려면 수입업 허가를 받고, 제품마다 수입허가·인증을 받거나 신고해야 해요.
+    sources: [MDA_6_15, MDA_26]
+  QUASI_MFG_REPORT:
+    title: 식약처 의약외품 제조업 신고와 품목허가·신고
+    detail: 시설기준을 갖춰 제조업 신고를 하고, 품목마다 허가를 받거나 신고해요.
+    sources: [PHARM_31_42]
+  QUASI_IMPORT_REPORT:
+    title: 식약처 의약외품 수입업 신고와 품목허가·신고
+    detail: 수입업 신고를 하고, 품목마다 허가를 받거나 신고해요.
+    sources: [PHARM_31_42]
   BIZ_REG:
     title: 사업자등록
     detail: 세무서나 홈택스에서 해요.

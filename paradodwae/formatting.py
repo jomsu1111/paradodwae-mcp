@@ -156,6 +156,12 @@ def _join(blocks: list[tuple[str, str]]) -> str:
     return "\n\n".join(b for _, b in blocks if b)
 
 
+def _step_detail(step, p) -> str:
+    """품목을 알면 그 품목에만 해당하는 문장(자가품질검사 주기 등)을 붙인다."""
+    extra = step.by_item.get(p.item.item_id) if p.item else None
+    return f"{step.detail} {extra}" if extra else step.detail
+
+
 def _strip_details(block: str) -> str:
     return "\n".join(line.split(" — ")[0] for line in block.split("\n"))
 
@@ -251,7 +257,7 @@ def render(t: Tables, res: Result) -> str:
     if o.verdict in ("팔 수 있음", "조건부"):
         steps = _steps(t, rules)
         if steps:
-            lines = [f"{i}. **{t.steps[s].title}** — {t.steps[s].detail}" for i, s in enumerate(steps, 1)]
+            lines = [f"{i}. **{t.steps[s].title}** — {_step_detail(t.steps[s], p)}" for i, s in enumerate(steps, 1)]
             blocks.append(("steps", "**📋 할 일 순서**\n" + "\n".join(lines)))
         docs = _docs(t, rules)
         if docs:

@@ -185,12 +185,12 @@ scenarios:
         고춧가루 | 농산물 | 직접 키운 고추로 만든 고춧가루 당근에서 팔래요
         블루투스 이어폰 | 전기·생활용품 | 아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇달 전에 받았어요 당근에 팔래요
         수제 비누 | 화장품 | 직접 만든 비누 스마트스토어에서 팔래요
-    expect: ["가게 점검 — 물건 4개 (2026-12-11)", "**❌ 지금 방식으로는 못 팔아요**\n- **블루투스 이어폰**", "**❓ 답이 더 필요해요**\n- **고춧가루**", "**🧾 판매자 준비 순서**", "구매안전서비스 이용 확인증", "- 팔 수 있는 물건 모두: 상품 페이지에 품목별 정보 적기", "곧 바뀌는 법", "저장하려면"]
+    expect: ["가게 점검 — 물건 4개 (2026-12-10)", "**❌ 지금 방식으로는 못 팔아요**\n- **블루투스 이어폰**", "**❓ 답이 더 필요해요**\n- **고춧가루**", "**🧾 판매자 준비 순서**", "구매안전서비스 이용 확인증", "- 팔 수 있는 물건 모두: 상품 페이지에 품목별 정보 적기", "곧 바뀌는 법", "저장하려면"]
   - id: G2
     title: 저장 → 답 보태기 → 같은 날 재점검 → 다음 해 점검(바뀐 법) → 삭제 → 못 찾음
     steps:
       - tool: save_store
-        today: "2026-12-11"
+        today: "2026-12-10"
         args:
           items: |
             반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매
@@ -199,17 +199,17 @@ scenarios:
             수제 비누 | 화장품 | 직접 만든 비누 스마트스토어에서 팔래요
         expect: ["가게를 저장했어요 — 가게 코드 **", "원래 문장은 저장 안 함"]
       - tool: save_store
-        today: "2026-12-11"
+        today: "2026-12-10"
         args: {code: "{code}", items: "고춧가루 | 농산물 | 고춧가루는 공유주방에서 만들어요"}
         expect: ["에 저장했어요 — 고춧가루", "❓ 0"]
       - tool: check_store
-        today: "2026-12-11"
+        today: "2026-12-10"
         args: {code: "{code}"}
         expect: ["❓ 0"]
       - tool: check_store
         today: "2027-01-05"
         args: {code: "{code}"}
-        expect: ["지난 점검(2026-12-11) 뒤 바뀐 법", "새로 시행된 개정은 없어요"]
+        expect: ["지난 점검(2026-12-10) 뒤 바뀐 법", "새로 시행된 개정은 없어요"]
       - tool: check_store
         today: "2027-02-03"
         args: {code: "{code}"}
@@ -225,7 +225,7 @@ scenarios:
       - tool: check_store
         today: "2027-04-30"
         args: {code: "{code}"}
-        expect: ["지난 점검(2027-04-02) 뒤 바뀐 법", "2027-04-29 [식품위생법]", "2027-04-29 [화장품법]", "규칙표(2026-12-11판)는 이 개정 전 기준이에요"]
+        expect: ["지난 점검(2027-04-02) 뒤 바뀐 법", "2027-04-29 [식품위생법]", "2027-04-29 [화장품법]", "규칙표(2026-12-10판)는 이 개정 전 기준이에요"]
       - tool: delete_store
         today: "2027-04-30"
         args: {code: "{code}"}
@@ -416,12 +416,157 @@ scenarios:
     args: {message: "도매로 우유를 사입해서 온라인으로 팔래요", item: "우유", category: "축산물"}
     expect: ["판정: 조건부", "우유류판매업 신고"]
   - id: E7
-    title: 직접 친 꿀 → 판정 불가(축산물 아님·양봉농가 등록 안내)
+    title: 직접 친 꿀 → 식품 영업신고 없음 + 양봉농가 등록
     tool: check_sale
     args: {message: "직접 양봉해서 뜬 꿀 팔래요", item: "꿀", category: "축산물"}
-    expect: ["판정 불가", "축산물위생관리법의 축산물", "양봉농가는 시·군·구에 등록"]
+    expect: ["판정: 조건부", "축산물위생관리법의 축산물", "양봉농가는 시·군·구에 등록", "시·군·구에 양봉농가 등록"]
+  - id: E14
+    title: 꿀 큰 통 사입 후 소분 → 식품소분업 신고
+    tool: check_sale
+    args: {message: "꿀을 큰 통으로 사입해서 작은 병에 소분해 팔래요"}
+    expect: ["판정: 조건부", "구청 위생과에 식품소분업 신고"]
+  - id: E8
+    title: 공장에서 만든 소시지를 사입 → 직접 제조로 읽지 않음(축산물판매업 신고 대상 아님)
+    tool: check_sale
+    args: {message: "공장에서 만든 소시지를 도매로 사입해서 스마트스토어에 팔래요", item: "소시지", category: "축산물"}
+    expect: ["판정: 팔 수 있음", "축산물판매업 신고 대상이 아니에요"]
+  - id: E9
+    title: 마당에서 닭 몇 마리(10㎡ 미만) 달걀 → 식용란수집판매업에서 빠짐
+    tool: check_sale
+    args: {message: "우리 집 마당에서 닭 몇 마리 키워서 낳은 달걀 팔래요", item: "달걀", category: "축산물"}
+    expect: ["판정: 팔 수 있음", "10㎡ 미만", "축산법 시행령 제14조의3"]
+  - id: E10
+    title: 등록 양계 농가 직접 판매 → 식용란수집판매업 신고 + 선별포장
+    tool: check_sale
+    args: {message: "우리 양계장에서 낳은 달걀 스마트스토어에서 팔래요", item: "달걀", category: "축산물"}
+    expect: ["판정: 조건부", "구청에 식용란수집판매업 신고", "식용란선별포장업소에서 선별·포장하기", "1만 마리 이하"]
+  - id: E11
+    title: 직접 기른 닭의 달걀(규모 모름) → 규모를 되묻기
+    tool: check_sale
+    args: {message: "직접 키운 닭이 낳은 유정란 팔래요"}
+    expect: ["아직 정할 수 없어요", "10㎡(약 3평) 미만", "**10㎡ 미만:** ✅ 팔 수 있음", "**가축사육업 등록 농가:** ⚠️ 조건부"]
+  - id: E12
+    title: 메추리알 사입 → 식용란수집판매업은 달걀만, 신고 없이 팔 수 있음
+    tool: check_sale
+    args: {message: "메추리알 도매로 사입해서 온라인으로 팔래요"}
+    expect: ["판정: 팔 수 있음", "식용란수집판매업은 달걀만", "시행규칙 제1조의2"]
+  - id: E13
+    title: 삶은 메추리알 → 알가공품일 수 있어 판정 불가
+    tool: check_sale
+    args: {message: "삶은 메추리알 사입해서 팔래요"}
+    expect: ["판정 불가", "알가공품"]
   - id: L8
     title: 쿠팡 신고번호 없는 방향제 → 취급 주의 품목(6)
     tool: check_listing
     args: {platform: "쿠팡", message: "직접 만든 디퓨저인데 신고번호 없어요", item: "디퓨저", category: "생활화학제품"}
     expect: ["쿠팡 판매 정책: 올릴 수 없어요", "안전확인대상 생활화학제품·살생물제"]
+  - id: L9
+    title: 전통주 쿠팡에 → 성인인증(19금) 설정 필요(판매 불가 아님)
+    tool: check_listing
+    args: {platform: "쿠팡", message: "지역특산주로 만든 전통주 쿠팡에 올릴래요", item: "전통주"}
+    expect: ["쿠팡 판매 정책: 제한될 수 있어요", "성인인증(19금) 설정"]
+  - id: L10
+    title: 일본 과자 직수입 쿠팡에 → 수입 미신고 식품 취급 주의
+    tool: check_listing
+    args: {platform: "쿠팡", message: "일본 과자 직수입해서 쿠팡에 팔래요", item: "일본 과자", category: "가공식품 유통"}
+    expect: ["쿠팡 판매 정책: 제한될 수 있어요", "무허가·수입 미신고 식품"]
+  - id: I9
+    title: 전기히터 해외 구매대행, KC 있음·서류 모름 → 해외 판매처에서 볼 KC 번호
+    tool: check_sale
+    args: {message: "전기히터 해외 구매대행으로 팔래요 KC 마크 있대요. 판매처한테 뭘 받아야 돼요?", category: "전기·생활용품", kc_target: "대상", supplier_docs: "모름"}
+    expect: ["판정: 팔 수 있음", "공급처에서 받을 서류", "구매대행 특례 품목", "safetykorea.kr"]
+  - id: I10
+    title: 전기히터 직수입, KC 서류 못 받음 → 수입업자가 직접 KC
+    tool: check_sale
+    args: {message: "중국에서 전기히터 직수입해서 팔래요 KC 서류 못 받았어요", category: "전기·생활용품", kc_target: "대상", supplier_docs: "못 받음"}
+    expect: ["공급처 서류를 못 받았어요", "수입하는 내가 모델별로 KC 인증·신고", "제5조제1항"]
+  - id: N6
+    title: 운동화 상품정보제공고시 → (2) 구두/신발, 굽높이·발길이
+    tool: make_product_notice
+    args: {message: "사입한 운동화 팔래요", item: "운동화", category: "전기·생활용품"}
+    expect: ["(2) 구두/신발", "겉감, 안감을 구분하여 표시", "굽 재료를 사용하는 여성화에 한함"]
+  - id: N7
+    title: 휴대폰 케이스 → 휴대폰 품목군이 아니라 기타 재화(합성어는 뒤가 머리)
+    tool: make_product_notice
+    args: {message: "휴대폰 케이스 위탁판매", item: "휴대폰 케이스", category: "전기·생활용품"}
+    expect: ["(40) 기타 재화"]
+  - id: N8
+    title: 독립출판 책 → (26) 서적, 도서명에 이름
+    tool: make_product_notice
+    args: {message: "직접 쓴 독립출판 책 팔래요", item: "독립출판 책", category: "굿즈·디지털 창작물"}
+    expect: ["(26) 서적", "도서명:** 독립출판 책", "출판문화산업 진흥법"]
+  - id: N9
+    title: 모기 기피제 → (38) 살생물제품, 승인번호
+    tool: make_product_notice
+    args: {message: "모기 기피제 사입해서 팔래요", item: "모기 기피제", category: "생활화학제품"}
+    expect: ["(38) 살생물제품", "승인번호", "살생물제품에 한해요"]
+  - id: Q1
+    title: 들기름 식당 납품 → 식품제조·가공업 + 자가품질검사 2개월 주기
+    tool: check_sale
+    args: {message: "공유주방에서 짠 들기름 식당에 납품할래요"}
+    expect: ["판정: 조건부", "식품제조·가공업", "들기름은 2개월마다 1회 이상"]
+  - id: V1
+    title: 체온계 사입 → 의료기기 판매업 신고(조건부)
+    tool: check_sale
+    args: {message: "도매로 체온계를 사입해서 스마트스토어에서 팔래요", item: "체온계", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "의료기기 판매업 신고", "의료기기법 제17조"]
+  - id: V2
+    title: 콘돔 사입 → 판매업 신고 면제(팔 수 있음)
+    tool: check_sale
+    args: {message: "콘돔을 도매로 떼서 온라인으로 팔래요", item: "콘돔", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 있음", "의료기기법 시행규칙 제38조"]
+  - id: V3
+    title: 혈압계 해외 직수입 → 의료기기 수입업 허가
+    tool: check_sale
+    args: {message: "혈압계를 해외에서 직수입해서 팔래요", item: "혈압계", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "수입업 허가"]
+  - id: V4
+    title: 쓰던 혈압계 중고 → 판정 불가 + 식약처
+    tool: check_sale
+    args: {message: "쓰던 혈압계를 당근에 팔래요", item: "혈압계", category: "판매 제한 품목"}
+    expect: ["판정: 판정 불가", "1577-1255"]
+  - id: V5
+    title: 생리대 위탁판매 → 의약외품은 판매 허가 없이 팔 수 있음
+    tool: check_sale
+    args: {message: "생리대를 위탁판매로 쿠팡에 올릴래요", item: "생리대", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 있음", "약사법 제2조제7호"]
+  - id: V6
+    title: 면 생리대 직접 제조 → 의약외품 제조업 신고
+    tool: check_sale
+    args: {message: "집에서 면 생리대를 직접 만들어 팔고 싶어요", item: "생리대", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "의약외품 제조업 신고"]
+  - id: V7
+    title: 혈압계 출처 모름 → 출처를 묻고 경우별 결과
+    tool: check_sale
+    args: {message: "혈압계 팔고 싶어요", item: "혈압계"}
+    expect: ["아직 정할 수 없어요", "의료기기 판매업 신고", "수입업 허가"]
+  - id: V8
+    title: 체온계 상품정보제공고시 → (16) 의료기기, 판매업 신고 안내
+    tool: make_product_notice
+    args: {message: "체온계 상세페이지 정보고시 채워줘", item: "체온계"}
+    expect: ["(16) 의료기기", "의료기기 판매업 신고"]
+  - id: V9
+    title: 생리대 상품정보제공고시 → (40) 기타 재화
+    tool: make_product_notice
+    args: {message: "생리대 상세페이지 정보고시 채워줘", item: "생리대"}
+    expect: ["(40) 기타 재화", "의약외품"]
+  - id: L11
+    title: 체온계 쿠팡에 → 무허가·무신고 의료기기 취급 주의(제한)
+    tool: check_listing
+    args: {platform: "쿠팡", message: "도매로 떼온 체온계 쿠팡에 올릴래요", item: "체온계"}
+    expect: ["쿠팡 판매 정책: 제한될 수 있어요", "(2) 무허가·무신고 의료기기"]
+  - id: L12
+    title: 생리대 쿠팡에 → 무허가·무신고·임의 소분 의약외품 취급 주의(제한)
+    tool: check_listing
+    args: {platform: "쿠팡", message: "생리대 위탁판매로 쿠팡에 올릴래요", item: "생리대"}
+    expect: ["쿠팡 판매 정책: 제한될 수 있어요", "임의 소분한 의약외품"]
+  - id: L13
+    title: 혈압계 구매대행 쿠팡에 → 구매대행 판매 불가
+    tool: check_listing
+    args: {platform: "쿠팡", message: "구매대행으로 혈압계 쿠팡에 팔래요", item: "혈압계"}
+    expect: ["올릴 수 없어요", "구매대행 판매 불가"]
+  - id: L14
+    title: 혈압계 번개장터에 → 의료기기 신고증 제출 필요(제한)
+    tool: check_listing
+    args: {platform: "번개장터", message: "도매로 받은 혈압계 번개장터에 올릴래요", item: "혈압계"}
+    expect: ["번개장터 판매 정책: 제한될 수 있어요", "신고증(허가증)"]

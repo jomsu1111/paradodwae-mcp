@@ -136,12 +136,24 @@ def find_item(t: Tables, text: str) -> Item | None:
     return best
 
 
+def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
+    """"공장에서 만든 소시지를 사입"처럼 남이 한 일을 꾸미는 말이면 참. "우리 공장에서 만든"은 거짓."""
+    before = norm[: h.start]
+    for marker in fact.others_before.get(h.key, ()):
+        if before.endswith(marker):
+            head = before[: len(before) - len(marker)]
+            return not any(head.endswith(o) for o in fact.own_before)
+    return False
+
+
 def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     """원문에서 이 사실의 값들을 위치순(중복 없이)으로."""
     norm = normalize(text)
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
+    hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
+    hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) for k in hits)]
     out: list[str] = []
-    for h in _find(t, norm, pairs):
+    for h in hits:
         if h.key not in out:
             out.append(h.key)
     return out

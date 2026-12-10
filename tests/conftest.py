@@ -8,7 +8,7 @@ from paradodwae import store
 @pytest.fixture(autouse=True)
 def _isolated_store(tmp_path, monkeypatch):
     monkeypatch.setenv("PARADODWAE_DB", str(tmp_path / "store.db"))
-    monkeypatch.setenv("PARADODWAE_TODAY", "2026-12-11")
+    monkeypatch.setenv("PARADODWAE_TODAY", "2026-12-10")
     monkeypatch.setenv("PARADODWAE_CODE_SEED", "7")
     store.reset_guard()
     yield

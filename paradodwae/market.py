@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from .formatting import josa
@@ -33,6 +33,17 @@ class PlatformRule:
     verdict: str
     policy: str
     why: str
+    # "liquor_kind!=전통주"처럼 적은 조건: 그 값이 아니면(모르면 포함) 맞는다
+    unless: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+def _conditions(when: str, negated: bool) -> dict[str, tuple[str, ...]]:
+    out: dict[str, tuple[str, ...]] = {}
+    for kv in (x for x in when.split(";") if x):
+        k, v = kv.split("=", 1)
+        if k.endswith("!") == negated:
+            out[k.rstrip("!")] = tuple(v.split("|"))
+    return out
 
 
 def _read(name: str) -> list[dict[str, str]]:
@@ -49,10 +60,11 @@ def tables() -> tuple[dict[str, Platform], tuple[PlatformRule, ...]]:
     rules = tuple(
         PlatformRule(
             r["platform"],
-            {k: tuple(v.split("|")) for k, v in (kv.split("=", 1) for kv in r["when"].split(";") if kv)},
+            _conditions(r["when"], negated=False),
             r["verdict"],
             r["policy"],
             r["why"],
+            _conditions(r["when"], negated=True),
         )
         for r in _read("platform_rules.csv")
     )
@@ -71,7 +83,7 @@ def check(t: Tables) -> list[str]:
             errors.append(f"platform rule: 모르는 앱 {r.platform}")
         if r.verdict not in VERDICTS:
             errors.append(f"platform rule {r.platform}: verdict {r.verdict!r}")
-        for k, vs in r.when.items():
+        for k, vs in [*r.when.items(), *r.unless.items()]:
             allowed = tuple(t.categories) if k == "category" else (t.facts[k].values if k in t.facts else None)
             if allowed is None:
                 errors.append(f"platform rule {r.platform}: 모르는 조건 {k}")
@@ -97,7 +109,11 @@ def matches(p: Parsed, platform: str) -> list[PlatformRule]:
     facts = {**p.facts, **({"category": p.category} if p.category else {})}
     out = []
     for r in rules:
-        if r.platform == platform and all(facts.get(k) in vs for k, vs in r.when.items()):
+        if (
+            r.platform == platform
+            and all(facts.get(k) in vs for k, vs in r.when.items())
+            and all(facts.get(k) not in vs for k, vs in r.unless.items())
+        ):
             out.append(r)
     return out
 

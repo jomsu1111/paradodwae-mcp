@@ -85,3 +85,29 @@ class TestCategory:
     def test_bad_category_is_reported(self):
         p = parse(T, "뭔가 팔래요", category="우주식품")
         assert p.category is None and p.notes
+
+
+@pytest.mark.parametrize(
+    "text,source",
+    [
+        # 남이 만든 것을 꾸미는 '만든'은 직접 제조가 아니다
+        ("공장에서 만든 소시지를 사입해서 팔래요", "사입"),
+        ("업체가 만든 김치를 떼와서 팔아요", "사입"),
+        ("다른 사람이 만든 잼을 위탁판매로 올려요", "위탁판매"),
+        # 자기 쪽 말이 앞에 오면 그대로 직접 제조
+        ("우리 공장에서 만든 소시지 팔래요", "직접 제조"),
+        ("목장에서 직접 만든 치즈 팔래요", "직접 제조"),
+        # 재료를 사 와서 만들면 산 것은 재료다
+        ("시장에서 재료 사서 반찬 만들어 팔래요", "직접 제조"),
+        ("마트에서 딸기 사다가 잼 만들어서 팔아요", "직접 제조"),
+        # 사 온 그대로 파는 것은 사입
+        ("향수 대용량 사서 소분해 팔래요", "사입"),
+    ],
+)
+def test_source_reads_who_made_it(text, source):
+    assert parse(T, text).facts.get("source") == source
+
+
+def test_made_by_others_without_trade_word_is_asked():
+    """'공장에서 만든 소시지'만으로는 어디서 얻는지 모른다 → 되묻는다."""
+    assert "source" not in parse(T, "공장에서 만든 소시지 팔래요").facts
