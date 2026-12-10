@@ -133,3 +133,11 @@ def test_labeled_answer_everyday_words():
     assert labeled_answers(t, "KC 표시: 없어요")[0] == {"kc": "없음"}
     assert labeled_answers(t, "어디서 얻나: 직구")[0] == {"source": "직구한 물건"}
     assert labeled_answers(t, "어디서 얻나: 위탁")[0] == {}
+
+
+def test_processed_farm_goods_use_processed_food_notice():
+    """육포·치즈·고춧가루처럼 가공한 것은 상품정보제공고시 (21) 가공식품(QA2 #8)."""
+    from paradodwae.notice import pick
+    assert pick("축산물", {"meat_kind": "육가공품"}, "육포")["group"].startswith("(21)")
+    assert pick("축산물", {"meat_kind": "소·돼지 등 고기"}, "한우")["group"].startswith("(20)")
+    assert pick("농산물", {"processing": "분쇄"}, "고춧가루")["group"].startswith("(21)")
