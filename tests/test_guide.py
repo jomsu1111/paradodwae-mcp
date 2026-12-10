@@ -306,3 +306,13 @@ def test_item_found_by_part_of_name():
     t = load()
     code = _code(sc.save_store(t, "수제 비누 | 화장품 | 집에서 만든 수제 비누를 스마트스토어에서 팔아요"))
     assert "이 가게에 없어요" not in g.guide_step(t, code, "비누", "next")
+
+
+def test_done_several_steps_at_once():
+    """'1~3번 끝났어요'는 세 단계를 한꺼번에 적는다(QA2 #6)."""
+    t = load()
+    code = _save()
+    out = g.guide_step(t, code, "반찬", "done", "1~3")
+    assert out.count("끝냈다고 적었어요") == 3
+    out = g.guide_step(t, code, "반찬", "done", "1~3")
+    assert "끝냈다고 적었어요" not in out or out.count("끝냈다고 적었어요") < 3

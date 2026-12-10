@@ -245,7 +245,7 @@ async def guide_step(code: str, item: str = "", action: str = "next", step: str 
     code: 가게 코드(영문 대문자·숫자 6자). 지어내지 않는다.
     item: 안내할 물건 이름(저장된 이름). 가게에 물건이 하나면 비워도 된다.
     action: start(안내 시작) | next(이어서·다음) | done(사용자가 "~ 끝났어요·받았어요"라고 할 때) | undo("잘못 말했어요·취소") | stuck("못 하겠어요·비싸요·안 돼요")
-    step: done·undo·stuck일 때 단계 번호("3") 또는 제목("식품위생교육 받기"). 사용자가 말한 단계만 넣는다.
+    step: done·undo·stuck일 때 단계 번호("3", done은 여러 개 "1~3"도) 또는 제목("식품위생교육 받기"). 사용자가 말한 단계만 넣는다.
     완료는 사용자가 끝냈다고 말한 단계만 done으로 보낸다. 짐작해서 완료로 적지 않는다.
     """
     from paradodwae.guide import guide_step as _guide_step

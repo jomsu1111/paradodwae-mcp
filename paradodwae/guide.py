@@ -282,6 +282,18 @@ def _usage(t: Tables) -> str:
     )
 
 
+def _many(step: str) -> list[str]:
+    """"1~3", "1-3", "1,2,4", "1번 2번"처럼 번호 여러 개면 번호 목록. 하나면 빈 목록."""
+    s = (step or "").strip()
+    m = re.fullmatch(r"(\d+)\s*번?\s*[~\-–부]\s*(?:터\s*)?(\d+)\s*번?(?:\s*까지)?", s)
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        return [str(i) for i in range(a, b + 1)] if 0 < a < b <= a + 20 else []
+    nums = re.findall(r"\d+", s)
+    rest = re.sub(r"[\d\s,·번및와과그리고]", "", s)
+    return nums if len(nums) > 1 and not rest else []
+
+
 def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", step: str = "") -> str:
     day = _today()
     act = (action or "next").strip().lower()
@@ -307,7 +319,19 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
             st.touch(shop, day)
             return _no_steps(t, plan, norm)
         head, extra = "", ""
-        if act in ("done", "undo", "stuck"):
+        many = _many(step) if act == "done" else []
+        if many:  # "1~3번 끝났어요": 번호를 먼저 다 찾은 뒤 차례로 적는다
+            heads = []
+            for sid in [s for s in (find_step(t, plan, n) for n in many) if isinstance(s, str)]:
+                key = (owner(t, it.name, sid), sid)
+                if key in shop.progress:
+                    heads.append(f"이미 끝낸 단계예요: {_title(t, sid, plan)}({shop.progress[key]})")
+                else:
+                    st.set_progress(shop, key[0], sid, day, True)
+                    heads.append(f"✅ {_title(t, sid, plan)} — 끝냈다고 적었어요({shop.progress[key]})")
+            head = "\n".join(heads)
+            plan = plan_for(t, it, shop.progress)
+        elif act in ("done", "undo", "stuck"):
             found = find_step(t, plan, step)
             if not isinstance(found, str):
                 cands = found if isinstance(found, list) else plan.steps
