@@ -1003,3 +1003,94 @@ scenarios:
     tool: check_sale
     args: {message: "목장에서 직접 만든 요거트를 스마트스토어에서 소비자에게 팔래요", item: "요거트", category: "축산물"}
     expect: ["판정: 조건부", "즉석판매 영업이 따로 없어요", "시·도에 유가공업 허가 또는 구청에 즉석판매제조·가공업 신고"]
+
+  # ---- 남의 사진·상세페이지 ----
+  - id: PH1
+    title: 위탁판매 LED 스탠드, 공급처 사진 → 팔 수 있음 + 사진·상세페이지는 내 것이나 허락받은 것만(저작권법)
+    tool: check_sale
+    args:
+      message: 도매매에서 LED 스탠드를 위탁판매로 스마트스토어에 올릴래요. KC 인증 있대요. 공급처 사진 그대로 써도 되죠?
+      item: LED 스탠드
+      category: 전기·생활용품
+      kc_target: 대상
+    expect:
+    - '판정: 팔 수 있음'
+    - 사진·상세페이지는 내 것이나 허락받은 것만 쓰기
+    - 저작권 침해
+  - id: PH2
+    title: 위탁판매 LED 스탠드 — 앞 단계 6개 끝내면 사진·상세페이지 단계에 방법과 벌칙(저작권법 제136조)이 나옴
+    steps:
+    - tool: save_store
+      today: '2026-12-11'
+      args:
+        items: LED 스탠드 | 전기·생활용품 | 도매매에서 LED 스탠드를 위탁판매로 스마트스토어에 올릴래요. KC 인증 있대요
+      expect:
+      - 가게 코드 **
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '1'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '2'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '3'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '4'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '5'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+    - tool: guide_step
+      today: '2026-12-11'
+      args:
+        code: '{code}'
+        item: LED 스탠드
+        action: done
+        step: '6'
+      expect:
+      - 끝냈다고 적었어요(2026-12-11)
+      - 👉 지금 할 수 있는 단계
+      - 7. **사진·상세페이지는 내 것이나 허락받은 것만 쓰기**
+      - 저작권법 제4조·제16조·제18조
+      - '안 하면: 저작권을 침해하면 7년 이하의 징역 또는 1억원 이하의 벌금이에요(저작권법 제136조 제1항)'
+  - id: PH3
+    title: 직접 구운 수제 쿠키 → 사진 안내가 붙지 않음(남의 물건을 파는 길에서만)
+    tool: check_sale
+    args:
+      message: 직접 구운 수제 쿠키를 공유주방에서 만들어 스마트스토어에서 팔래요
+      item: 쿠키
+      category: 수제가공식품
+    expect:
+    - '판정: 조건부'
+    - 통신판매업 신고

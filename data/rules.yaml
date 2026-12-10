@@ -171,6 +171,15 @@ rules:
     sources: [RADIOC_58_2_1, RADIOC_B6_2_JA, RADIOC_RRA_FAQ_EXEMPT]
     contacts: [RRA, KCS]
 
+  - id: S_OWN_PHOTOS
+    axis: 판매방식
+    when: {channel: [온라인몰, SNS], source: [위탁판매, 해외 구매대행, 사입, 해외 직접 수입, 브랜드 공식 판매]}
+    verdict: 팔 수 있음
+    reason: 남의 사진·상세페이지를 허락 없이 올리면 저작권 침해가 될 수 있어요
+    steps: [OWN_PHOTOS]
+    sources: [COPY_4_1, COPY_16, COPY_18]
+    contacts: []
+
   - id: L_MADE_DELIVERY
     axis: 표시
     when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자, channel: [온라인몰, SNS]}
