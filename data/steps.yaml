@@ -412,20 +412,36 @@ steps:
     how_sources: [GOV24_PET_SALE, ANIMAL_69]
     where: [{name: 정부24 동물판매업(일반) 허가 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15410000004", source: GOV24_PET_SALE}]
   LIVESTOCK_PROC_PERMIT:
-    title: 식육가공업 허가 또는 식육즉석판매가공업 신고
-    detail: 택배·도매로 널리 팔려면 작업장 시설을 갖춰 시·도에 식육가공업 허가를, 정육점처럼 고기를 팔며 손님에게 직접 팔려면 구청에 식육즉석판매가공업 신고를 해요.
-    sources: [LPA_22_24]
-    penalty: "식육가공업 허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조). 식육즉석판매가공업을 신고 없이 하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(같은 조)."
-    penalty_sources: [PEN_LPA45_1, PEN_LPA45_6]
-    how: "택배·도매로 팔 식육가공업은 정부24 '축산물 영업허가'로 허가를 신청해요(처리 기간 총 8일, 수수료 인터넷 신청 9천원, 방문 1만원). 정육점처럼 직접 파는 식육즉석판매가공업은 정부24 '축산물 영업신고'로 신고해요(처리 기간 총 3일)."
-    how_sources: [GOV24_LPA_PERMIT, GOV24_LPA_REPORT, LPA_22_24]
-    where: [{name: 정부24 축산물 영업허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000123", source: GOV24_LPA_PERMIT}, {name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
+    title: 식육가공업 허가 또는 식육즉석판매가공업·즉석판매제조·가공업 신고
+    detail: 허가는 작업장 시설을 갖춰 작업장마다 시·도에 받아요. 신고는 영업장에서 소비자에게만 팔 때 구청에 해요. 식육가공품을 즉석판매제조·가공업으로 신고할 수 있는지는 구청에 먼저 확인해요.
+    sources: [LPA_22_24, LPA_ENF21_PROC, LPA_7, FSA_ENF21, FSA_RULE_B15_MAKE, FSA_RULE_B17, LABEL_STD, LABEL_STD_MEAT_PARCEL, LPA_RULE_B13_ONSITE, LPA_RULE_B1_6]
+    how: 식육즉석판매가공업으로 신고할 때는 영업장 시설내역·배치도, 시설사용계약서(빌려 쓰는 경우), 가공하려는 식육가공품의 유형·가공방법 설명서를 내요. 영업장은 독립된 건물이거나 다른 용도 시설과 분리·구획돼야 하고 26.4제곱미터 이상이어야 해요(양념육류·분쇄가공육제품만 만들면 예외예요).
+    how_sources: [LPA_RULE35_1, LPA_RULE_B10_9]
+    penalty: "식육가공업 허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조). 식육즉석판매가공업을 신고 없이 하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(같은 조). 즉석판매제조·가공업을 신고 없이 하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(식품위생법 제97조)."
+    penalty_sources: [PEN_LPA45_1, PEN_LPA45_6, PEN_FSA97]
   SLAUGHTER_HOUSE:
     title: 허가받은 도축장에서 도축하기
     detail: 직접 기른 가축도 집이나 농장에서 잡아 팔 수 없어요. 도축장에 맡겨 도축·검사를 받아요.
     sources: [LPA_7]
     penalty: "허가받은 도축장이 아닌 곳에서 가축을 잡으면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_1]
+  MEAT_PROC_PERMIT:
+    title: 시·도에 식육가공업 허가
+    detail: 육포·소시지 같은 식육가공품을 가게·식당·급식소에 납품하거나 도매로 넘기려면 작업장 시설을 갖춰 작업장마다 허가를 받아요. 식육즉석판매가공업은 같은 관할이나 5킬로미터 이내의 식당 같은 식품접객업소에만 식육가공품을 팔 수 있어요.
+    sources: [LPA_ENF21_PROC, LPA_22_24, LPA_RULE_B13_ONSITE]
+    penalty: "허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조)."
+    penalty_sources: [PEN_LPA45_1]
+  DAIRY_PROC_OR_JUKSEOK:
+    title: 시·도에 유가공업 허가 또는 구청에 즉석판매제조·가공업 신고
+    detail: 허가는 작업장 시설을 갖춰 작업장마다 시·도에 받아요. 소비자에게만 직접 팔 때는 구청에 즉석판매제조·가공업으로 신고할 수 있는지 먼저 확인해요. 이 길로 직접 짠 원유를 쓰려면 원유 검사에서 적합이어야 해요.
+    sources: [LPA_ENF21_TYPES, LPA_22_24, LPA_3, LPA_7, FSA_ENF21, FSA_RULE_B15_MAKE, FSA_RULE_B17_RAWMILK]
+    penalty: "유가공업 허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조). 즉석판매제조·가공업을 신고 없이 하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(식품위생법 제97조)."
+    penalty_sources: [PEN_LPA45_1, PEN_FSA97]
+  SELF_QUALITY_PROC_JUKSEOK:
+    title: 자가 품질검사하기(신고로 만든 식육가공품·유가공품)
+    detail: 식육즉석판매가공업으로 만든 식육가공품은 9개월마다 1회 이상 검사해요. 즉석판매제조·가공업으로 만든 식육가공품·유가공품도 9개월마다 1회 이상이에요. 시·도 허가를 받으면 검사 주기는 식약처가 영업자별로 고시해요.
+    sources: [LPA_RULE_B5_SELFQ, FSA_RULE_B12_JUK]
+    renew: {months: 9, text: "신고 영업으로 만든 식육가공품·유가공품은 9개월마다 1회 이상 다시 검사해요", sources: [LPA_RULE_B5_SELFQ, FSA_RULE_B12_JUK]}
   DAIRY_PROC_PERMIT:
     title: 시·도에 유가공업 허가
     detail: 우유·치즈·요거트 같은 유가공품을 만들려면 작업장 시설을 갖춰 작업장마다 허가를 받아요.
