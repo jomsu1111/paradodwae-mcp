@@ -15,7 +15,7 @@ from . import reminders as rm
 from . import store as st
 from .clock import today as _today
 from .engine import Outcome, Result, variants
-from .formatting import ICON, RULE, _footer, _outcome_short, _step_detail, _steps
+from .formatting import ICON, RULE, _footer, josa, _outcome_short, _step_detail, _steps
 from .parse import Parsed
 from .storecheck import _item_lines, _simple, analyze_stored, bad_code, locked, not_found
 from .tables import SEVERITY, Tables
@@ -252,8 +252,8 @@ def _stuck_block(t: Tables, plan: Plan, code: str, sid: str) -> str:
     paths = stuck_paths(t, plan, sid)
     if not paths:
         c = _contact_line(t, plan, sid)
-        return f"**🚧 {title}가 막히면:** 표에서 이 단계를 피하는 길을 찾지 못했어요. 이 단계는 해야 팔 수 있어요." + (f"\n{c}" if c else "")
-    lines = [f"**🚧 {title}가 막히면 — 다르게 하면:**"]
+        return f"**🚧 {josa(title, '이', '가')} 막히면:** 표에서 이 단계를 피하는 길을 찾지 못했어요. 이 단계는 해야 팔 수 있어요." + (f"\n{c}" if c else "")
+    lines = [f"**🚧 {josa(title, '이', '가')} 막히면 — 다르게 하면:**"]
     for _, _, phrase, out, same, keeps in paths:
         note = "할 일은 같아요" if same else ("이 단계는 그대로" if keeps else "이 단계 없음")
         lines.append(f"- {phrase} → {ICON[out.verdict]} {out.verdict} · {note}")

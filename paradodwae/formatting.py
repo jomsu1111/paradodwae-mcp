@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import re
+
 from . import supplier
 from .engine import Outcome, Result, _wording_rules, domain, evaluate
 from .tables import Rule, Tables
@@ -16,15 +18,21 @@ ICON = {"팔 수 있음": "✅", "조건부": "⚠️", "판정 불가": "❔", 
 RULE = "---"
 
 
+def _last_char(word: str) -> str:
+    """끝 괄호 설명은 건너뛴다: "확인하기(즉석판매제조·가공업)"는 '기'로 본다."""
+    w = re.sub(r"\s*\([^()]*\)\s*$", "", word or "") or (word or " ")
+    return (w or " ")[-1]
+
+
 def _has_batchim(word: str) -> bool:
-    ch = (word or " ")[-1]
+    ch = _last_char(word)
     return "가" <= ch <= "힣" and (ord(ch) - 0xAC00) % 28 != 0
 
 
 def josa(word: str, with_batchim: str, without: str) -> str:
     """을/를, 은/는, 으로/로 등. 받침이 ㄹ이면 '으로' 대신 '로'."""
     if with_batchim == "으로":
-        ch = (word or " ")[-1]
+        ch = _last_char(word)
         rieul = "가" <= ch <= "힣" and (ord(ch) - 0xAC00) % 28 == 8
         return word + ("로" if rieul or not _has_batchim(word) else "으로")
     return word + (with_batchim if _has_batchim(word) else without)

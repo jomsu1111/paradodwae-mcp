@@ -278,7 +278,7 @@ def render_check(
         first = entries[0][0] if entries else "반찬"
         tail = [RULE, f'물건마다 자세한 할 일·근거는 "{first} 팔아도 돼?"처럼 하나씩 물어 보세요.']
         if code:
-            tail.append(f'가게 코드 {code} · 30일 안 쓰면 자동 삭제 · 지우려면 "가게 코드 {code} 지워 줘"')
+            tail.append(f'가게 코드 {code} · 30일 안 쓰면 자동 삭제(다시 할 일 기한이 있으면 그 기한 30일 뒤까지 보관) · 지우려면 "가게 코드 {code} 지워 줘"')
         else:
             tail.append('저장하려면 "가게에 저장해 줘"라고 해 주세요(물건 이름·판매 방식만 30일 저장).')
         tail.append(_footer(t))
