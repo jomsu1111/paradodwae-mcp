@@ -1,4 +1,7 @@
-"""판정 결과를 정해진 줄 순서의 일반 텍스트로 만든다(마크다운 없음, 1,900자 이하)."""
+"""판정 결과를 정해진 순서의 마크다운으로 만든다(1,900자 이하).
+
+모델이 다듬지 않고 그대로 보여 주도록, 보기 좋은 모양까지 여기서 정한다.
+판정은 맨 위 제목, 할 일은 번호 목록, 법령 주소는 링크 글자 속, 이해한 내용과 면책은 맨 아래."""
 
 from __future__ import annotations
 
@@ -8,6 +11,8 @@ from .tables import Rule, Tables
 MAX_CHARS = 1900
 GRADE_LABEL = {"A": "원문 확인", "B": "해석 포함", "C": "참고 자료"}
 DISCLAIMER = "법률 자문이 아니에요. 표의 근거까지만 말해요."
+ICON = {"팔 수 있음": "✅", "조건부": "⚠️", "판정 불가": "❔", "팔 수 없음": "❌", "아직 정할 수 없어요": "❓"}
+RULE = "---"
 
 
 def _has_batchim(word: str) -> bool:
@@ -55,17 +60,17 @@ def _understood(t: Tables, res: Result) -> str:
             parts.append(f"{t.facts[f].shown(p.assumed[f])}(추정)")
     if p.certs:
         parts.append("보유: " + "·".join(p.certs))
-    return "이렇게 이해했어요: " + " · ".join(parts)
+    return "이렇게 이해했어요: " + " · ".join(parts) + " — 다르면 고쳐서 다시 물어 주세요"
+
+
+def _link(s) -> str:
+    return f"[{s.law} {s.article}]({s.url}) ({GRADE_LABEL[s.grade]} {s.checked})"
 
 
 def _source_line(t: Tables, rule: Rule) -> str:
     if not rule.sources:
-        return "근거: 이 경우를 정한 법 조문을 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요"
-    out = []
-    for sid in rule.sources[:2]:
-        s = t.sources[sid]
-        out.append(f"{s.law} {s.article} [{GRADE_LABEL[s.grade]} {s.checked}] {s.url}")
-    return "근거: " + " / ".join(out)
+        return "**📚 근거:** 이 경우를 정한 법 조문을 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요"
+    return "**📚 근거:** " + " · ".join(_link(t.sources[sid]) for sid in rule.sources[:2])
 
 
 def _contacts(t: Tables, ids: list[str]) -> str:
@@ -77,7 +82,7 @@ def _contacts(t: Tables, ids: list[str]) -> str:
     for i in seen:
         c = t.contacts[i]
         parts.append(f"{c['name']}({c['phone']})" if c["phone"] else c["name"])
-    return "문의: " + " · ".join(parts)
+    return "**📞 문의:** " + " · ".join(parts)
 
 
 def _ask_contacts(res, cat) -> list[str]:
@@ -106,21 +111,29 @@ def _claims_line(t: Tables, rules: tuple[Rule, ...]) -> str | None:
     hits = [r for r in rules if r.id.startswith("W_")]
     if not hits:
         return None
-    parts = []
+    lines = ["**🚫 쓰면 안 되는 표현**"]
     for r in hits:
         s = t.sources[r.sources[0]]
-        parts.append(f"{r.reason}(근거 {s.law} {s.article})")
-    return "쓰면 안 되는 표현: " + " / ".join(parts)
+        lines.append(f"- {r.reason} ([{s.law} {s.article}]({s.url}))")
+    return "\n".join(lines)
 
 
 def _outcome_short(o: Outcome) -> str:
-    return f"{o.verdict} — {o.deciding.reason}"
+    return f"{ICON[o.verdict]} {o.verdict} — {o.deciding.reason}"
+
+
+def _headline(verdict: str, reason: str) -> str:
+    return f"### {ICON[verdict]} 판정: {verdict}\n{reason}"
+
+
+def _bottom(t: Tables, res: Result) -> str:
+    return f"{RULE}\n\n{_understood(t, res)}\n\n{_footer(t)}"
 
 
 def _fit(blocks: list[tuple[str, str]]) -> str:
     """(이름, 내용) 블록을 이어 붙이고, 넘치면 정한 순서로 줄인다."""
     drop_order = ["alt", "maybe", "docs", "step_detail", "sources"]
-    text = "\n".join(b for _, b in blocks if b)
+    text = _join(blocks)
     for name in drop_order:
         if len(text) <= MAX_CHARS:
             break
@@ -128,10 +141,15 @@ def _fit(blocks: list[tuple[str, str]]) -> str:
             blocks = [(n, _strip_details(b) if n == "steps" else b) for n, b in blocks]
         else:
             blocks = [(n, b) for n, b in blocks if n != name]
-        text = "\n".join(b for _, b in blocks if b)
+        text = _join(blocks)
     if len(text) > MAX_CHARS:
         text = text[: MAX_CHARS - 1] + "…"
     return text
+
+
+def _join(blocks: list[tuple[str, str]]) -> str:
+    """블록 사이를 빈 줄로 띄운다(마크다운 문단)."""
+    return "\n\n".join(b for _, b in blocks if b)
 
 
 def _strip_details(block: str) -> str:
@@ -140,47 +158,44 @@ def _strip_details(block: str) -> str:
 
 def render(t: Tables, res: Result) -> str:
     p = res.parsed
-    blocks: list[tuple[str, str]] = [("understood", _understood(t, res))]
-    notes = "참고: " + " / ".join(p.notes) if p.notes else ""
+    blocks: list[tuple[str, str]] = []
+    notes = "**참고:** " + " / ".join(p.notes) if p.notes else ""
+    wait = "아직 정할 수 없어요"
 
     if res.kind == "no_item":
         menu = ", ".join(t.categories)
         blocks += [
-            ("verdict", "판정: 아직 정할 수 없어요 — 무엇을 파는지 모르겠어요"),
-            ("ask", f"질문: 무엇을 파나요? 물건 이름과 함께 분류를 하나 골라 주세요: {menu}"),
+            ("verdict", _headline(wait, "무엇을 파는지 모르겠어요.")),
+            ("ask", f"**질문**\n1. 무엇을 파나요? 물건 이름과 함께 분류를 하나 골라 주세요: {menu}"),
             ("notes", notes),
             ("contacts", _contacts(t, ["MFDS", "KATS"])),
-            ("footer", _footer(t)),
+            ("footer", _bottom(t, res)),
         ]
         return _fit(blocks)
 
     if res.kind == "confirm":
         table_cat, agent_cat = p.confirm
         blocks += [
-            ("verdict", "판정: 아직 정할 수 없어요 — 분류가 엇갈려요"),
-            ("ask", f"질문: {josa(p.name, '을', '를')} {josa(table_cat, '으로', '로')} 볼까요, {josa(agent_cat, '으로', '로')} 볼까요? 제품 포장의 표시나 인증 마크를 보고 골라 주세요."),
+            ("verdict", _headline(wait, "분류가 엇갈려요.")),
+            ("ask", f"**질문**\n1. {josa(p.name, '을', '를')} {josa(table_cat, '으로', '로')} 볼까요, {josa(agent_cat, '으로', '로')} 볼까요? 제품 포장의 표시나 인증 마크를 보고 골라 주세요."),
             ("notes", notes),
             ("contacts", _contacts(t, list(t.categories[table_cat].get("contacts", [])))),
-            ("footer", _footer(t)),
+            ("footer", _bottom(t, res)),
         ]
         return _fit(blocks)
 
     cat = t.categories[p.category]  # type: ignore[index]
     if res.kind == "not_implemented":
         blocks += [
-            (
-                "verdict",
-                f"판정: 판정 불가 — '{p.category}' 분류는 아직 규칙표에 근거를 다 넣지 못했어요. "
-                "추측으로 답하지 않을게요",
-            ),
+            ("verdict", _headline("판정 불가", f"'{p.category}' 분류는 아직 규칙표에 근거를 다 넣지 못했어요. 추측으로 답하지 않을게요.")),
             ("notes", notes),
             ("contacts", _contacts(t, _ask_contacts(res, cat))),
-            ("footer", _footer(t)),
+            ("footer", _bottom(t, res)),
         ]
         return _fit(blocks)
 
     if res.kind == "ask":
-        questions = [f"{i}) {t.facts[f].question}" for i, f in enumerate(res.asks, 1)]
+        questions = [f"{i}. {t.facts[f].question}" for i, f in enumerate(res.asks, 1)]
         first = t.facts[res.asks[0]]
         case_lines = []
         for c in res.cases:
@@ -191,47 +206,47 @@ def render(t: Tables, res: Result) -> str:
                 body = " 또는 ".join(c.verdicts)
                 if c.depends:
                     body += " — " + ", ".join(t.facts[f].label for f in c.depends) + "에 따라 달라요"
-            case_lines.append(f"- {label}: {body}")
-        example = f'다시 물을 때: 원래 문장에 답을 붙여 주세요. 예: "{(p.message or p.name).strip()} / {first.label}: {first.example_value}"'
+            case_lines.append(f"- **{label}:** {body}")
+        example = f'**다시 물을 때:** 원래 문장에 답을 붙여 주세요. 예: "{(p.message or p.name).strip()} / {first.label}: {first.example_value}"'
         blocks += [
-            ("verdict", "판정: 아직 정할 수 없어요 — 아래 답에 따라 달라져요"),
-            ("ask", "질문: " + " ".join(questions)),
-            ("cases", f"경우별 결과({first.label}):\n" + "\n".join(case_lines)),
+            ("verdict", _headline(wait, "아래 답에 따라 달라져요.")),
+            ("ask", "**질문**\n" + "\n".join(questions)),
+            ("cases", f"**경우별 결과 ({first.label})**\n" + "\n".join(case_lines)),
             ("example", example),
             ("claims", _claims_line(t, _wording_rules(t, p)) or ""),
             ("notes", notes),
             ("contacts", _contacts(t, _ask_contacts(res, cat))),
-            ("footer", _footer(t)),
+            ("footer", _bottom(t, res)),
         ]
         return _fit(blocks)
 
     o = res.outcome
     assert o is not None
     rules = o.fired
-    blocks.append(("verdict", f"판정: {_outcome_short(o)}"))
-    blocks.append(("sources", _source_line(t, o.deciding)))
+    blocks.append(("verdict", _headline(o.verdict, o.deciding.reason)))
     if o.verdict in ("팔 수 있음", "조건부"):
         steps = _steps(t, rules)
         if steps:
-            lines = [f"{i}) {t.steps[s].title} — {t.steps[s].detail}" for i, s in enumerate(steps, 1)]
-            blocks.append(("steps", "할 일 순서:\n" + "\n".join(lines)))
+            lines = [f"{i}. **{t.steps[s].title}** — {t.steps[s].detail}" for i, s in enumerate(steps, 1)]
+            blocks.append(("steps", "**📋 할 일 순서**\n" + "\n".join(lines)))
         docs = _docs(t, rules)
         if docs:
-            blocks.append(("docs", "서류: " + ", ".join(docs)))
+            blocks.append(("docs", "**📄 서류:** " + ", ".join(docs)))
     claims = _claims_line(t, rules)
     if claims:
         blocks.append(("claims", claims))
     if res.maybe and o.verdict in ("팔 수 있음", "조건부"):
-        blocks.append(("maybe", "경우에 따라 더: " + " / ".join(r.reason for r in res.maybe[:2])))
+        blocks.append(("maybe", "**➕ 경우에 따라 더:** " + " / ".join(r.reason for r in res.maybe[:2])))
     if res.alt:
         phrase, alt = res.alt
-        line = f"다르게 하면: {phrase} → {_outcome_short(alt)}"
+        line = f"**💡 다르게 하면:** {phrase} → {_outcome_short(alt)}"
         alt_steps = _steps(t, alt.fired)
         if alt_steps:
-            line += ". 할 일: " + " → ".join(t.steps[s].title for s in alt_steps)
+            line += "\n" + "\n".join(f"{i}. {t.steps[s].title}" for i, s in enumerate(alt_steps, 1))
         blocks.append(("alt", line))
-    blocks.append(("notes", notes))
+    blocks.append(("sources", _source_line(t, o.deciding)))
     contact_ids = [c for r in rules for c in r.contacts] + list(cat.get("contacts", []))
     blocks.append(("contacts", _contacts(t, contact_ids)))
-    blocks.append(("footer", _footer(t)))
+    blocks.append(("notes", notes))
+    blocks.append(("footer", _bottom(t, res)))
     return _fit(blocks)
