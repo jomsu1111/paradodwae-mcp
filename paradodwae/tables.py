@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -91,6 +92,27 @@ class Step:
     detail: str
     sources: tuple[str, ...]
     by_item: dict[str, str] = field(default_factory=dict)  # 품목 id → detail 뒤에 붙일 문장(자가품질검사 주기 등)
+    # 아래는 할 일 안내(guide_step)만 쓴다. 비어 있어도 안내는 detail로 동작한다.
+    how: str = ""  # 무엇을 어떻게 하는지 1~3문장
+    how_sources: tuple[str, ...] = ()  # how 문장의 근거(비용·시간 같은 숫자는 근거가 있어야 쓴다)
+    where: tuple["Place", ...] = ()  # 공식 신청·안내 페이지
+    gives: tuple[str, ...] = ()  # 끝나면 받는 서류(docs id)
+    after: tuple[str, ...] = ()  # 먼저 하면 좋은 할 일(권장 순서, 막지 않음)
+    after_sources: tuple[str, ...] = ()  # after의 근거(서류 선후관계가 읽히는 발췌). after가 있으면 필수
+    alt_facts: tuple[str, ...] = ()  # 막혔을 때 바꿔 볼 사실
+    scope: str = "물건"  # 가게: 한 번 하면 가게의 모든 물건에 통하는 할 일
+    renew_months: int = 0  # 끝낸 뒤 다시 해야 하는 주기(개월). 0이면 한 번으로 끝
+    renew: str = ""  # 주기 안내 한 문장(예: "보건증은 1년마다 다시 받아요")
+    renew_sources: tuple[str, ...] = ()
+    penalty: str = ""  # 안 하고 팔면 받는 벌칙 한 문장(조문 포함)
+    penalty_sources: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Place:
+    name: str
+    url: str
+    source: str  # sources.csv id(확인일은 그 줄의 checked)
 
 
 @dataclass(frozen=True)
@@ -240,6 +262,13 @@ def _load() -> Tables:
         k: Step(
             step_id=k, title=v["title"], detail=v["detail"], sources=_tuple(v.get("sources")),
             by_item=dict(v.get("by_item") or {}),
+            how=v.get("how", ""), how_sources=_tuple(v.get("how_sources")),
+            where=tuple(Place(w["name"], w["url"], w["source"]) for w in v.get("where") or ()),
+            gives=_tuple(v.get("gives")), after=_tuple(v.get("after")), after_sources=_tuple(v.get("after_sources")), alt_facts=_tuple(v.get("alt_facts")),
+            scope=v.get("scope", "물건"),
+            renew_months=int((v.get("renew") or {}).get("months", 0)), renew=(v.get("renew") or {}).get("text", ""),
+            renew_sources=_tuple((v.get("renew") or {}).get("sources")),
+            penalty=v.get("penalty", ""), penalty_sources=_tuple(v.get("penalty_sources")),
         )
         for k, v in sy["steps"].items()
     }
@@ -408,6 +437,37 @@ def check(t: Tables) -> list[str]:
         for i in st.by_item:
             if i not in item_ids:
                 errors.append(f"step {st.step_id}: 모르는 품목 {i}")
+        for s in st.how_sources + st.after_sources + st.renew_sources + st.penalty_sources + tuple(w.source for w in st.where):
+            if s not in t.sources:
+                errors.append(f"step {st.step_id}: 안내 근거 {s}")
+        for name, text, ids in (("how", st.how, st.how_sources), ("renew", st.renew, st.renew_sources), ("penalty", st.penalty, st.penalty_sources)):
+            if text and not ids:
+                errors.append(f"step {st.step_id}: {name}에 근거가 없음")
+            errors += [f"step {st.step_id}: {name}의 '{n}'이 근거 발췌에 없음" for n in unsourced_numbers(t, text, ids)]
+        if st.after and not st.after_sources:
+            errors.append(f"step {st.step_id}: after에 근거가 없음")
+        if bool(st.renew_months) != bool(st.renew) or st.renew_months < 0:
+            errors.append(f"step {st.step_id}: renew는 months와 text가 함께 있어야 함")
+        elif st.renew_months:
+            # 계산에 쓰는 주기도 문장에 그대로 보여야 한다(12개월은 '1년'·'매년'으로 적어도 된다)
+            say = ("1년", "매년") if st.renew_months == 12 else (f"{st.renew_months}개월",)
+            if not any(w in st.renew for w in say):
+                errors.append(f"step {st.step_id}: renew 문장에 주기({st.renew_months}개월)가 없음")
+        for w in st.where:
+            if not w.url.startswith("https://"):
+                errors.append(f"step {st.step_id}: where 주소는 https만 ({w.url})")
+        for d in st.gives:
+            if d not in t.docs:
+                errors.append(f"step {st.step_id}: 모르는 서류 {d}")
+        for a in st.after:
+            if a not in t.steps or a == st.step_id:
+                errors.append(f"step {st.step_id}: after {a}")
+        for f in st.alt_facts:
+            if f not in t.facts:
+                errors.append(f"step {st.step_id}: 모르는 사실 {f}")
+        if st.scope not in ("물건", "가게"):
+            errors.append(f"step {st.step_id}: scope {st.scope}")
+    errors += _check_after_cycles(t)
     for w in t.wording:
         if w.source_id not in t.sources:
             errors.append(f"wording {w.phrase}: 근거 {w.source_id}")
@@ -438,7 +498,41 @@ def check(t: Tables) -> list[str]:
     return errors
 
 
-NOT_LAW = ("광진구청", "대법원")  # 지자체 안내 페이지·판결은 법령이 아니라 시행일을 따지지 않는다
+_NUMBERS = re.compile(r"\d[\d,.]*\s*(?:천만원|억원|만원|천원|원|시간|분|일|주|개월|년)")
+
+
+def unsourced_numbers(t: "Tables", text: str, source_ids: tuple[str, ...]) -> list[str]:
+    """비용·시간·기간·벌금 숫자 중 근거 발췌에 같은 글자(공백 무시)가 없는 것. 지어낸 값이 출력에 나가지 않게."""
+    excerpts = [t.sources[i].excerpt.replace(" ", "") for i in source_ids if i in t.sources]
+    return [n for n in _NUMBERS.findall(text) if not any(n.replace(" ", "") in e for e in excerpts)]
+
+
+def _check_after_cycles(t: Tables) -> list[str]:
+    """after가 돌고 돌면 '지금 할 수 있는 단계' 정렬이 정해지지 않는다."""
+    state: dict[str, int] = {}
+
+    def visit(sid: str, path: tuple[str, ...]) -> str | None:
+        if state.get(sid) == 2:
+            return None
+        if state.get(sid) == 1:
+            return " → ".join(path + (sid,))
+        state[sid] = 1
+        for a in t.steps[sid].after:
+            if a in t.steps:
+                found = visit(a, path + (sid,))
+                if found:
+                    return found
+        state[sid] = 2
+        return None
+
+    for sid in t.steps:
+        found = visit(sid, ())
+        if found:
+            return [f"steps: after가 돌아요 ({found})"]
+    return []
+
+
+NOT_LAW = ("관세청", "광진구청", "국립농산물품질관리원", "대법원", "법제처", "서울지방식품의약품안전청", "식품안전나라", "식품의약품안전처 법령해석", "식품의약품안전처 시험·검사기관", "정부24", "제품안전정보센터", "한국식품산업협회")  # 지자체 안내 페이지·판결은 법령이 아니라 시행일을 따지지 않는다
 
 
 def _check_laws(t: Tables) -> list[str]:

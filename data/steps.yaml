@@ -1,25 +1,57 @@
 # 할 일과 서류. 규칙이 id로 가리킨다. title은 짧게, detail은 한 문장.
+# 아래 칸은 할 일 안내(guide_step)만 쓰고 check_sale 등 기존 출력은 읽지 않는다. 모두 선택.
+#   how(+how_sources): 무엇을 어떻게. 비용·시간 숫자는 how_sources 발췌에 같은 글자가 있어야 한다
+#   where: [{name, url, source}] 공식 신청·안내 페이지(확인일은 source 줄의 checked)
+#   gives: 끝나면 받는 서류(docs id) · after(+after_sources): 먼저 하면 좋은 할 일(정렬만, 막지 않음)
+#   alt_facts: 막혔을 때 바꿔 볼 사실(없으면 분류의 contrast) · scope: 가게면 한 번 하면 모든 물건에 통함
 steps:
   HYG_EDU:
     title: 식품위생교육 받기
     detail: 영업신고·등록 전에 받아요. 수료증이 신고 서류예요.
     sources: [FSA_HYGIENE]
+    # scope 없음: 교육 이수는 업종 묶음마다 따로라(시행규칙 제52조③) 물건 단위로 둔다
+    how: 영업신고 전에 받아요. 시간은 업종마다 달라요(즉석판매제조·가공업·음식점 6시간, 식품제조·가공업 8시간, 식품소분·판매업 4시간). 온라인으로 들을 수 있어요.
+    how_sources: [FSA_RULE52, HYG_EDU_INST]
+    where: [{name: 한국식품산업협회 온라인식품위생교육(신규 영업자), url: "https://www.kfia21.or.kr/", source: KFIA_EDU}]
+    gives: [DOC_HYG_CERT]
   HEALTH_CHECK:
     title: 건강진단(보건증) 받기
     detail: 식품을 만드는 사람은 미리 받아야 해요. 보건소에서 받을 수 있어요.
     sources: [FSA_HYGIENE]
+    scope: 가게
+    how: 보건소나 병원·의원에서 장티푸스·파라티푸스·폐결핵 검사를 받아요. 결과서는 1년 동안 유효해요.
+    how_sources: [HEALTH_RULE]
+    gives: [DOC_HEALTH]
+    renew: {months: 12, text: "보건증(건강진단)은 유효기간이 1년이라 1년마다 다시 받아요", sources: [HEALTH_RULE]}
   FACILITY_SHARED_OR_SHOP:
     title: 만들 곳 마련하기
     detail: 집과 분리된 영업장이 필요해요. 공유주방을 빌리거나, 건축물 용도가 근린생활시설인 점포를 얻어요.
     sources: [FSA_RULE_B14, GWANGJIN_JUKSEOK]
+    alt_facts: [workplace]
+    gives: [DOC_LEASE]
+    how: 공유주방 운영업은 등록해야 하는 영업이라, 식품안전나라 업체 검색에서 업체명으로 찾아 업종과 영업상태를 확인해요. 공유주방을 쓰면 소재지·면적이 적힌 공유주방 사용계약서를 영업 신고·등록 때 내요. 점포를 얻을 때는 건축물대장 용도가 근린생활시설이고 위법건축물 표시가 없는지 확인해요.
+    how_sources: [FSA_ENF26_2_SHARED, SFK_COMPANY, FSA_RULE42, GWANGJIN_JUKSEOK]
+    where: [{name: 식품안전나라 업체 검색, url: "https://www.foodsafetykorea.go.kr/portal/specialinfo/searchInfoCompany.do", source: SFK_COMPANY}]
   REPORT_JUKSEOK:
     title: 구청 위생과에 즉석판매제조·가공업 신고
     detail: 만든 곳에서 먹을 사람에게 직접 팔거나 택배로 보내는 업종이에요. 서류가 갖춰지면 바로 신고증이 나와요.
     sources: [FSA_ENF21, FSA_ENF25, GWANGJIN_JUKSEOK]
+    how: 정부24에서 온라인으로 하거나 구청 위생과에 가서 해요. 서류가 갖춰지면 바로 처리돼요. 수수료는 정부24 안내 기준 방문 28,000원, 온라인 25,200원이에요.
+    how_sources: [GOV24_FOOD_REPORT]
+    where: [{name: 정부24 식품영업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000021&tp_seq=11", source: GOV24_FOOD_REPORT}]
+    after: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP]
+    gives: [DOC_REPORT_CERT]
+    after_sources: [GWANGJIN_JUKSEOK, GOV24_FOOD_REPORT]
   REGISTER_MANUF:
     title: 구청에 식품제조·가공업 등록, 제품마다 품목제조보고
     detail: 가게·식당 등 다시 파는 곳에 넘기려면 이 업종이어야 해요.
     sources: [FSA_ENF21, FSA_ENF26_2]
+    how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 등록해요. 처리 기간은 총 3일이고 수수료는 방문·우편 28,000원, 전자 25,200원이에요. 등록한 뒤에는 제품마다 제품 생산을 시작하기 전이나 시작하고 7일 이내에 품목제조보고서를 내고, 이 보고는 수수료가 없어요.
+    how_sources: [GOV24_FOOD_REG, GOV24_ITEM_REPORT, FSA_RULE45]
+    where: [{name: 정부24 식품영업등록 신청(식품제조·가공업), url: "https://www.gov.kr/mw/AA020InfoCappView.do?HighCtgCD=A09006&CappBizCD=13520000026", source: GOV24_FOOD_REG}, {name: 정부24 식품·식품첨가물 품목제조보고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000004", source: GOV24_ITEM_REPORT}]
+    after: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP]
+    gives: [DOC_REGISTER_CERT]
+    after_sources: [FSA_RULE43_2, GOV24_FOOD_REG]
   SELF_QUALITY:
     title: 자가품질검사 하기
     detail: 만든 제품이 기준·규격에 맞는지 정해진 주기로 검사해요(시행규칙 별표 12). 검사기관에 맡길 수 있고, 기록은 2년 보관해요.
@@ -32,66 +64,153 @@ steps:
       JANGAJJI: 절임류는 3개월마다 1회 이상이에요.
       PERILLA_OIL: 들기름은 2개월마다 1회 이상이에요.
       SESAME_OIL: 참기름은 별표에 따로 적히지 않은 식품이라 1개월마다 1회 이상이에요.
+      LUNCHBOX: 도시락은 즉석섭취식품(도시락)에 들어가 3개월마다 1회 이상이에요.
+      JEOTGAL: 젓갈류는 3개월마다 1회 이상이에요.
+    how: 판매하려고 만드는 제품마다 시행규칙 별표 12의 주기대로 검사하고, 검사는 자가품질위탁 시험·검사기관에 맡길 수 있어요. 식품안전나라에서 위탁자가품질검사 사전알림서비스를 신청하면 품목별 주기를 알림으로 받을 수 있어요. 검사 기록은 2년 보관해요.
+    how_sources: [SFK_SELFQ, FSA_31, FSA_RULE31]
+    where: [{name: 식품안전나라 영업자 4대 준수사항(자가품질검사), url: "https://www.foodsafetykorea.go.kr/portal/board/boardDetail.do?menu_no=3504&bbs_no=bbs1021&ntctxt_no=1065281&menu_grp=MENU_NEW04", source: SFK_SELFQ}, {name: 식약처 시험·검사기관 지정현황, url: "https://www.mfds.go.kr/brd/m_627/list.do", source: MFDS_TESTORG}]
   REPORT_MEAL_SALE:
     title: 구청 위생과에 집단급식소 식품판매업 신고
     detail: 급식소에 식품을 대는 영업이에요. 직접 농사지은 농산물을 파는 경우는 빼요.
     sources: [FSA_ENF21_5]
+    how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 교육이수증 등을 붙여 내고, 근무시간 내 3시간 안에 처리돼요. 수수료는 방문·우편 28,000원, 전자 25,200원이에요.
+    how_sources: [GOV24_FOOD_REPORT, FSA_RULE42]
+    where: [{name: 정부24 식품영업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000021&tp_seq=11", source: GOV24_FOOD_REPORT}]
+    after: [HYG_EDU]
+    gives: [DOC_REPORT_CERT]
+    after_sources: [FSA_RULE42, GOV24_FOOD_REPORT]
   FACILITY_SOBUN:
     title: 나눠 담을 곳 마련하기
     detail: 집과 분리된 작업장이 필요해요. 소분실은 식품 제조 작업장 기준을 따라요.
     sources: [FSA_RULE_B14_5]
+    how: 소분실은 식품제조·가공업 작업장 기준을 따라서, 다른 용도 시설과 분리된 작업장에 소분·포장 시설을 갖춰요. 공유주방 운영업의 시설을 쓰면 공유주방 시설기준을 따라요.
+    how_sources: [FSA_RULE_B14_5_SOBUN, FSA_RULE_B14_1_WORK]
+    gives: [DOC_LEASE]
   REPORT_SOBUN:
     title: 구청 위생과에 식품소분업 신고
     detail: 공장에서 만든 식품을 나눠 담아 파는 업종이에요.
     sources: [FSA_ENF21_5, FSA_RULE38]
+    how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 시설을 갖춘 뒤 교육이수증 등을 붙여 내고, 근무시간 내 3시간 안에 처리돼요. 수수료는 방문·우편 28,000원, 전자 25,200원이에요.
+    how_sources: [GOV24_FOOD_REPORT, FSA_RULE42]
+    where: [{name: 정부24 식품영업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000021&tp_seq=11", source: GOV24_FOOD_REPORT}]
+    after: [HYG_EDU, FACILITY_SOBUN]
+    gives: [DOC_REPORT_CERT]
+    after_sources: [FSA_RULE42, GOV24_FOOD_REPORT]
   LABEL_SOBUN:
     title: 나눈 포장마다 표시사항 붙이기
     detail: 제조연월일 등은 원래 제품 것을 그대로 옮겨 적어요.
     sources: [LABEL_STD]
+    how: 원래 제품에 적힌 표시사항은 바꾸지 않고 그대로 옮겨요. 내용량, 영업소 이름(상호)과 소재지, 용기·포장 재질, 영양성분만 나눈 포장에 맞게 새로 적어요.
+    how_sources: [LABEL_STD_SOBUN]
+  HFOOD_EDU_SALE:
+    title: 건강기능식품 안전위생교육 받기(2시간)
+    detail: 건강기능식품판매업 신고 전에 미리 받아요.
+    sources: [HFA_13, HFA_RULE19]
   REPORT_HFOOD_SALE:
     title: 구청에 건강기능식품판매업 신고
     detail: 온라인만 해도 영업소별로 신고해요. 약국은 빼요.
     sources: [HFA_6]
+    how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요(대리인은 온라인 신청이 안 돼요). 처리 기간은 총 3일이고 수수료는 방문·우편 28,000원, 전자 25,000원이에요. 신고 전에 받는 안전위생교육은 일반판매업 2시간이고, 받았으면 이수 증명서를 내요.
+    how_sources: [GOV24_HFOOD_SALE, HFA_RULE5, HFA_RULE19]
+    where: [{name: 정부24 건강기능식품 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000484", source: GOV24_HFOOD_SALE}]
+    gives: [DOC_REPORT_CERT]
   REPORT_CUSTOM_COSMETIC:
     title: 식약처에 맞춤형화장품판매업 신고
     detail: 시설을 갖추고 맞춤형화장품조제관리사(일부 제품은 소분 교육 받은 종업원)를 둬야 해요.
     sources: [COS_3_2, COS_16]
+    how: 정부24나 의약품안전나라에서 온라인으로 신고하거나, 방문·우편으로 판매업소 소재지 관할 지방식품의약품안전청에 해요. 맞춤형화장품조제관리사 자격증 사본과 시설 명세서를 내고, 처리기간은 총 15일이에요. 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요.
+    how_sources: [GOV24_COS_CUSTOM, MFDS_SEOUL_CUSTOM]
+    where:
+      - {name: 정부24 맞춤형화장품판매업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000065", source: GOV24_COS_CUSTOM}
+      - {name: 의약품안전나라(전자민원 접수), url: "https://nedrug.mfds.go.kr/index", source: MFDS_SEOUL_CUSTOM}
+      - {name: 서울지방식약청 맞춤형화장품판매업 신고 안내(다른 지역은 관할 지방식약청), url: "https://www.mfds.go.kr/brd/m_1181/view.do?seq=7", source: MFDS_SEOUL_CUSTOM}
+    gives: [DOC_COS_CUSTOM_CERT]
+    alt_facts: [processing]
   KC_LOOKUP:
     title: KC 인증번호 진짜인지 조회
     detail: 제품안전정보센터(safetykorea.kr)에서 번호로 찾아봐요. 공급처가 준 번호도 꼭 확인해요.
     sources: [JEONAN_10, KIDS_20]
+    how: 제품안전정보센터 누리집의 '정보공개 > 인증정보 검색'에서 인증번호(또는 제품명·모델명·제조업체명·수입업체명)로 찾아요. 공급처가 말한 모델·업체와 같은지 맞춰 봐요.
+    how_sources: [SK_CERT_SEARCH]
+    where: [{name: 제품안전정보센터(인증정보 검색은 첫 화면 메뉴 '정보공개'), url: "https://www.safetykorea.kr/", source: SK_CERT_SEARCH}]
   KC_POST:
     title: 상품 페이지에 KC 인증 정보 올리기
     detail: 인터넷으로 팔면 인증번호 등 인증 정보를 페이지에 게시해야 해요.
     sources: [JEONAN_9]
+    how: 상품 페이지(인터넷 홈페이지)에 안전인증 관련 정보를 소비자가 알 수 있게 게시해요. 인증번호는 제품안전정보센터 인증정보 검색에서 확인한 값을 써요.
+    how_sources: [JEONAN_9, SK_CERT_SEARCH]
+    where: [{name: 제품안전정보센터(인증정보 검색은 첫 화면 메뉴 '정보공개'), url: "https://www.safetykorea.kr/", source: SK_CERT_SEARCH}]
+    after: [KC_LOOKUP, KC_MAKE, KC_IMPORT]
+    after_sources: [JEONAN_9]
   AGENCY_NOTICE:
     title: 상품 페이지에 구매대행 고지 올리기
     detail: 구매대행 제품이라는 점, 안전관리대상 제품이라는 점, KC 표시 여부를 적어요.
     sources: [JEONAN_36]
+    how: 구매대행 제품이라는 점과 안전관리대상 제품이라는 점을 상품 페이지에 게시해요. 제품이나 포장에 KC 표시가 있으면 KC 도안과 안전인증번호(또는 안전확인신고번호)도 함께 적어요.
+    how_sources: [JEONAN_36, JEONAN_RULE57]
+    where: [{name: 제품안전정보센터 제품안전 대상품목(구매대행이 가능한 품목 안내), url: "https://www.safetykorea.kr/policy/targetsSafetyCert", source: SK_TARGET_AGENCY}]
+    after: [KC_LOOKUP]
+    after_sources: [JEONAN_RULE57]
   KC_IMPORT:
     title: 수입업자로서 KC 인증·확인 받기
     detail: 직접 들여와 팔면 수입업자가 받아야 해요. 같은 모델이 이미 인증된 정품이면 병행수입 확인을 받고 '병행수입' 표시를 해요.
     sources: [JEONAN_10, JEONAN_38]
+    how: 제품을 통관하기 전에 모델마다 안전인증기관(한국산업기술시험원·한국기계전기전자시험연구원·한국화학융합시험연구원 등)에서 안전인증을 받거나, 시험기관 시험 뒤 안전확인 신고를 해요. 같은 모델이 이미 인증된 정품을 병행수입하는 안전인증대상제품이면 신청서, 사업자등록증 사본, 모델 사진, 국내 인증모델 사진 또는 인증번호를 안전인증기관에 내요.
+    how_sources: [SK_MARKET_GEN, SK_CERT_ORGS, JEONAN_RULE15]
+    where:
+      - {name: 제품안전정보센터 시장유통 전(생활용품 인증제도 안내), url: "https://www.safetykorea.kr/policy/b_marketGeneralIndustrial", source: SK_MARKET_GEN}
+      - {name: 제품안전정보센터 제품안전 대상품목(안전인증기관 연락처), url: "https://www.safetykorea.kr/policy/targetsSafetyCert", source: SK_CERT_ORGS}
+    alt_facts: [kc_target]
   KC_MAKE:
     title: 제조업자로서 KC 인증·확인 받기
     detail: 모델마다 안전인증(인증기관), 안전확인(시험기관 시험 후 신고), 공급자적합성확인(직접 시험해 확인) 중 해당하는 것을 하고 KC 표시를 해요.
     sources: [JEONAN_5_23]
+    how: 모델마다 해당하는 제도를 확인해요. 안전인증은 출고 전에 인증기관에서 받고, 안전확인은 시험기관 시험을 받은 뒤 안전인증기관에 신고하고, 공급자적합성확인은 직접 또는 제3자에게 시험을 맡겨 스스로 확인해요.
+    how_sources: [SK_MARKET_GEN, JEONAN_5_23]
+    where:
+      - {name: 제품안전정보센터 시장유통 전(생활용품 인증제도 안내), url: "https://www.safetykorea.kr/policy/b_marketGeneralIndustrial", source: SK_MARKET_GEN}
+      - {name: 제품안전정보센터 제품안전 대상품목(안전인증기관 연락처), url: "https://www.safetykorea.kr/policy/targetsSafetyCert", source: SK_CERT_ORGS}
+    alt_facts: [kc_target]
   STD_COMPLY:
     title: 안전기준에 맞게 만들고 표시하기
     detail: 장신구의 납·카드뮴처럼 품목별 안전기준(국가기술표준원 고시)에 맞는 재료를 쓰고, 제품이나 포장에 기준이 정한 표시(제조자·재질 등)를 해요.
     sources: [JEONAN_28]
+    how: 제품안전정보센터 '제품안전 기준열람'의 생활용품 '안전기준준수'에서 품목별 안전기준을 찾아 재료와 표시를 맞춰요. 제품이나 포장에는 그 기준이 정한 표시를 해요.
+    how_sources: [SK_STANDARD, JEONAN_28]
+    where: [{name: 제품안전정보센터 제품안전 기준열람, url: "https://www.safetykorea.kr/policy/standard", source: SK_STANDARD}]
+    alt_facts: [std_item]
   STD_MARK_CHECK:
     title: 받은 제품의 안전기준 표시 확인하기
     detail: 제품이나 포장에 품목별 안전기준이 정한 표시(제조자·수입자, 재질 등)가 있는지 공급처 제품마다 확인해요. 표시가 없으면 공급처에 요구하고, 없는 채로는 팔지 않아요.
     sources: [JEONAN_30]
+    how: 제품안전정보센터 '제품안전 기준열람'의 '안전기준준수'에서 품목별 기준을 보고, 받은 제품이나 포장에 그 기준이 정한 표시가 있는지 제품마다 확인해요. 표시가 없으면 팔지 않아요.
+    how_sources: [SK_STANDARD, JEONAN_30]
+    where: [{name: 제품안전정보센터 제품안전 기준열람, url: "https://www.safetykorea.kr/policy/standard", source: SK_STANDARD}]
+    alt_facts: [std_item]
   KIDS_KC_MAKE:
     title: 제조업자로서 어린이제품 KC 받기
     detail: 모든 어린이제품은 최소한 공급자적합성확인(직접 또는 시험기관 시험)을 하고 KC 표시와 주의·경고 표시를 해야 해요.
     sources: [KIDS_25]
+    how: 어린이제품은 모델마다 안전인증·안전확인·공급자적합성확인 중 해당하는 제도를 확인해요. 모든 어린이제품은 최소한 안전기준에 맞는지 스스로 확인하고 공급자적합성확인 표시를 해요.
+    how_sources: [SK_MARKET_KIDS, KIDS_25]
+    where:
+      - {name: 제품안전정보센터 시장유통 전(어린이제품 인증제도 안내), url: "https://www.safetykorea.kr/policy/b_marketChildrenProduct", source: SK_MARKET_KIDS}
+      - {name: 제품안전정보센터 제품안전 기준열람(어린이 제품 안전기준), url: "https://www.safetykorea.kr/policy/standard", source: SK_STANDARD}
   KIDS_KC_IMPORT:
     title: 수입업자로서 어린이제품 KC 인증·확인 받기
     detail: 직접 들여와 팔면 수입업자가 안전인증·확인을 받고 KC 표시를 해야 해요.
     sources: [KIDS_20]
+  # ── 수입식품등 영업(구매대행업·수입판매업 등) ────────────────────────────
+    how: 수입업자도 모델마다 통관 전에 안전인증기관의 안전인증을 받거나, 시험기관 시험 뒤 안전확인 신고를 해요. 해당 제도가 없는 어린이제품은 스스로 확인하고 공급자적합성확인 표시를 해요.
+    how_sources: [SK_MARKET_KIDS, KIDS_25]
+    where:
+      - {name: 제품안전정보센터 시장유통 전(어린이제품 인증제도 안내), url: "https://www.safetykorea.kr/policy/b_marketChildrenProduct", source: SK_MARKET_KIDS}
+      - {name: 제품안전정보센터 제품안전 기준열람(어린이 제품 안전기준), url: "https://www.safetykorea.kr/policy/standard", source: SK_STANDARD}
+  FOOD_IMPORT_EDU:
+    title: 수입식품 위생교육 받기(4시간)
+    detail: 영업등록 전에 미리 받고 교육이수증을 등록 서류로 내며, 등록한 뒤에는 매년 3시간씩 받아요.
+    sources: [IMPFOOD_17, IMPFOOD_RULE23, IMPFOOD_RULE16]
+    renew: {months: 12, text: "영업을 시작한 뒤에는 매년 3시간씩 위생교육을 받아요", sources: [IMPFOOD_RULE23]}
   REGISTER_FOOD_AGENCY:
     title: 식약처(지방청)에 수입식품등 인터넷 구매대행업 등록
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
@@ -108,30 +227,72 @@ steps:
     title: 들여올 때마다 식약처 수입신고
     detail: 한글 표시가 된 포장지(또는 스티커)를 갖춰 신고하고, 검사에 맞아야 팔 수 있어요.
     sources: [IMPFOOD_20]
+  FOOD_IMPORT_KEEP:
+    title: 수입신고확인증·신고필증 2년 보관
+    detail: 지방식품의약품안전청이 내준 수입신고확인증과 세관이 내준 신고필증을 발급일부터 2년 보관해요.
+    sources: [IMPFOOD_RULE_B8_2]
   REGISTER_COSMETIC_MANUF:
     title: 식약처(지방청)에 화장품제조업 등록
     detail: 작업소·보관소를 갖추고, 품질검사는 시험·검사기관에 맡기면 시험실이 없어도 돼요. 등록한 제조업체에 맡겨 만들면 이 단계는 빼요.
     sources: [COS_3, COS_RULE6]
+    how: 정부24나 의약품안전나라에서 온라인으로 신청하거나, 방문·우편으로 작업소 소재지 관할 지방식품의약품안전청에 해요. 의사 진단서와 시설 명세서를 내고, 처리기간은 총 15일이에요. 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요.
+    how_sources: [GOV24_COS_MANUF, MFDS_SEOUL_MANUF]
+    where:
+      - {name: 정부24 화장품제조업등록, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000261", source: GOV24_COS_MANUF}
+      - {name: 의약품안전나라(전자민원 접수), url: "https://nedrug.mfds.go.kr/index", source: MFDS_SEOUL_MANUF}
+      - {name: 서울지방식약청 화장품제조업등록 안내(다른 지역은 관할 지방식약청), url: "https://www.mfds.go.kr/brd/m_1181/view.do?seq=9", source: MFDS_SEOUL_MANUF}
+    gives: [DOC_COS_MANUF_CERT]
+    alt_facts: [source]
   REGISTER_COSMETIC_RESP:
     title: 식약처(지방청)에 화장품책임판매업 등록
     detail: 품질·안전관리 기준을 갖추고 책임판매관리자를 둬요.
     sources: [COS_3, COS_ENF2_IMPORT]
+    how: 정부24나 의약품안전나라에서 온라인으로 신청하거나, 방문·우편으로 소재지 관할 지방식품의약품안전청에 해요. 처리기간은 총 10일이고, 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요. 등록 뒤 등록면허세를 내고 납부영수증을 의약품안전나라에 올려야 전자허가증을 받아요.
+    how_sources: [GOV24_COS_RESP, MFDS_SEOUL_RESP]
+    where:
+      - {name: 정부24 화장품책임판매업등록, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000002", source: GOV24_COS_RESP}
+      - {name: 의약품안전나라(전자민원 접수), url: "https://nedrug.mfds.go.kr/index", source: MFDS_SEOUL_RESP}
+      - {name: 서울지방식약청 화장품책임판매업등록 안내(다른 지역은 관할 지방식약청), url: "https://www.mfds.go.kr/brd/m_1181/view.do?seq=10", source: MFDS_SEOUL_RESP}
+    gives: [DOC_COS_RESP_CERT]
+    alt_facts: [source]
   CUSTOMS_IMPORT:
     title: 판매용으로 정식 수입신고
     detail: 팔 물건은 자가사용 면세(150달러 이하)나 목록통관으로 들여오면 안 돼요. 관세·부가세를 내고 세관에 신고해요.
     sources: [CUSTOMS_241]
+    how: 판매할 물품은 개인 사용분에만 되는 목록통관·면세를 받을 수 없어서, 세관에 수입신고를 하고 관세·부가세를 내요. 목록통관이 안 되는 물품은 관세사를 통해 세관장에게 수입신고해요. 자가사용으로 통관한 물건을 국내에서 팔면 처벌받아요.
+    how_sources: [CUSTOMS_SPECIAL, CUSTOMS_DIRECT_FAQ, CUSTOMS_241]
+    where:
+      - {name: 관세청 UNI-PASS(국가관세종합정보시스템), url: "https://unipass.customs.go.kr/", source: CUSTOMS_UNIPASS}
+      - {name: 관세청 특송물품 통관 안내, url: "https://www.customs.go.kr/kcs/cm/cntnts/cntntsView.do?mi=2821&cntntsId=819", source: CUSTOMS_SPECIAL}
+    gives: [DOC_CUSTOMS_DECL]
+    after: [KC_IMPORT, CHEM_TEST]
+    after_sources: [SK_MARKET_GEN, CHEM_10]
   CHEM_TEST:
     title: 지정 시험·검사기관에서 안전기준 확인받기
     detail: 초·방향제 등 품목별 안전기준(함유금지·함량제한 물질 등)에 맞는지 시험받아요. 확인은 3년간 유효해요.
     sources: [CHEM_10]
+    how: 지정을 받은 시험·검사기관에 제품 시험을 맡겨 안전기준에 적합한지 확인받아요. 기관이 확인결과서를 내 주고, 그 확인은 3년 동안 유효해요.
+    how_sources: [CHEM_R5, CHEM_10_2]
+    where: [{name: 찾기쉬운 생활법령정보 안전확인대상생활화학제품 확인·신고, url: "https://www.easylaw.go.kr/CSA/template/hwp/csm/2035/2-2-2-6/parsed/content.view.html", source: CHEM_EASYLAW}]
+    gives: [DOC_CHEM_CONFIRM]
   CHEM_REPORT:
     title: 제품 정보·성분 신고해 신고번호 받기
     detail: 확인받은 뒤 제품정보·성분·함량을 신고하면 신고번호가 나와요. 신고 전에는 팔거나 나눠 줄 수 없어요.
     sources: [CHEM_10, CHEM_35]
+    how: 확인 결과를 통지받은 날부터 30일 이내에 초록누리(화학제품안전포털)에서 신고해요. 신고서에 확인결과서 사본, 제품 사진·설명서, 성분·배합비율, 표시견본을 붙이면 신청을 받은 날부터 25일 이내에 신고증명서가 나와요.
+    how_sources: [CHEM_EASYLAW, CHEM_R5]
+    where: [{name: 찾기쉬운 생활법령정보 안전확인대상생활화학제품 확인·신고(초록누리 안내 포함), url: "https://www.easylaw.go.kr/CSA/template/hwp/csm/2035/2-2-2-6/parsed/content.view.html", source: CHEM_EASYLAW}]
+    after: [CHEM_TEST]
+    after_sources: [CHEM_R5]
+    gives: [DOC_CHEM_REPORT_CERT]
   CHEM_LABEL:
     title: 제품마다 한글 표시 붙이기
     detail: 제품 이름, 만든 사람 이름·연락처, 화학물질, 용량, 주의사항, 신고번호를 겉면이나 포장에 적어요.
     sources: [CHEM_10]
+    how: 제품 겉면이나 포장에 한글로 제품 이름, 만들거나 들여온 사람의 이름(상호)·주소·연락처, 사용된 화학물질, 중량 또는 용량, 사용할 때의 주의사항, 신고한 사항을 적어요. 한자나 외국어를 함께 적어도 돼요.
+    how_sources: [CHEM_10_8]
+    after: [CHEM_REPORT]
+    after_sources: [CHEM_10_8]
   CHEM_LOOKUP:
     title: 생활화학제품 신고번호 조회
     detail: 초록누리(ecolife.me.go.kr)에서 신고번호로 찾아봐요. 공급처가 준 번호도 꼭 확인해요.
@@ -192,10 +353,13 @@ steps:
     title: 사용연령에 맞는 어린이에게만 팔기
     detail: 안전기준이 사용연령을 정한 어린이제품은 그 연령에 맞지 않는 어린이에게 팔면 안 돼요. 상품 페이지에 사용연령을 적어요.
     sources: [KIDS_29]
+    how: 제품안전정보센터 '제품안전 기준열람'의 어린이 제품 안전기준에서 그 제품의 사용연령이 정해져 있는지 확인해요. 정해진 연령이 아닌 어린이에게는 팔지 않아요.
+    how_sources: [SK_STANDARD, KIDS_29]
+    where: [{name: 제품안전정보센터 제품안전 기준열람(어린이 제품), url: "https://www.safetykorea.kr/policy/standard", source: SK_STANDARD}]
   MEDDEV_SALE_REPORT:
     title: 구청(보건소)에 의료기기 판매업 신고
-    detail: 영업소마다 영업소가 있는 시·군·구에 신고해요. 콘돔처럼 신고가 면제된 의료기기만 팔면 하지 않아도 돼요.
-    sources: [MDA_17, MDA_RULE38]
+    detail: 영업소마다 영업소가 있는 시·군·구에 신고해요. 콘돔·전자체온계·자동 전자혈압계·임신테스트기처럼 신고가 면제된 의료기기만 팔면 하지 않아도 돼요.
+    sources: [MDA_17, MDA_RULE38, MDA_55, IVD_RULE54]
   MEDDEV_BUY_LEGIT:
     title: 허가받은 의료기기를 정식 업체에서만 사기
     detail: 제조업자·수입업자·판매업자에게서만 사고, 허가·인증·신고된 제품인지와 사용기한이 지나지 않았는지 확인해요.
@@ -216,30 +380,131 @@ steps:
     title: 식약처 의약외품 수입업 신고와 품목허가·신고
     detail: 수입업 신고를 하고, 품목마다 허가를 받거나 신고해요.
     sources: [PHARM_31_42]
+  # ── 건강기능식품: 직접 제조 ─────────────────────────────────────────────
+  HFOOD_EDU_MFG:
+    title: 건강기능식품 안전위생교육 받기(8시간)
+    detail: 제조업 허가를 받기 전에 미리 받아요.
+    sources: [HFA_13, HFA_RULE19]
+    how: 식약처가 정한 위탁기준을 갖춘 교육전문기관(학교, 건강기능식품 관련 비영리법인, 등록 소비자단체)에서 8시간 받아요. 받은 뒤 교육 증명서를 영업허가 신청 서류로 내요.
+    how_sources: [HFA_RULE18, HFA_RULE19, HFA_RULE3]
+    gives: [DOC_HFOOD_EDU_CERT]
+  HFOOD_MFG_PERMIT:
+    title: 식약처에 건강기능식품제조업 허가 받기
+    detail: 작업장을 다른 용도 시설과 분리하고 품질관리인을 둔 뒤 영업소마다 허가를 받아요.
+    sources: [HFA_5, HFA_12, HFA_RULE_B1_MFR]
+    how: 영업허가 신청서(별지 제1호서식)에 제품 종류와 제조방법설명서, 제조시설 배치도와 기계·기구 목록, 품질관리인 선임신고서, 교육 증명서 등을 붙여 지방식품의약품안전청에 내요. 전문제조업은 처리 기간이 총 14일이고 수수료는 방문·우편 50,000원, 인터넷 45,000원이에요.
+    how_sources: [HFA_RULE3, GOV24_HFOOD_MFG]
+    where: [{name: 정부24 건강기능식품 영업허가(전문제조업·벤처제조업), url: "https://www.gov.kr/mw/AA020InfoCappView.do?HighCtgCD=A09006&CappBizCD=14700000496", source: GOV24_HFOOD_MFG}]
+    after: [HFOOD_EDU_MFG]
+    gives: [DOC_HFOOD_PERMIT]
+    after_sources: [HFA_RULE3]
+  HFOOD_ITEM_REPORT:
+    title: 제품마다 식약처에 품목제조신고
+    detail: 허가를 받은 뒤 제조할 제품의 제조방법 설명서 등을 신고해요.
+    sources: [HFA_7]
+  # ── 건강기능식품: 나눠 담아 팔기(맞춤형건강기능식품판매업) ───────────────
+    how: 제품마다 품목제조신고서에 제조방법설명서, 원료·성분의 명칭과 함량, 시험·검사성적서 등을 붙여 지방식품의약품안전청에 내요. 처리 기간은 총 7일이고 수수료는 방문·우편 20,000원, 전자 18,000원이에요.
+    how_sources: [HFA_RULE8, GOV24_HFOOD_ITEM]
+    where: [{name: 정부24 건강기능식품 품목제조신고(변경), url: "https://www.gov.kr/mw/AA020InfoCappView.do?HighCtgCD=A09006&CappBizCD=14700000505", source: GOV24_HFOOD_ITEM}]
+    after: [HFOOD_MFG_PERMIT]
+    gives: [DOC_HFOOD_ITEM_CERT]
+    after_sources: [HFA_7, HFA_RULE8]
+  HFOOD_EDU_CUSTOM:
+    title: 건강기능식품 안전위생교육 받기(3시간)
+    detail: 맞춤형건강기능식품판매업 신고 전에 미리 받아요.
+    sources: [HFA_13, HFA_RULE19]
+    how: 식약처가 정한 위탁기준을 갖춘 교육전문기관(학교, 건강기능식품 관련 비영리법인, 등록 소비자단체)에서 3시간 받아요. 받은 뒤 교육 증명서를 영업신고 서류로 내요.
+    how_sources: [HFA_RULE18, HFA_RULE19, HFA_RULE5]
+    gives: [DOC_HFOOD_EDU_CERT]
+  HFOOD_CUSTOM_MANAGER:
+    title: 맞춤형건강기능식품관리사 두기
+    detail: 의사·치과의사·한의사·간호사·약사·한약사·영양사 중 1명 이상을 영업소마다 두고, 영업자 본인이 자격자면 본인이 맡아도 돼요.
+    sources: [HFA_12_3, HFA_ENF5_2, HFA_RULE16_3]
+    how: 관리사를 정하면 선임·해임 신고서(별지 제30호서식)를 지방식품의약품안전청장에게 내요. 관리사로 선임된 경력이 없는 사람을 새로 정할 때만 자격을 증명하는 서류를 함께 붙여요.
+    how_sources: [HFA_RULE16_4]
+  HFOOD_CUSTOM_REPORT:
+    title: 식약처에 맞춤형건강기능식품판매업 신고
+    detail: 소분할 작업실과 시설을 갖추거나 소분을 맡길 곳을 정해 영업소별로 신고해요(약국은 신고하지 않아요).
+    sources: [HFA_6_3, HFA_ENF2, HFA_RULE_B1_CUSTOM]
+    how: 소분·조합 시설을 갖춘 뒤 영업신고서(별지 제6호서식)에 교육 증명서와 관리사 선임 신고서를 붙여 지방식품의약품안전청장이나 시·군·구청장에게 내요. 신고가 받아들여지면 영업신고증이 바로 나와요. 영업신고(신규) 수수료는 방문·우편 28,000원, 전자 25,000원이에요.
+    how_sources: [HFA_RULE5, HFA_RULE_B11]
+    after: [HFOOD_EDU_CUSTOM, HFOOD_CUSTOM_MANAGER]
+    gives: [DOC_REPORT_CERT]
+    after_sources: [HFA_RULE5]
+  HFOOD_CUSTOM_SELL:
+    title: 상담한 소비자에게만 소분해 팔기
+    detail: 정제·캡슐·환 제형만 소분할 수 있고, 관리사가 상담한 소비자에게 그 사람 몫으로만 팔아요.
+    sources: [HFA_RULE_B2, HFA_RULE_B4_4]
+  HFOOD_CUSTOM_LABEL:
+    title: 소분한 포장마다 표시 적기
+    detail: 맞춤형건강기능식품이라는 문구와 상담한 소비자 이름 등을 포장에 적어요.
+    sources: [HFA_RULE_B2]
+  IMPORT_HYGIENE_REQ:
+    title: 식약처가 수입을 허용한 나라·지역인지 확인하기
+    detail: 고기·알·우유 같은 축산물과 동물성 식품은 식약처가 수입위생요건을 고시한 나라·지역에서만 들여올 수 있어요. 동물의 살·알 같은 생산물은 가축전염병 예방법에 따른 검역도 받아요.
+    sources: [IMPFOOD_11, ANIMAL_DISEASE_31]
+  IMPORT_EXPORT_CERT:
+    title: 수출국 정부가 발급한 수출 위생증명서 갖추기
+    detail: 축산물·동물성 식품을 수입신고할 때 수출 위생증명서를 붙여야 해요. 공급처에 미리 요청해요.
+    sources: [IMPFOOD_11, IMPFOOD_RULE27_8]
+  EGGPROC_PERMIT:
+    title: 알가공업 허가 또는 즉석판매제조·가공업 신고
+    detail: 택배·도매로 널리 팔려면 작업장 시설을 갖춰 시·도에 알가공업 허가를, 만든 곳에서 소비자에게만 직접 팔려면 구청에 즉석판매제조·가공업 신고를 해요.
+    sources: [LPA_22_24, LPA_ENF21_SALE_KINDS, FSA_RULE_B15, FSA_ENF21]
+  SELF_QUALITY_JUKSEOK:
+    title: 자가품질검사 해당 여부 확인하기(즉석판매제조·가공업)
+    detail: 즉석판매제조·가공업은 별표 12 나목에 적힌 식품유형(도시락·김밥류, 두부·묵, 소스, 알가공품 등)만 9개월마다 1회 이상 검사해요. 내 제품이 그 유형인지 식약처에 확인하고, 기록은 2년 보관해요.
+    sources: [FSA_31, FSA_RULE31, FSA_RULE_B12_JUK]
+    by_item:
+      LUNCHBOX: 도시락은 즉석섭취식품(도시락·김밥류)에 들어가 9개월마다 1회 이상이에요.
+      EGG_PROC: 알가공품은 9개월마다 1회 이상이에요.
+    how: 식품안전나라 안내표에 즉석판매제조·가공업 검사 대상 식품(두부·묵, 소스, 도시락·김밥류 등)이 나와 있어요. 내 제품이 그 유형이면 9개월마다 1회 이상 검사하고, 검사는 자가품질위탁 시험·검사기관에 맡길 수 있어요.
+    how_sources: [SFK_SELFQ_JUK, FSA_31]
+    where: [{name: 식품안전나라 영업자 4대 준수사항(자가품질검사), url: "https://www.foodsafetykorea.go.kr/portal/board/boardDetail.do?menu_no=3504&bbs_no=bbs1021&ntctxt_no=1065281&menu_grp=MENU_NEW04", source: SFK_SELFQ}, {name: 식약처 시험·검사기관 지정현황, url: "https://www.mfds.go.kr/brd/m_627/list.do", source: MFDS_TESTORG}]
+    renew: {months: 9, text: "검사 대상 식품유형이면 9개월마다 1회 이상 다시 검사해요", sources: [FSA_RULE_B12_JUK]}
   BIZ_REG:
     title: 사업자등록
     detail: 세무서나 홈택스에서 해요.
     sources: [VAT_8]
+    scope: 가게
+    how: 홈택스에서 온라인으로 하거나 세무서에 가서 해요. 신고가 필요한 업종이면 영업신고증 사본을 함께 내요.
+    how_sources: [GOV24_BIZ_REG, VAT_ENF11]
+    where: [{name: 정부24 사업자등록신청 안내(홈택스로 연결), url: "https://www.gov.kr/portal/service/serviceInfo/PTR000050466", source: GOV24_BIZ_REG}]
+    after: [REPORT_JUKSEOK]
+    after_sources: [VAT_ENF11]
   BIZ_REG_FARM:
     title: 사업자등록(면세)
     detail: 가공하지 않은 농산물은 부가세가 면제돼 면세사업자로 등록할 수 있어요.
     sources: [VAT_26]
+    scope: 가게
   ESCROW_CERT:
     title: 판매할 곳에 가입하고 구매안전서비스 이용 확인증 받기
     detail: 통신판매업 신고서에 붙이는 서류예요. 결제대금예치(에스크로)를 제공하는 곳(입점한 판매처나 결제대행사)에서 받아요.
     sources: [ECOM_ENF13, ECOM_RULE8]
+    scope: 가게
   ECOM_REPORT:
     title: 통신판매업 신고
     detail: 온라인·SNS로 팔면 해요. 직전 해 거래가 50회 미만이거나 간이과세자면 하지 않아도 돼요.
     sources: [ECOM_EXEMPT]
+    scope: 가게
+    how: 정부24에서 온라인으로 하거나 구청에 가서 해요. 사업자등록증명은 담당 공무원이 확인하고, 미리 결제받는 판매면 구매안전서비스 이용 확인증을 내요. 처리 기간은 3일이에요.
+    how_sources: [GOV24_ECOM_REPORT, ECOM_ENF13]
+    where: [{name: 정부24 통신판매업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=11300000006&tp_seq=01", source: GOV24_ECOM_REPORT}]
+    after: [BIZ_REG, ESCROW_CERT]
+    after_sources: [ECOM_ENF13, GOV24_ECOM_REPORT]
   PRODUCT_INFO:
     title: 상품 페이지에 품목별 정보 적기
     detail: 공정위 고시가 품목마다 정한 항목(제조자·제조국·소비기한 등)과 거래조건을 적어요.
     sources: [ECOM_INFO]
+    how: 이 서버의 make_product_notice에 물건을 알려 주면 그 물건에 맞는 품목군(가공식품, 농수축산물, 건강기능식품 등)과 적을 항목 칸을 만들어 줘요. 값은 직접 채워서 계약을 맺기 전에 상품 페이지에 보이게 적어요.
+    how_sources: [ECOM_INFO]
   LABEL_FOOD:
     title: 제품마다 표시사항 붙이기
     detail: 택배로 보내는 즉석판매 식품은 표시를 생략할 수 없어요. make_food_label로 문안을 만들 수 있어요.
     sources: [LABEL_STD, FOOD_AD4]
+    how: 식품안전나라 식품 표시봇에서 식품유형을 고르면 주표시면·정보표시면 항목별로 한글 표시사항 견본을 볼 수 있어요. 견본은 참고용이고 영양성분은 빠져 있으니 정확한 기준은 식품등의 표시기준 고시로 확인해요. 품목제조보고를 하고 만드는 제품은 품목보고번호도 적어요.
+    how_sources: [SFK_LABELBOT, LABEL_STD_ITEMNO]
+    where: [{name: 식품안전나라 식품 표시봇(한글표시사항 견본), url: "https://www.foodsafetykorea.go.kr/portal/onlinesample/onlinesampleView.do?menu_no=4400&menu_grp=MENU_NEW01", source: SFK_LABELBOT}]
   DELIVERY_RULE:
     title: 택배는 식약처 고시 기준에 맞춰 보내기
     detail: 즉석판매 식품은 고시 기준에 따른 우편·택배로만 영업장 밖 소비자에게 보낼 수 있어요.
@@ -249,9 +514,23 @@ steps:
     detail: 상품 페이지(통신판매 포함)와 포장에 원산지를 적어요.
     sources: [ORIGIN_ACT5]
 
+    how: 국립농산물품질관리원 가공식품 원산지 표시 안내에 제품명을 넣고 배합비율이 높은 원료 3순위까지의 이름과 배합비율을 입력해 표시할 원료를 확인해요. 물·식품첨가물·주정·당류는 표시 대상에서 빠져요. 인터넷으로 팔 때의 표시 방법은 같은 기관의 통신판매 원산지 표시방법 안내를 봐요.
+    how_sources: [NAQS_PROC, NAQS_ORIGIN, ORIGIN_ENF3]
+    where: [{name: 국립농산물품질관리원 가공식품 원산지 표시 안내, url: "https://www.naqs.go.kr/process/proItemSelc.do", source: NAQS_PROC}, {name: 국립농산물품질관리원 원산지 표시 관리(통신판매 표시방법), url: "https://www.naqs.go.kr/hp/contents/contentsTab.do?menuId=MN30559", source: NAQS_ORIGIN}]
 docs:
   DOC_HYG_CERT: 위생교육 수료증
   DOC_HEALTH: 건강진단결과서
   DOC_METHOD: 제조방법설명서
   DOC_LEASE: 임대차계약서(공유주방 이용 계약 포함)
   DOC_ID: 신분증
+  DOC_REPORT_CERT: 영업신고증
+  DOC_COS_MANUF_CERT: 화장품제조업 등록필증(전자허가증)
+  DOC_COS_RESP_CERT: 화장품책임판매업 등록필증(전자허가증)
+  DOC_COS_CUSTOM_CERT: 맞춤형화장품판매업 신고필증(전자허가증)
+  DOC_CHEM_CONFIRM: 안전확인대상생활화학제품 확인결과서
+  DOC_CHEM_REPORT_CERT: 안전기준 적합확인 신고증명서
+  DOC_CUSTOMS_DECL: 수입신고필증
+  DOC_REGISTER_CERT: 영업등록증(식품제조·가공업)
+  DOC_HFOOD_EDU_CERT: 건강기능식품 안전위생교육 이수 증명서
+  DOC_HFOOD_PERMIT: 건강기능식품제조업 영업허가증
+  DOC_HFOOD_ITEM_CERT: 건강기능식품 품목제조신고증

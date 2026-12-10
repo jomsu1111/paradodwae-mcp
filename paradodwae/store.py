@@ -28,6 +28,7 @@ CODE_LEN = 6
 MAX_ITEMS = 10
 MAX_STORES = 2000
 TTL_DAYS = 30
+KEEP_MAX_DAYS = 400  # 다시 해야 할 기한이 있는 가게를 더 두는 한도(오늘부터)
 MISS_LIMIT = 30
 MISS_WINDOW = 600.0  # 초
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "var" / "store.db"
@@ -62,6 +63,10 @@ class Store:
     checked_on: str
     used_on: str
     items: list[StoredItem]
+    # 할 일 안내 진행: (물건 이름, 할 일 id) → 완료일. 가게 단위 할 일은 물건 이름이 "".
+    progress: dict[tuple[str, str], str] = field(default_factory=dict)
+    # 사용자가 말한 연도별 통신판매 거래 횟수(통신판매업 신고 면제 기준 50회 알림용). 숫자만 둔다.
+    orders: dict[int, int] = field(default_factory=dict)
 
 
 # ---- 코드 ----
@@ -146,6 +151,13 @@ def _connect() -> sqlite3.Connection:
             "CREATE TABLE IF NOT EXISTS items(key TEXT, pos INTEGER, name TEXT, category TEXT, facts TEXT, certs TEXT,"
             " claims TEXT, PRIMARY KEY(key, name))"
         )
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS progress(key TEXT, item TEXT, step TEXT, done_on TEXT, PRIMARY KEY(key, item, step))"
+        )
+        con.execute("CREATE TABLE IF NOT EXISTS orders(key TEXT, year INTEGER, count INTEGER, PRIMARY KEY(key, year))")
+        # 옛 DB에는 keep_until 칸이 없다: 기한(보건증 1년 등)이 남은 가게는 이 날까지 지우지 않는다
+        if "keep_until" not in {r[1] for r in con.execute("PRAGMA table_info(stores)")}:
+            con.execute("ALTER TABLE stores ADD COLUMN keep_until TEXT")
         return con
     except (sqlite3.Error, OSError) as e:
         raise StoreError() from e
@@ -153,9 +165,12 @@ def _connect() -> sqlite3.Connection:
 
 def _purge(con: sqlite3.Connection, today: date) -> None:
     cutoff = (today - timedelta(days=TTL_DAYS)).isoformat()
-    old = [r[0] for r in con.execute("SELECT key FROM stores WHERE used_on < ?", (cutoff,))]
+    old = [r[0] for r in con.execute(
+        "SELECT key FROM stores WHERE used_on < ? AND (keep_until IS NULL OR keep_until < ?)", (cutoff, today.isoformat()))]
     for k in old:
         con.execute("DELETE FROM items WHERE key = ?", (k,))
+        con.execute("DELETE FROM progress WHERE key = ?", (k,))
+        con.execute("DELETE FROM orders WHERE key = ?", (k,))
         con.execute("DELETE FROM stores WHERE key = ?", (k,))
 
 
@@ -211,7 +226,10 @@ def load_store(code: str, today: date) -> Store | None:
             if not row:
                 _guard_miss()
                 return None
-            return Store(key, *row, items=_load_items(con, key))
+            progress = {(i, s): d for i, s, d in con.execute(
+                "SELECT item, step, done_on FROM progress WHERE key = ? ORDER BY item, step", (key,))}
+            orders = dict(con.execute("SELECT year, count FROM orders WHERE key = ? ORDER BY year", (key,)).fetchall())
+            return Store(key, *row, items=_load_items(con, key), progress=progress, orders=orders)
     except sqlite3.Error as e:
         raise StoreError() from e
     finally:
@@ -235,7 +253,9 @@ def create_store(items: list[StoredItem], today: date) -> tuple[str | None, list
             else:
                 raise StoreError()
             d = today.isoformat()
-            con.execute("INSERT INTO stores VALUES (?, ?, ?, ?, ?)", (key, d, d, d, d))
+            con.execute("INSERT INTO stores(key, created, baseline, checked_on, used_on) VALUES (?, ?, ?, ?, ?)", (key, d, d, d, d))
+            con.execute("DELETE FROM progress WHERE key = ?", (key,))  # 같은 키의 옛 기록이 남아 있지 않게
+            con.execute("DELETE FROM orders WHERE key = ?", (key,))
             merged, over = merge([], items)
             _write_items(con, key, merged)
             return code, over
@@ -301,6 +321,8 @@ def delete(code: str, item: str, today: date) -> bool:
                 return False
             if not item.strip():
                 con.execute("DELETE FROM items WHERE key = ?", (key,))
+                con.execute("DELETE FROM progress WHERE key = ?", (key,))
+                con.execute("DELETE FROM orders WHERE key = ?", (key,))
                 con.execute("DELETE FROM stores WHERE key = ?", (key,))
                 return True
             items = _load_items(con, key)
@@ -308,8 +330,79 @@ def delete(code: str, item: str, today: date) -> bool:
             if len(kept) == len(items):
                 return False
             _write_items(con, key, kept)
+            gone = [i.name for i in items if _same(i.name, item)]
+            con.executemany("DELETE FROM progress WHERE key = ? AND item = ?", [(key, n) for n in gone])
             con.execute("UPDATE stores SET used_on = ? WHERE key = ?", (today.isoformat(), key))
             return True
+    except sqlite3.Error as e:
+        raise StoreError() from e
+    finally:
+        con.close()
+
+
+def set_progress(store: Store, item: str, step: str, today: date, done: bool, renew: bool = False) -> None:
+    """할 일 하나를 완료로 적거나(done) 지운다. item은 저장된 물건 이름 그대로, 가게 단위 할 일은 "".
+    renew면 다시 한 날로 완료일을 바꾼다(보건증 다시 받기처럼 주기가 있는 할 일)."""
+    d = today.isoformat()
+    con = _connect()
+    try:
+        with con:
+            if done:
+                verb = "REPLACE" if renew else "IGNORE"  # 보통은 첫 완료일 유지
+                con.execute(f"INSERT OR {verb} INTO progress VALUES (?, ?, ?, ?)", (store.key, item, step, d))
+            else:
+                con.execute("DELETE FROM progress WHERE key = ? AND item = ? AND step = ?", (store.key, item, step))
+            con.execute("UPDATE stores SET used_on = ? WHERE key = ?", (d, store.key))
+    except sqlite3.Error as e:
+        raise StoreError() from e
+    finally:
+        con.close()
+    if done and renew:
+        store.progress[(item, step)] = d
+    elif done:
+        store.progress.setdefault((item, step), d)
+    else:
+        store.progress.pop((item, step), None)
+    store.used_on = d
+
+
+def touch(store: Store, today: date) -> None:
+    """안내만 보여 줄 때도 쓴 날로 친다(30일 삭제 기준)."""
+    d = today.isoformat()
+    con = _connect()
+    try:
+        with con:
+            con.execute("UPDATE stores SET used_on = ? WHERE key = ?", (d, store.key))
+    except sqlite3.Error as e:
+        raise StoreError() from e
+    finally:
+        con.close()
+    store.used_on = d
+
+
+def set_orders(store: Store, year: int, count: int, today: date) -> None:
+    """연도별 거래 횟수를 적는다(같은 해는 덮어쓴다)."""
+    con = _connect()
+    try:
+        with con:
+            con.execute("INSERT OR REPLACE INTO orders VALUES (?, ?, ?)", (store.key, year, count))
+            con.execute("UPDATE stores SET used_on = ? WHERE key = ?", (today.isoformat(), store.key))
+    except sqlite3.Error as e:
+        raise StoreError() from e
+    finally:
+        con.close()
+    store.orders[year] = count
+    store.used_on = today.isoformat()
+
+
+def set_keep_until(store: Store, until: date | None, today: date) -> None:
+    """기한 알림을 위해 이 날까지 가게를 지우지 않는다(None이면 보통처럼 30일). 오늘부터 KEEP_MAX_DAYS를 넘지 않는다."""
+    if until is not None:
+        until = min(until, today + timedelta(days=KEEP_MAX_DAYS))
+    con = _connect()
+    try:
+        with con:
+            con.execute("UPDATE stores SET keep_until = ? WHERE key = ?", (until.isoformat() if until else None, store.key))
     except sqlite3.Error as e:
         raise StoreError() from e
     finally:

@@ -15,6 +15,7 @@ from paradodwae.listing import check_listing as _check_listing
 from paradodwae.notice import make_notice as _make_notice
 from paradodwae.pkglabel import make_product_label as _make_product_label
 from paradodwae import storecheck
+from paradodwae.ready import check_before_upload as _check_before_upload
 from paradodwae.label import make_label
 from paradodwae.tables import load
 
@@ -191,9 +192,11 @@ code: 가게 코드(영문 대문자·숫자 6자). 사용자가 말했거나 �
 사용자가 "저장·기억·등록해 줘"라고 했을 때만 부른다. 코드가 없으면 새 가게와 6자 가게 코드를 만든다.
 코드와 함께 이미 저장된 물건에 대한 답("고춧가루는 공유주방에서 만들어요")을 보내면 그 물건에 이어 붙인다.
 저장하는 것은 물건 이름·분류·판매 방식 사실뿐이고 원래 문장·이름·연락처는 저장하지 않는다. 30일 안 쓰면 지워진다.
-{_ITEMS_HELP}""")
-async def save_store(items: str, code: str = "") -> str:
-    return storecheck.save_store(load(), items=items, code=code)
+{_ITEMS_HELP}
+orders: 사용자가 말한 통신판매 거래 횟수(예: "작년 거래 30번", "올해 45건"). 통신판매업 신고 면제(직전 해 50회 미만) 알림에 쓴다.
+        연도와 횟수 숫자만 저장한다. 코드와 orders만 보내도 된다(items는 비움).""")
+async def save_store(items: str = "", code: str = "", orders: str = "") -> str:
+    return storecheck.save_store(load(), items=items, code=code, orders=orders)
 
 
 @mcp.tool(structured_output=False, description=f"""물건 여러 개(또는 저장된 가게 전체)를 한꺼번에 판정해, 못 파는 것 → 할 일이 있는 것 → 답이 더 필요한 것 → 바로 팔 수 있는 것 순서로 묶어 보인다.
@@ -212,6 +215,40 @@ async def delete_store(code: str, item: str = "") -> str:
     item: 물건 하나만 지울 때 그 이름. 비우면 가게 전체를 지운다.
     """
     return storecheck.delete_store(load(), code=code, item=item)
+
+
+@mcp.tool(structured_output=False)
+async def check_before_upload(
+    message: str = "", item: str = "", category: str = "", platform: str = "", copy: str = "", certs: str = "", code: str = ""
+) -> str:
+    """올리기 전 종합 점검: 물건 하나를 올리기 직전에 법 판정·앱 정책·상품 페이지 문구·상품정보제공고시·표시(라벨)를
+    한 번에 체크리스트(✅ 됨 / ⚠️ 할 것 / ❌ 안 됨)로 보여 주고, 남은 할 일과 안 하고 팔 때의 벌칙을 덧붙인다.
+    새 판정은 하지 않는다. 자세한 내용은 줄 끝에 적힌 도구(check_sale, make_product_notice 등)로 따로 묻는다.
+    사용자가 "올리기 전에 한 번에 점검해 줘", "이대로 올려도 돼?"처럼 여러 가지를 한꺼번에 물을 때 부른다.
+    message: 물건에 대해 사용자가 한 말 그대로. 예: "공유주방에서 만든 반찬을 택배로 팔래요"
+    item: 파는 물건 이름. category: 물건 분류(check_sale의 분류 목록 중 하나, 모르면 비움)
+    platform: 올릴 앱 이름. 예: "스마트스토어", "당근"
+    copy: 상품 페이지·광고 문구 전체를 고치지 말고 그대로
+    certs: 이미 받은 인증·신고. code: 가게 코드(있으면 저장된 물건과 끝낸 할 일을 쓴다, 지어내지 않는다)
+    """
+    return _check_before_upload(load(), message=message, item=item, category=category, platform=platform,
+                                copy=copy, certs=certs, code=code)
+
+
+@mcp.tool(structured_output=False)
+async def guide_step(code: str, item: str = "", action: str = "next", step: str = "") -> str:
+    """가게에 저장한 물건의 할 일을 하나씩 안내한다: 무엇을·어디서(공식 링크)·끝나면 받는 서류, 끝낸 단계 기록, 막힌 단계의 다른 길.
+    진행은 가게 코드에 저장돼 며칠 뒤 새 대화에서도 이어진다. 가게 코드가 있을 때만 부른다(없으면 먼저 save_store).
+
+    code: 가게 코드(영문 대문자·숫자 6자). 지어내지 않는다.
+    item: 안내할 물건 이름(저장된 이름). 가게에 물건이 하나면 비워도 된다.
+    action: start(안내 시작) | next(이어서·다음) | done(사용자가 "~ 끝났어요·받았어요"라고 할 때) | undo("잘못 말했어요·취소") | stuck("못 하겠어요·비싸요·안 돼요")
+    step: done·undo·stuck일 때 단계 번호("3") 또는 제목("식품위생교육 받기"). 사용자가 말한 단계만 넣는다.
+    완료는 사용자가 끝냈다고 말한 단계만 done으로 보낸다. 짐작해서 완료로 적지 않는다.
+    """
+    from paradodwae.guide import guide_step as _guide_step
+
+    return _guide_step(load(), code=code, item=item, action=action, step=step)
 
 
 async def health(_: Request) -> JSONResponse:

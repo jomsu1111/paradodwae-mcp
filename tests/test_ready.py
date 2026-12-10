@@ -1,0 +1,75 @@
+"""올리기 전 종합 점검(check_before_upload): 다섯 칸 체크리스트, 결론, 팔 수 없으면 건너뛰기와 다르게 하면,
+가게 코드로 끝낸 할 일 반영, 벌칙 줄, 기존 도구와 같은 판정."""
+
+import dataclasses
+import re
+
+from paradodwae import check_sale
+from paradodwae import guide as g
+from paradodwae import ready
+from paradodwae import storecheck as sc
+from paradodwae.tables import load
+
+BANCHAN = "반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매"
+
+
+def _c(**kw) -> str:
+    return ready.check_before_upload(load(), **kw)
+
+
+def test_full_checklist():
+    out = _c(message="공유주방에서 만든 반찬을 택배로 팔래요", item="반찬", category="조리식품",
+             platform="스마트스토어", copy="면역력에 좋은 반찬")
+    assert out.startswith("### 🧾 올리기 전 종합 점검 — 반찬\n**⚠️ 올리기 전에 할 것 5가지**")
+    for title in ("법으로 팔 수 있나", "앱 정책", "상품 페이지 문구", "상품정보제공고시", "표시(라벨)"):
+        assert f"**{title}**" in out
+    assert '고칠 표현 1개: "면역력"' in out
+    assert "→ make_food_label" in out and "→ make_product_notice" in out
+    assert "**📋 남은 할 일:** 식품위생교육 받기 →" in out
+
+
+def test_same_verdict_as_check_sale():
+    msg = "공유주방에서 만든 반찬을 스마트스토어로 택배 판매"
+    sale = check_sale(msg, item="반찬", category="조리식품")
+    reason = re.search(r"^### .+?판정: (.+)$", sale, re.M)
+    out = _c(message=msg, item="반찬", category="조리식품")
+    assert "조건부 — 만들어서 먹을 사람에게 직접 팔려면 즉석판매제조·가공업 신고가 필요해요" in out
+    assert reason is None or "조건부" in reason.group(1)
+
+
+def test_cannot_sell_skips_and_shows_alternative():
+    out = _c(message="엄마가 집에서 만든 반찬", item="반찬", platform="당근")
+    assert "**❌ 이대로는 올리면 안 돼요**" in out
+    assert out.count("법으로 팔 수 없어 건너뛰었어요") == 2
+    assert "**💡 다르게 하면:** 공유주방에서 만들면 → ⚠️ 조건부" in out
+
+
+def test_platform_ban_is_stop():
+    out = _c(message="안 쓴 컬러렌즈 팔래요", item="컬러렌즈", platform="스마트스토어")
+    assert "❌ **앱 정책** — 스마트스토어 금지" in out
+    assert "**❌ 이대로는 올리면 안 돼요**" in out
+
+
+def test_unknown_platform_and_empty():
+    assert "11번가의 판매 정책은 규칙표에 없어요" in _c(message="수제 비누", item="수제 비누", platform="11번가")
+    assert "무엇을 올리는지 알려 주세요" in _c()
+
+
+def test_code_uses_stored_item_and_progress():
+    t = load()
+    code = re.search(r"가게 코드 \*\*([A-Z2-9]{6})\*\*", sc.save_store(t, BANCHAN)).group(1)
+    g.guide_step(t, code, "반찬", "done", "1")
+    g.guide_step(t, code, "반찬", "done", "사업자등록")
+    out = ready.check_before_upload(t, code=code, platform="스마트스토어")
+    assert "(할 일 10개 중 2개 끝냄)" in out
+    assert "식품위생교육 받기 →" not in out
+    assert f'가게 코드 {code}로 "하나씩 안내해 줘"' in out
+    assert "가게에 '김치'이(가) 없어" in ready.check_before_upload(t, code=code, item="김치", message="김치")
+
+
+def test_penalty_lines_for_left_steps():
+    t = load()
+    step = dataclasses.replace(t.steps["REPORT_JUKSEOK"], penalty="신고 없이 팔면 벌칙을 받아요(시험용)", penalty_sources=("FSA_RULE52",))
+    t2 = dataclasses.replace(t, steps={**t.steps, "REPORT_JUKSEOK": step})
+    out = ready.check_before_upload(t2, message="공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
+    assert "**⚖️ 안 하고 팔면**\n- 구청 위생과에 즉석판매제조·가공업 신고: 신고 없이 팔면 벌칙을 받아요(시험용)" in out

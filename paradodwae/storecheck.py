@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from . import reminders as rm
 from . import store as st
 from .clock import today as _today
 from .engine import Result, decide
@@ -45,6 +46,10 @@ def split_items(text: str) -> tuple[list[tuple[str, str, str]], int]:
         cells = [c.strip() for c in line[:MAX_LINE].split("|", 2)]
         cells += [""] * (3 - len(cells))
         name, cat, said = cells
+        if "/" in name and ":" in name:
+            # 도구가 알려 준 답 모양("반찬 / 어디서 만드나: 공유주방")을 그대로 보낸 경우: 이름과 답을 가른다
+            name, answer = (x.strip() for x in name.split("/", 1))
+            said = f"{answer} {said}".strip()
         said = _CODE_WORDS.sub("", said)
         code = st.find_code(said)
         if code:
@@ -221,6 +226,7 @@ def render_check(
     baseline: str | None = None,
     top: list[str] | None = None,
     extra_notes: list[str] | None = None,
+    reminders: str = "",
 ) -> str:
     """entries: (이름, Parsed, Result). code가 있으면 저장된 가게, baseline이 있으면 '바뀐 법'도 본다."""
     seller = _seller_block(t, entries)
@@ -262,6 +268,8 @@ def render_check(
             if same:
                 body += f"\n- 그 밖에 개정 {same}건은 원문을 대조해 보니 쓰는 조문이 그대로예요"
             blocks.append("**📅 곧 바뀌는 법**\n" + body)
+        if reminders:
+            blocks.append(reminders)
         contacts = _contact_ids(t, entries)
         if contacts:
             blocks.append(_contacts(t, contacts))
@@ -373,14 +381,20 @@ def check_store(t: Tables, code: str = "", items: str = "") -> str:
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     if extra:
         notes = ["이번에 함께 보낸 물건은 저장하지 않았어요. 저장하려면 \"가게에 저장해 줘\"라고 해 주세요"] + notes
-    return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes)
+    return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes,
+                        reminders=rm.reminder_block(t, shop, day))
 
 
-def save_store(t: Tables, items: str = "", code: str = "") -> str:
+def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> str:
     day = _today()
     lines, _ = split_items(items)
     entries, saves, unknown = _entries_from_lines(t, lines)
     notes = _unknown_note(unknown)
+    said_orders = rm.parse_orders(orders, day)
+    if orders.strip() and said_orders is None:
+        notes = ['거래 횟수를 알아듣지 못했어요. "작년 거래 30번"처럼 숫자로 알려 주세요'] + notes
+    if not entries and said_orders and code.strip():
+        return _save_orders(t, code, said_orders, day, notes)
     if not entries:
         return usage(t) if not unknown else _simple(t, "❓ 저장할 물건을 알아듣지 못했어요", notes[0])
     stored = [s for s, _ in saves]
@@ -403,6 +417,8 @@ def save_store(t: Tables, items: str = "", code: str = "") -> str:
         shop = st.load_store(norm, day)
         assert shop is not None
         baseline = st.mark_checked(shop, day)
+        if said_orders:
+            st.set_orders(shop, *said_orders, day)
     except st.Locked:
         return locked(t)
     except st.StoreError:
@@ -413,7 +429,29 @@ def save_store(t: Tables, items: str = "", code: str = "") -> str:
         names = ", ".join(s.name for s in stored)
         top = [f"### 🏪 가게 {norm}에 저장했어요 — {names}"]
     all_entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
-    return render_check(t, all_entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes)
+    return render_check(t, all_entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
+                        reminders=rm.reminder_block(t, shop, day))
+
+
+def _save_orders(t: Tables, code: str, said: tuple[int, int], day, notes: list[str]) -> str:
+    """물건 없이 거래 횟수만 보낸 경우: 횟수만 적고 가게를 점검해 보인다."""
+    norm = st.normalize_code(code)
+    if not norm:
+        return bad_code(t)
+    try:
+        shop = st.load_store(norm, day)
+        if shop is None:
+            return not_found(t, norm)
+        st.set_orders(shop, *said, day)
+        baseline = st.mark_checked(shop, day)
+    except st.Locked:
+        return locked(t)
+    except st.StoreError:
+        return _simple(t, "⚠️ 가게를 읽지 못했어요", "잠시 뒤 다시 해 주세요.")
+    top = [f"### 🏪 가게 {norm}에 {said[0]}년 거래 횟수 {said[1]}회를 적었어요"]
+    entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
+    return render_check(t, entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
+                        reminders=rm.reminder_block(t, shop, day))
 
 
 def delete_store(t: Tables, code: str = "", item: str = "") -> str:

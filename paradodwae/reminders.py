@@ -1,0 +1,109 @@
+"""저장된 가게의 알림: 다시 해야 하는 할 일의 기한, 통신판매업 신고 면제(직전 해 거래 50회 미만) 알림.
+
+- 기한은 안내(guide_step)에서 끝냈다고 적은 날 + steps.yaml의 renew 주기로만 계산한다(근거 있는 주기만).
+- 거래 횟수는 사용자가 말한 숫자만 연도별로 둔다(어떤 거래인지는 저장하지 않는다).
+- 오늘 날짜(clock.today)와 비교하므로 같은 날에는 같은 글자가 나온다.
+"""
+
+from __future__ import annotations
+
+import calendar
+import re
+from datetime import date, timedelta
+
+from . import store as st
+from .tables import Tables
+
+SOON_DAYS = 30  # 이 날수 안에 다가오면 '곧'으로 표시
+ORDER_LIMIT = 50  # 통신판매업 신고 면제 고시 제2조제1호(ECOM_EXEMPT): 직전년도 거래횟수 50회 미만
+ORDER_WARN = 40  # 올해 횟수가 이만큼이면 미리 알린다
+ECOM_STEP = "ECOM_REPORT"
+
+
+def add_months(d: date, months: int) -> date:
+    y, m = divmod(d.month - 1 + months, 12)
+    year, month = d.year + y, m + 1
+    return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))
+
+
+def due_entries(t: Tables, shop: st.Store, item: str | None = None) -> list[tuple[date, str, str]]:
+    """(기한, 할 일 id, 물건 이름 또는 "") — 기한 순. item을 주면 그 물건과 가게 공통 것만."""
+    out = []
+    for (owner, sid), done_on in shop.progress.items():
+        step = t.steps.get(sid)
+        if not step or not step.renew_months:
+            continue
+        if item is not None and owner not in ("", item):
+            continue
+        out.append((add_months(date.fromisoformat(done_on), step.renew_months), sid, owner))
+    return sorted(out)
+
+
+def keep_until(t: Tables, shop: st.Store) -> date | None:
+    """가장 늦은 기한 + 30일. 기한이 없으면 None."""
+    dues = due_entries(t, shop)
+    return dues[-1][0] + timedelta(days=SOON_DAYS) if dues else None
+
+
+def due_lines(t: Tables, shop: st.Store, today: date, item: str | None = None) -> list[str]:
+    lines = []
+    for due, sid, owner in due_entries(t, shop, item):
+        step = t.steps[sid]
+        days = (due - today).days
+        mark = "⏰ 지났어요" if days < 0 else ("⚠️ 곧" if days <= SOON_DAYS else "📅")
+        who = "가게 공통" if not owner else owner
+        lines.append(f"- {mark} {step.title}({who}) — {due.isoformat()}까지 다시 해요. {step.renew}")
+    return lines
+
+
+_YEAR = re.compile(r"(\d{4})\s*년")
+_COUNT = re.compile(r"(\d[\d,]*)\s*(?:회|번|건)")
+
+
+def parse_orders(text: str, today: date) -> tuple[int, int] | None:
+    """'작년 거래 30번', '2026년 45건', '올해 12회' → (연도, 횟수). 횟수가 없으면 None."""
+    text = text.strip()
+    if not text:
+        return None
+    m = _COUNT.search(text) or re.fullmatch(r"(\d[\d,]*)", text)
+    if not m:
+        return None
+    count = int(m.group(1).replace(",", ""))
+    y = _YEAR.search(text)
+    if y:
+        year = int(y.group(1))
+    elif re.search(r"작년|지난\s*해|전년|지난\s*1년", text):
+        year = today.year - 1
+    else:
+        year = today.year
+    return year, count
+
+
+def order_lines(t: Tables, shop: st.Store, today: date) -> list[str]:
+    """거래 횟수를 적은 가게만. 통신판매업 신고를 끝냈다고 적었으면 알리지 않는다."""
+    if not shop.orders or ("", ECOM_STEP) in shop.progress:
+        return []
+    last, cur = shop.orders.get(today.year - 1), shop.orders.get(today.year)
+    lines = []
+    if last is not None:
+        if last >= ORDER_LIMIT:
+            lines.append(f"- ⚠️ 작년({today.year - 1}년) 거래가 {last}회라 '직전 해 거래 {ORDER_LIMIT}회 미만' 면제에 들지 않아요. "
+                         "간이과세자가 아니면 올해 통신판매업 신고를 해요.")
+        else:
+            lines.append(f"- ✅ 작년({today.year - 1}년) 거래가 {last}회라 올해는 통신판매업 신고 면제 기준({ORDER_LIMIT}회 미만)에 들어요.")
+    if cur is not None:
+        if cur >= ORDER_LIMIT:
+            lines.append(f"- ⚠️ 올해({today.year}년) 거래가 {cur}회로 {ORDER_LIMIT}회를 넘었어요. 내년({today.year + 1}년)에는 간이과세자가 아니면 통신판매업 신고가 필요해요.")
+        elif cur >= ORDER_WARN:
+            lines.append(f"- 📈 올해({today.year}년) 거래가 {cur}회예요. {ORDER_LIMIT}회가 되면 내년에는 간이과세자가 아니면 통신판매업 신고가 필요해요.")
+        else:
+            lines.append(f"- 올해({today.year}년) 거래는 {cur}회로 적었어요. {ORDER_WARN}회가 넘으면 미리 알려 드려요.")
+    if lines:
+        lines.append("- 횟수는 말씀하신 숫자예요. 청약철회(취소·반품)한 거래는 세지 않아요. "
+                     f"근거: {t.sources['ECOM_EXEMPT'].law} 제2조")
+    return lines
+
+
+def reminder_block(t: Tables, shop: st.Store, today: date, item: str | None = None, orders: bool = True) -> str:
+    lines = due_lines(t, shop, today, item) + (order_lines(t, shop, today) if orders else [])
+    return "**⏰ 기한·알림**\n" + "\n".join(lines) if lines else ""

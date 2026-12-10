@@ -32,7 +32,7 @@ categories:
     contacts: [GU_HYGIENE, NFQS]
     contrast: processing
   축산물:
-    desc: 고기·계란·메추리알·우유·치즈·꿀·육포·소시지 등 축산물(꿀 포함). 해외에서 들여오는 축산물, 삶은 알 같은 알가공품, 꿀 가공품·로열젤리는 판정 불가 + 문의처
+    desc: 고기·계란·메추리알·우유·치즈·꿀·육포·소시지·난황액·피단 등 축산물(꿀 포함). 해외에서 들여오는 축산물도 여기. 삶은 알, 꿀 가공품·로열젤리는 판정 불가 + 문의처
     implemented: true
     axes: [영업, 판매방식, 권리, 광고]
     contacts: [GU_HYGIENE, MFDS]

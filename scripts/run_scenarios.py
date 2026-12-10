@@ -24,7 +24,7 @@ GOLDEN = ROOT / "tests" / "golden"
 SEEDS = ("0", "1", "42", "9999")
 
 
-LIMIT = {"check_store": 4000, "save_store": 4000}
+LIMIT = {"check_store": 4000, "save_store": 4000, "guide_step": 3000, "check_before_upload": 3000}
 CODE = re.compile(r"가게 코드 \*\*([A-Z2-9]{6})\*\*")
 
 
@@ -55,6 +55,14 @@ def _call(tool: str, args: dict) -> str:
         return make_product_label(load(), **args)
     if tool in ("save_store", "check_store", "delete_store"):
         return getattr(storecheck, tool)(load(), **args)
+    if tool == "check_before_upload":
+        from paradodwae.ready import check_before_upload
+
+        return check_before_upload(load(), **args)
+    if tool == "guide_step":
+        from paradodwae.guide import guide_step
+
+        return guide_step(load(), **args)
     raise ValueError(tool)
 
 

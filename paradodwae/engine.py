@@ -321,15 +321,22 @@ def _alternative(t: Tables, category: str, res: Result, wording) -> tuple[str, O
         return None
     current = SEVERITY[res.outcome.verdict]
     best: tuple[int, str, Outcome] | None = None
-    for value in domain(t, category, c):
-        if value == res.facts[c]:
-            continue
-        facts = dict(res.facts)
-        facts[c] = value
-        r = decide_facts(t, category, facts, wording)
+    for value, r in variants(t, category, res.facts, c, wording):
         if r.kind != "decided" or r.outcome is None:
             continue
         sev = SEVERITY[r.outcome.verdict]
         if sev < current and (best is None or sev < best[0]):
             best = (sev, t.facts[c].phrase(value), r.outcome)
     return (best[1], best[2]) if best else None
+
+
+def variants(t: Tables, category: str, facts: dict[str, str], fact: str, wording=()) -> list[tuple[str, Result]]:
+    """fact만 다른 값으로 바꿔 다시 판정한 결과들(지금 값은 빼고 domain 순서). '다르게 하면'과 할 일 안내가 같이 쓴다."""
+    out: list[tuple[str, Result]] = []
+    for value in domain(t, category, fact):
+        if value == facts.get(fact):
+            continue
+        changed = dict(facts)
+        changed[fact] = value
+        out.append((value, decide_facts(t, category, changed, wording)))
+    return out

@@ -50,7 +50,7 @@ rules:
     when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자}
     verdict: 조건부
     reason: 만들어서 먹을 사람에게 직접 팔려면 즉석판매제조·가공업 신고가 필요해요
-    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REPORT_JUKSEOK, BIZ_REG]
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REPORT_JUKSEOK, SELF_QUALITY_JUKSEOK, BIZ_REG]
     docs: [DOC_HYG_CERT, DOC_HEALTH, DOC_METHOD, DOC_LEASE, DOC_ID]
     sources: [FSA_ENF21, FSA_ENF25, GWANGJIN_JUKSEOK]
     contacts: [GU_HYGIENE]
@@ -169,6 +169,51 @@ rules:
     contacts: [GU_FOREST]
 
   # ── 축산물(일부): 육가공품, 고기·달걀·메추리알·유가공품·꿀. 수입 축산물·알가공품·꿀 가공품은 규칙 없음 → 판정 불가 ──
+  # 해외에서 들여오는 축산물·동물성 식품: 출처가 해외면 같은 수입 영업등록·수입신고라서 맨 위에 둔다(삶은 알 규칙보다 먼저). 꿀은 축산물이 아니라 식품이라 수입위생요건·수출 위생증명서 없이 식품 규칙과 같게 따로 둔다
+  - id: L_ABROAD_AGENT
+    axis: 영업
+    when: {category: 축산물, meat_kind: [소·돼지 등 고기, 닭·오리 고기, 육가공품, 계란, 유가공품, 메추리알, 알가공품], source: 해외 구매대행}
+    verdict: 조건부
+    reason: 해외 축산물(고기·달걀·유제품 등)을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 통관 전 구매대행 수입신고가 필요해요. 축산물과 동물성 식품은 식약처가 수입위생요건을 고시한 나라·지역에서만 들여올 수 있어요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, IMPORT_HYGIENE_REQ, FOOD_AGENCY_DECLARE, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_11, IMPFOOD_2, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS]
+
+  - id: L_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 축산물, meat_kind: [소·돼지 등 고기, 닭·오리 고기, 육가공품, 계란, 유가공품, 메추리알, 알가공품], source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 해외 축산물(고기·달걀·유제품 등)을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요. 축산물과 동물성 식품은 식약처가 수입위생요건을 고시한 나라·지역에서만 들여올 수 있고, 수입신고에 수출국 정부의 수출 위생증명서를 붙여야 해요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, IMPORT_HYGIENE_REQ, IMPORT_EXPORT_CERT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_11, IMPFOOD_RULE27_8, IMPFOOD_2, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS, KCS]
+
+  - id: L_HONEY_ABROAD_AGENT
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 꿀은 축산물이 아니라 식품이에요. 해외 꿀을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20, LPA_2]
+    contacts: [MFDS]
+
+  - id: L_HONEY_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 꿀은 축산물이 아니라 식품이에요. 해외 꿀을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20, LPA_2]
+    contacts: [MFDS, KCS]
+
+  - id: L_ABROAD_PERSONAL
+    axis: 영업
+    when: {category: 축산물, source: 직구한 물건, bought_for: 처음부터 판매용}
+    verdict: 팔 수 없음
+    reason: 개인이 먹으려고 해외 사이트에서 직접 사 오는 직구로 처음부터 팔 축산물을 들여오면 안 돼요. 팔 물건은 수입식품등 수입·판매업 등록을 하고 수입신고를 해야 해요
+    sources: [IMPFOOD_2_7, IMPFOOD_20, CUSTOMS_241]
+    contacts: [MFDS, KCS]
+
   - id: L_MEAT_PROC_MAKE
     axis: 영업
     when: {category: 축산물, meat_kind: 육가공품, source: 직접 제조}
@@ -250,6 +295,33 @@ rules:
     sources: [LPA_ENF21_EGG, LPA_22_24]
     contacts: [GU_HYGIENE]
 
+  - id: L_EGGPROC_MAKE
+    axis: 영업
+    when: {category: 축산물, meat_kind: 알가공품, source: [직접 생산, 직접 제조]}
+    verdict: 조건부
+    reason: 난황액·전란액·피단·염지란 같은 알가공품을 만들어 팔려면 작업장마다 시·도의 알가공업 허가를 받거나, 만든 곳에서 최종 소비자에게만 직접 팔면 즉석판매제조·가공업 신고를 해야 해요. 둘 다 법이 정한 시설을 갖춰야 해요
+    steps: [EGGPROC_PERMIT, SELF_QUALITY_JUKSEOK, BIZ_REG]
+    sources: [LPA_ENF21_SALE_KINDS, FSA_RULE_B15, LPA_22_24, LPA_2_10, LPA_ENF2_4, FSA_RULE_B12_JUK]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: L_EGGPROC_SOBUN
+    axis: 영업
+    when: {category: 축산물, meat_kind: 알가공품, source_group: 국내 유통, processing: 소분}
+    explicit: [processing]
+    verdict: 판정 불가
+    reason: 받은 알가공품을 뜯어서 나눠 담아 파는 경우는 규칙표에 넣지 못했어요. 즉석판매제조·가공업은 남이 만든 알가공품을 덜어서 파는 것을 대상에서 빼요. 아래 문의처에 확인하세요
+    sources: [FSA_RULE_B15_2]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: L_EGGPROC_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 알가공품, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 허가받은 곳에서 만들어 포장된 난황액·전란액·피단 같은 알가공품을 그대로 받아 파는 것은 축산물판매업 신고 대상이 아니에요(축산물판매업의 종류에 알가공품 판매업이 없고, 식용란수집판매업은 달걀만이에요). 내 상표를 붙여 맡겨 만들면 축산물유통전문판매업이에요
+    steps: [BIZ_REG]
+    sources: [LPA_ENF21_SALE_KINDS, LPA_ENF21_TYPES, LPA_ENF21_EGG]
+    contacts: [GU_HYGIENE]
+
   - id: L_EGG_COOKED
     axis: 영업
     when: {category: 축산물, meat_kind: [계란, 메추리알], processing: [껍질벗김, 절임, 분쇄, 조리]}
@@ -318,7 +390,7 @@ rules:
     axis: 영업
     when: {category: 축산물}
     verdict: 판정 불가
-    reason: 해외에서 들여오는 축산물, 직접 만든 꿀 가공품처럼 아직 규칙표에 넣지 못한 경우예요. 아래 문의처에 확인하세요
+    reason: 직접 만든 꿀 가공품·로열젤리·프로폴리스, 직구했다가 쓰고 남은 축산물처럼 아직 규칙표에 넣지 못한 경우예요. 아래 문의처에 확인하세요
     sources: []
     contacts: [GU_HYGIENE]
 
@@ -420,11 +492,38 @@ rules:
     sources: []
     contacts: [GU_HYGIENE, MFDS]
 
+  # 해외 식품 소분. 직접 수입이면 소분 금지·집 주방은 국내 소분과 같고, 수입 등록·신고에 소분업 신고가 더해진다.
+  # 구매대행은 소비자 주문을 대신 수입하는 영업이라 나눠 담아 파는 거래를 정한 조문을 못 찾아 판정 불가로 둔다.
+  - id: P_ABROAD_SOBUN_BANNED
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 직접 수입, processing: 소분, sobun_ban: 해당}
+    verdict: 팔 수 없음
+    reason: 직접 들여온 식품도 통·병조림, 레토르트, 어육제품, 전분, 장류·식초(개별 포장 제외) 등은 나눠 담아 팔 수 없어요
+    sources: [FSA_RULE38_IMPORT]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: P_ABROAD_SOBUN_HOME
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 직접 수입, processing: 소분, workplace: 집 주방}
+    verdict: 팔 수 없음
+    reason: 식품을 나눠 담는 곳은 집과 분리돼 있어야 해서, 직접 들여온 식품도 집에서는 소분해 팔 수 없어요
+    sources: [FSA_RULE_B14_5, FSA_RULE38_IMPORT]
+    contacts: [GU_HYGIENE]
+
+  - id: P_ABROAD_IMPORT_SOBUN
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 직접 수입, processing: 소분}
+    verdict: 조건부
+    reason: 해외 식품을 직접 들여와 나눠 담아 팔려면 수입식품등 수입·판매업 등록과 수입신고에 더해, 나눠 담는 일은 식품소분업 신고 대상이에요(소분 대상 식품에 수입식품도 들어가요)
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, FOOD_IMPORT_KEEP, HYG_EDU, FACILITY_SOBUN, REPORT_SOBUN, BIZ_REG, LABEL_SOBUN]
+    sources: [IMPFOOD_15, FSA_RULE38_IMPORT, FSA_ENF21_5_SOBUN, IMPFOOD_20, IMPFOOD_4]
+    contacts: [MFDS, GU_HYGIENE, KCS]
+
   - id: P_ABROAD_SOBUN
     axis: 영업
     when: {category: 가공식품 유통, source_group: 해외, processing: 소분}
     verdict: 판정 불가
-    reason: 해외 식품을 들여와 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
+    reason: 해외 식품을 구매대행으로 들여와 나눠 담아 파는 경우는 판정하지 못했어요. 구매대행업은 소비자 주문을 받아 수입하는 영업이라서, 들여온 식품을 나눠 담아 파는 거래를 정한 조문을 원문에서 찾지 못했어요
     sources: []
     contacts: [MFDS]
 
@@ -433,7 +532,7 @@ rules:
     when: {category: 가공식품 유통, source: 해외 구매대행}
     verdict: 조건부
     reason: 해외 식품을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
-    steps: [REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
     contacts: [MFDS]
 
@@ -442,7 +541,7 @@ rules:
     when: {category: 가공식품 유통, source: 해외 직접 수입}
     verdict: 조건부
     reason: 해외 식품을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요
-    steps: [REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
     contacts: [MFDS, KCS]
 
@@ -481,19 +580,37 @@ rules:
     contacts: [GU_HYGIENE]
 
   # ── 유통형: 건강기능식품 ────────────────────────────────────────────────
+  - id: H_MAKE
+    axis: 영업
+    when: {category: 건강기능식품, source: 직접 제조}
+    verdict: 조건부
+    reason: 건강기능식품을 직접 만들어 팔려면 식약처 건강기능식품제조업 허가가 필요하고, 허가 없이 만든 건 팔 수 없어요. 전문 제조업체에 맡겨 내 상표로 파는 건강기능식품유통전문판매업이라는 길도 있어요
+    steps: [HFOOD_EDU_MFG, HFOOD_MFG_PERMIT, HFOOD_ITEM_REPORT, BIZ_REG]
+    sources: [HFA_5, HFA_23, HFA_ENF2]
+    contacts: [MFDS]
+
   - id: H_TODO
     axis: 영업
-    when: {category: 건강기능식품, source: [직접 생산, 직접 제조, 내가 쓰던 물건]}
+    when: {category: 건강기능식품, source: [직접 생산, 내가 쓰던 물건]}
     verdict: 판정 불가
-    reason: 직접 만들거나 먹다 남은 건강기능식품을 파는 경우는 아직 규칙표에 넣지 못했어요
+    reason: 직접 키우거나 잡은 것, 먹다 남은 것을 건강기능식품으로 파는 경우는 아직 규칙표에 넣지 못했어요
     sources: []
+    contacts: [MFDS]
+
+  - id: H_SOBUN_CUSTOM
+    axis: 영업
+    when: {category: 건강기능식품, processing: 소분, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 포장된 건강기능식품을 나눠 담아 파는 건 일반 판매업으로는 안 되고, 맞춤형건강기능식품판매업 신고를 한 곳에서 관리사가 상담한 소비자에게만 팔 수 있어요
+    steps: [HFOOD_EDU_CUSTOM, HFOOD_CUSTOM_MANAGER, HFOOD_CUSTOM_REPORT, HFOOD_CUSTOM_SELL, HFOOD_CUSTOM_LABEL, BIZ_REG]
+    sources: [HFA_RULE_B4_3, HFA_6_3, HFA_12_3, HFA_RULE_B4_4]
     contacts: [MFDS]
 
   - id: H_SOBUN
     axis: 영업
     when: {category: 건강기능식품, processing: 소분}
     verdict: 판정 불가
-    reason: 건강기능식품을 나눠 담아 파는 경우는 규칙표에 근거를 넣지 못했어요
+    reason: 해외에서 들여온 건강기능식품을 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
     sources: []
     contacts: [MFDS]
 
@@ -502,7 +619,7 @@ rules:
     when: {category: 건강기능식품, source: 해외 구매대행}
     verdict: 조건부
     reason: 해외 건강기능식품을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
-    steps: [REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
     contacts: [MFDS]
 
@@ -511,7 +628,7 @@ rules:
     when: {category: 건강기능식품, source: 해외 직접 수입}
     verdict: 조건부
     reason: 해외 건강기능식품을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요
-    steps: [REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
     contacts: [MFDS, KCS]
 
@@ -520,7 +637,7 @@ rules:
     when: {category: 건강기능식품, source_group: 국내 유통}
     verdict: 조건부
     reason: 건강기능식품은 온라인으로만 팔아도 건강기능식품판매업 신고가 필요해요
-    steps: [REPORT_HFOOD_SALE, BIZ_REG]
+    steps: [HFOOD_EDU_SALE, REPORT_HFOOD_SALE, BIZ_REG]
     sources: [HFA_6]
     contacts: [GU_HYGIENE, MFDS]
 
@@ -558,11 +675,20 @@ rules:
     sources: []
     contacts: [MFDS]
 
+  - id: C_ABROAD_IMPORT_SOBUN
+    axis: 영업
+    when: {category: 화장품, source: 해외 직접 수입, processing: 소분}
+    verdict: 조건부
+    reason: 해외 화장품을 직접 들여와 나눠 담아 팔려면 화장품책임판매업 등록과 정식 수입신고에 더해 맞춤형화장품판매업 신고와 조제관리사가 필요해요. 수입된 화장품의 내용물을 소분한 것도 맞춤형화장품이라서, 신고 없이는 나눠 팔 수 없어요
+    steps: [REGISTER_COSMETIC_RESP, CUSTOMS_IMPORT, REPORT_CUSTOM_COSMETIC, BIZ_REG]
+    sources: [COS_3, COS_2_3_2, COS_ENF2_IMPORT, COS_16_SOBUN, COS_3_2]
+    contacts: [MFDS, KCS]
+
   - id: C_ABROAD_SOBUN
     axis: 영업
     when: {category: 화장품, source_group: 해외, processing: 소분}
     verdict: 판정 불가
-    reason: 해외 화장품을 들여와 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
+    reason: 해외 화장품을 구매대행으로 들여와 나눠 담아 파는 경우는 판정하지 못했어요. 구매대행(수입대행형 거래)에서 나눠 담아 파는 일을 정한 조문을 원문에서 찾지 못했어요
     sources: []
     contacts: [MFDS]
 
@@ -960,43 +1086,95 @@ rules:
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기, source_group: 직접}
     verdict: 조건부
-    reason: 의료기기를 직접 만들어 팔려면 식약처 제조업 허가를 받고 제품마다 허가·인증을 받거나 신고해야 해요. 허가 없이 만든 의료기기는 누구도 팔 수 없어요
+    reason: 의료기기를 직접 만들어 팔려면 식약처 제조업 허가를 받고 제품마다 허가·인증을 받거나 신고해야 해요. 임신테스트기 같은 체외진단의료기기도 체외진단의료기기법에 따라 같은 허가를 받아요. 허가 없이 만든 의료기기는 누구도 팔 수 없어요
     steps: [MEDDEV_MFG_PERMIT, MEDDEV_SALE_REPORT, BIZ_REG]
-    sources: [MDA_6_15, MDA_26]
+    sources: [MDA_6_15, MDA_26, IVD_5_11]
     contacts: [MFDS]
 
   - id: X_MEDDEV_IMPORT
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기, source: 해외 직접 수입}
     verdict: 조건부
-    reason: 의료기기를 해외에서 들여와 팔려면 식약처 수입업 허가를 받고 제품마다 수입허가·인증을 받거나 신고해야 해요
+    reason: 의료기기를 해외에서 들여와 팔려면 식약처 수입업 허가를 받고 제품마다 수입허가·인증을 받거나 신고해야 해요. 임신테스트기 같은 체외진단의료기기도 체외진단의료기기법에 따라 같은 허가를 받아요
     steps: [MEDDEV_IMPORT_PERMIT, MEDDEV_SALE_REPORT, BIZ_REG]
-    sources: [MDA_6_15, MDA_26]
+    sources: [MDA_6_15, MDA_26, IVD_5_11]
+    contacts: [MFDS]
+
+  # 쓰던 의료기기: 식약처가 개인 간 중고 거래를 금지된 것으로 답했다(B).
+  - id: X_MEDDEV_USED
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 내가 쓰던 물건}
+    verdict: 팔 수 없음
+    reason: 쓰던 의료기기를 개인끼리 중고로 파는 것은 현행 법령상 금지라고 식약처가 답했어요. 중고 의료기기는 품질과 안전을 책임질 수 있는 의료기기 업체만 사고팔 수 있어요
+    sources: [MFDS_MDA_USED, MDA_RULE39]
+    contacts: [MFDS]
+
+  # 팔려고 직구: 처음부터 팔 물건이면 자가사용 직구가 아니라 수입이다(J_RESELL과 같은 틀).
+  - id: X_MEDDEV_JIKGU_RESELL
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 직구한 물건, bought_for: 처음부터 판매용}
+    explicit: [bought_for]
+    verdict: 팔 수 없음
+    reason: 팔려고 해외에서 들여오는 의료기기는 자가사용 직구가 아니라 수입이에요. 의료기기를 수입해 팔려면 식약처 수입업 허가와 제품마다 수입허가·인증·신고가 있어야 하고, 허가·인증·신고를 받지 않은 의료기기는 누구든지 팔 수 없어요
+    sources: [MDA_6_15, MDA_26, CUSTOMS_241, MFDS_MDA_IMPORT]
+    contacts: [MFDS, KCS]
+
+  - id: X_MEDDEV_JIKGU
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 직구한 물건}
+    verdict: 판정 불가
+    reason: 허가·인증·신고를 받지 않은 의료기기는 누구든지 팔 수 없고, 해외에서 직접 산 의료기기는 자가사용 수입 면제 대상이 아닐 것이라고 식약처가 안내했어요. 다만 쓰다 남은 직구 의료기기를 되파는 경우를 직접 다룬 조문은 못 찾았어요. 식약처에 물어보세요
+    sources: [MDA_26, MFDS_MDA_IMPORT, MDA_RULE32, MDA_IMPORT_EXEMPT]
+    contacts: [MFDS, KCS]
+
+  - id: X_MEDDEV_AGENCY
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, source: 해외 구매대행}
+    verdict: 판정 불가
+    reason: 의료기기법에서 해외 구매대행을 따로 정한 조문은 못 찾았어요. 허가·인증·신고를 받지 않은 의료기기는 누구든지 팔 수 없고, 해외에서 산 의료기기는 수입품목허가증 같은 요건을 갖춰야 들여올 수 있어요. 구매대행 의료기기를 팔 수 있는지는 식약처에 물어보세요
+    sources: [MDA_26, MFDS_MDA_IMPORT]
     contacts: [MFDS]
 
   - id: X_MEDDEV_EXEMPT
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기, meddev_kind: 신고 면제 품목, source_group: 국내 유통}
     verdict: 팔 수 있음
-    reason: 콘돔과 휴대폰·가전에 결합해 쓰는 혈당측정기는 의료기기 판매업 신고 없이 팔 수 있어요. 허가·인증·신고된 제품을 정식 업체에서 받아야 해요
+    reason: 콘돔, 전자체온계·적외선 체온계, 자동 전자혈압계, 휴대폰·가전에 결합해 쓰는 혈당측정기는 의료기기 판매업 신고 없이 팔 수 있어요. 허가·인증·신고된 제품을 정식 업체에서 받아야 해요
     steps: [MEDDEV_BUY_LEGIT, BIZ_REG]
-    sources: [MDA_17, MDA_RULE38, MDA_26]
+    sources: [MDA_RULE38, MDA_55, MDA_17, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_MEDDEV_EXEMPT_IVD
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, meddev_kind: 체외진단 면제 품목, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 개인용 임신내분비물질검사지(임신 테스트기 등)는 체외진단의료기기여도 의료기기 판매업 신고 없이 팔 수 있어요. 허가·인증·신고된 제품을 정식 업체에서 받아야 해요
+    steps: [MEDDEV_BUY_LEGIT, BIZ_REG]
+    sources: [IVD_RULE54, MFDS_IVD_PREG, MDA_26]
+    contacts: [MFDS]
+
+  - id: X_MEDDEV_COVID
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의료기기, meddev_kind: 코로나 자가검사키트, source_group: 국내 유통}
+    verdict: 판정 불가
+    reason: 코로나19 자가검사키트는 식약처장이 공고한 장소에서 팔 때만 판매업 신고 없이 팔 수 있어요. 지금 공고된 장소가 어디인지는 규칙표에 넣지 못했어요. 식약처에 물어보세요
+    sources: [IVD_RULE54, MDA_17]
     contacts: [MFDS]
 
   - id: X_MEDDEV_SALE
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기, source_group: 국내 유통}
     verdict: 조건부
-    reason: 의료기기를 받아서 팔려면 구청(보건소)에 의료기기 판매업 신고를 해야 해요. 식약처가 고시로 신고를 면제한 품목도 있으니 파는 제품이 거기 드는지 물어보세요
+    reason: 의료기기를 받아서 팔려면 구청(보건소)에 의료기기 판매업 신고를 해야 해요. 혈당 시험지 같은 체외진단의료기기도 마찬가지예요. 다만 콘돔·전자체온계·자동 전자혈압계·임신 테스트기처럼 법령과 고시로 신고를 면제한 품목은 예외예요
     steps: [MEDDEV_SALE_REPORT, MEDDEV_BUY_LEGIT, BIZ_REG]
-    sources: [MDA_17, MDA_RULE38, MDA_26, MDA_RULE40]
+    sources: [MDA_17, MDA_RULE38, MDA_55, IVD_2_4, MDA_26, MDA_RULE40]
     contacts: [GU_HEALTH, MFDS]
 
   - id: X_MEDDEV_OTHER
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의료기기}
     verdict: 판정 불가
-    reason: 쓰던 의료기기나 직구·구매대행한 의료기기를 파는 경우는 규칙표에 근거를 넣지 못했어요. 판매업 신고 없이 팔 수 있는지 식약처에 물어보세요
+    reason: 이 경우는 규칙표에 근거를 넣지 못했어요. 판매업 신고 없이 팔 수 있는지 식약처에 물어보세요
     sources: [MDA_17, MDA_26]
     contacts: [MFDS]
 
@@ -1018,6 +1196,23 @@ rules:
     sources: [PHARM_2_7, PHARM_31_42]
     contacts: [MFDS]
 
+  # 직구한 의약외품: 식약처가 개인의 직구 의약외품 판매를 '적법하게 수입된 것만 판매 가능'으로 답했다(B).
+  - id: X_QUASI_JIKGU
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source: 직구한 물건}
+    verdict: 팔 수 없음
+    reason: 직구한 의약외품은 수입업 신고와 품목허가를 거쳐 들어온 것이 아니에요. 식약처는 적법하게 수입된 의약외품만 팔 수 있다고 답했고, 허가·신고 없이 수입된 의약외품은 누구든지 팔 수 없어요
+    sources: [PHARM_61, MFDS_QUASI_IMPORT, PHARM_66, PHARM_31_42]
+    contacts: [MFDS, KCS]
+
+  - id: X_QUASI_AGENCY
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source: 해외 구매대행}
+    verdict: 팔 수 없음
+    reason: 허가·신고를 받지 않은 의약외품은 구매대행으로 판매를 알선하거나 광고하는 것도 약사법 위반이라고 식약처가 답했어요. 의약외품은 수입업 신고와 품목허가를 거쳐 적법하게 수입된 것만 팔 수 있어요
+    sources: [PHARM_61_2, MFDS_QUASI_AGENCY, PHARM_66, PHARM_31_42]
+    contacts: [MFDS]
+
   - id: X_QUASI_RESELL
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의약외품, source_group: 국내 유통}
@@ -1027,13 +1222,22 @@ rules:
     sources: [PHARM_2_7, PHARM_44]
     contacts: [MFDS]
 
+  - id: X_QUASI_USED
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약외품, source: 내가 쓰던 물건}
+    verdict: 판정 불가
+    reason: 쓰던 의약외품을 개인이 파는 경우를 직접 다룬 조문은 못 찾았어요. 허가·신고된 의약외품은 판매자 자격을 따로 제한하지 않지만, 불결하거나 오염·변질된 의약외품은 누구든지 팔 수 없어요
+    sources: [MFDS_QUASI_SELLER, PHARM_62, PHARM_66]
+    contacts: [MFDS]
+
   - id: X_QUASI_OTHER
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의약외품}
     verdict: 판정 불가
-    reason: 쓰던 의약외품이나 직구·구매대행한 의약외품을 파는 경우는 규칙표에 근거를 넣지 못했어요
+    reason: 이 경우는 규칙표에 근거를 넣지 못했어요. 식약처에 물어보세요
     sources: [PHARM_2_7]
     contacts: [MFDS]
+
 
   - id: X_TODO
     axis: 영업

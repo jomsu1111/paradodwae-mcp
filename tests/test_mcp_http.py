@@ -13,7 +13,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 import main
 
-TOOLS = ["check_sale", "make_food_label", "check_listing", "make_product_notice", "make_product_label", "save_store", "check_store", "delete_store"]
+TOOLS = ["check_sale", "make_food_label", "check_listing", "make_product_notice", "make_product_label", "save_store", "check_store", "delete_store", "guide_step", "check_before_upload"]
 S1 = {"message": "엄마가 집에서 만든 반찬을 스마트스토어에서 팔고 싶어요"}
 
 

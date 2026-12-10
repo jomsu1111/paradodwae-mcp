@@ -252,8 +252,18 @@ scenarios:
   - id: L3
     title: 표에 없는 앱 + 문구 → 앱은 모름, 문구는 검사
     tool: check_listing
-    args: {platform: "스마트스토어", message: "쓰던 선풍기", item: "선풍기", category: "전기·생활용품", copy: "살균 기능 있는 선풍기"}
-    expect: ["스마트스토어 판매 정책: 규칙표에 없어요", "고칠 표현 1개", "\"살균\""]
+    args: {platform: "11번가", message: "쓰던 선풍기", item: "선풍기", category: "전기·생활용품", copy: "살균 기능 있는 선풍기"}
+    expect: ["11번가 판매 정책: 규칙표에 없어요", "고칠 표현 1개", "\"살균\""]
+  - id: L3b
+    title: 스마트스토어 + 영업자가 아닌 사람이 만든 반찬 → 취급주의상품(제한), 안전거래 가이드 출처
+    tool: check_listing
+    args: {platform: "네이버 스마트스토어", message: "집에서 만든 반찬", item: "반찬", category: "조리식품"}
+    expect: ["⚠️ 스마트스토어 판매 정책: 제한될 수 있어요", "취급주의상품: 영업자가 아닌 사람이 제조·가공·소분한 식품은 판매 금지", "safety.smartstore.naver.com"]
+  - id: L3c
+    title: 스마트스토어 + 서클렌즈 → 취급불가상품(금지)
+    tool: check_listing
+    args: {platform: "스마트스토어", message: "안 쓴 컬러렌즈 팔래요", item: "컬러렌즈"}
+    expect: ["스마트스토어 판매 정책", "취급불가상품: 시력보정용 안경·콘택트렌즈와 미용 서클렌즈·컬러렌즈"]
   - id: L4
     title: 직구 이어폰 몇 달 만에 번개장터 → 앱 정책상 판매 불가(1년)
     tool: check_listing
@@ -506,9 +516,9 @@ scenarios:
     args: {message: "공유주방에서 짠 들기름 식당에 납품할래요"}
     expect: ["판정: 조건부", "식품제조·가공업", "들기름은 2개월마다 1회 이상"]
   - id: V1
-    title: 체온계 사입 → 의료기기 판매업 신고(조건부)
+    title: 수은 체온계 사입 → 의료기기 판매업 신고(조건부, 전자체온계와 달리 면제 아님)
     tool: check_sale
-    args: {message: "도매로 체온계를 사입해서 스마트스토어에서 팔래요", item: "체온계", category: "판매 제한 품목"}
+    args: {message: "도매로 수은 체온계를 사입해서 스마트스토어에서 팔래요", item: "수은 체온계", category: "판매 제한 품목"}
     expect: ["판정: 조건부", "의료기기 판매업 신고", "의료기기법 제17조"]
   - id: V2
     title: 콘돔 사입 → 판매업 신고 면제(팔 수 있음)
@@ -521,10 +531,10 @@ scenarios:
     args: {message: "혈압계를 해외에서 직수입해서 팔래요", item: "혈압계", category: "판매 제한 품목"}
     expect: ["판정: 조건부", "수입업 허가"]
   - id: V4
-    title: 쓰던 혈압계 중고 → 판정 불가 + 식약처
+    title: 쓰던 혈압계 중고 → 개인 간 중고 의료기기는 팔 수 없음(식약처 해석)
     tool: check_sale
     args: {message: "쓰던 혈압계를 당근에 팔래요", item: "혈압계", category: "판매 제한 품목"}
-    expect: ["판정: 판정 불가", "1577-1255"]
+    expect: ["판정: 팔 수 없음", "1577-1255"]
   - id: V5
     title: 생리대 위탁판매 → 의약외품은 판매 허가 없이 팔 수 있음
     tool: check_sale
@@ -536,9 +546,9 @@ scenarios:
     args: {message: "집에서 면 생리대를 직접 만들어 팔고 싶어요", item: "생리대", category: "판매 제한 품목"}
     expect: ["판정: 조건부", "의약외품 제조업 신고"]
   - id: V7
-    title: 혈압계 출처 모름 → 출처를 묻고 경우별 결과
+    title: 수동 혈압계 출처 모름 → 출처를 묻고 경우별 결과
     tool: check_sale
-    args: {message: "혈압계 팔고 싶어요", item: "혈압계"}
+    args: {message: "수동 혈압계 팔고 싶어요", item: "수동 혈압계"}
     expect: ["아직 정할 수 없어요", "의료기기 판매업 신고", "수입업 허가"]
   - id: V8
     title: 체온계 상품정보제공고시 → (16) 의료기기, 판매업 신고 안내
@@ -570,3 +580,334 @@ scenarios:
     tool: check_listing
     args: {platform: "번개장터", message: "도매로 받은 혈압계 번개장터에 올릴래요", item: "혈압계"}
     expect: ["번개장터 판매 정책: 제한될 수 있어요", "신고증(허가증)"]
+  - id: X1
+    title: 일본 건망고 직수입 후 소분 → 수입 등록·신고 + 식품소분업 신고
+    tool: check_sale
+    args: {message: "일본에서 직수입한 건망고를 공유주방에서 200g씩 소분해서 스마트스토어에 팔래요", item: "건망고", category: "가공식품 유통", sobun_ban: "해당 없음"}
+    expect: ["판정: 조건부", "수입·판매업 등록", "식품소분업 신고", "수입신고확인증"]
+  - id: X2
+    title: 직수입 통조림 소분 → 팔 수 없음
+    tool: check_sale
+    args: {message: "일본에서 직수입한 참치 통조림을 소분해서 스마트스토어에 팔래요", item: "참치 통조림", category: "가공식품 유통"}
+    expect: ["판정: 팔 수 없음", "통·병조림"]
+  - id: X3
+    title: 직수입 견과류를 집에서 소분 → 팔 수 없음
+    tool: check_sale
+    args: {message: "해외에서 직수입한 견과류를 집에서 소분해서 당근에 팔래요", item: "견과류", category: "가공식품 유통"}
+    expect: ["판정: 팔 수 없음", "집과 분리"]
+  - id: X4
+    title: 일본 과자 구매대행 후 소분 → 판정 불가
+    tool: check_sale
+    args: {message: "일본 과자 구매대행으로 들여와서 소분해 스마트스토어에 팔래요", item: "일본 과자", category: "가공식품 유통"}
+    expect: ["판정: 판정 불가", "구매대행"]
+  - id: X5
+    title: 프랑스 보디로션 직수입 후 소분 → 책임판매업 + 맞춤형화장품판매업
+    tool: check_sale
+    args: {message: "프랑스에서 직수입한 보디로션을 소분해서 스마트스토어에 팔래요", item: "보디로션", category: "화장품"}
+    expect: ["판정: 조건부", "화장품책임판매업 등록", "맞춤형화장품판매업 신고"]
+  - id: X6
+    title: 해외 화장품 구매대행 후 소분 → 판정 불가
+    tool: check_sale
+    args: {message: "해외 화장품 구매대행으로 들여와서 소분해 스마트스토어에 팔래요", item: "화장품", category: "화장품"}
+    expect: ["판정: 판정 불가", "구매대행"]
+  - id: X7
+    title: 일본 과자 직수입, 서류 못 받음 → 수입신고확인증·한글표시 서류
+    tool: check_sale
+    args: {message: "일본 과자 직수입해서 스마트스토어에 팔래요 서류를 못 받았어요", item: "일본 과자", category: "가공식품 유통", supplier_docs: "못 받음"}
+    expect: ["공급처 서류를 못 받았어요", "수입신고확인증", "한글표시"]
+  - id: X8
+    title: 일본 과자 구매대행, 서류 모름 → 반입차단 원료·성분 대조
+    tool: check_sale
+    args: {message: "일본 과자 구매대행으로 팔래요. 무슨 서류 받아야 돼요?", item: "일본 과자", category: "가공식품 유통", supplier_docs: "모름"}
+    expect: ["공급처에서 받을 서류", "반입차단", "구매대행 수입신고서"]
+  - id: X9
+    title: 수입 화장품 직수입, 서류 모름 → 제조 및 판매증명서
+    tool: check_sale
+    args: {message: "프랑스에서 화장품 직수입해서 팔래요. 무슨 서류 받아야 돼요?", item: "화장품", category: "화장품", supplier_docs: "모름"}
+    expect: ["공급처에서 받을 서류", "제조 및 판매증명서", "수입관리기록서"]
+  - id: X10
+    title: 화장품 구매대행, 서류 모름 → 책임판매업(수입대행형 거래) 기록
+    tool: check_sale
+    args: {message: "해외 화장품 구매대행으로 팔래요. 무슨 서류 받아야 돼요?", item: "화장품", category: "화장품", supplier_docs: "모름"}
+    expect: ["공급처에서 받을 서류", "수입대행형 거래", "제12조"]
+  - id: X11
+    title: 어린이 장난감 구매대행, KC 있음·서류 모름 → KC 표시·번호 대조
+    tool: check_sale
+    args: {message: "아이 장난감 구매대행으로 팔래요 KC 마크 있대요. 무슨 서류 받아야 돼요?", item: "장난감", category: "어린이제품", kc: "있음", kc_target: "대상", supplier_docs: "모름"}
+    expect: ["공급처에서 받을 서류", "구매대행 특례가 없어요", "safetykorea.kr"]
+  - id: X12
+    title: 어린이 장난감 직수입, 서류 못 받음 → 수입업자가 직접 KC
+    tool: check_sale
+    args: {message: "중국에서 아이 장난감 직수입해서 팔래요 서류를 못 받았어요", item: "장난감", category: "어린이제품", kc_target: "대상", supplier_docs: "못 받음"}
+    expect: ["공급처 서류를 못 받았어요", "수입하는 내가 모델별로", "제17조"]
+  - id: W1
+    title: 영양제를 사입해 소분 판매 → 맞춤형건강기능식품판매업 신고 + 관리사
+    tool: check_sale
+    args: {message: "유산균 영양제를 사입해서 소분해 스마트스토어에 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 조건부", "맞춤형건강기능식품판매업 신고", "맞춤형건강기능식품관리사", "상담한 소비자"]
+  - id: W2
+    title: 직접 만든 건강기능식품 → 건강기능식품제조업 허가
+    tool: check_sale
+    args: {message: "직접 만든 유산균 영양제를 스마트스토어에 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 조건부", "건강기능식품제조업 허가", "품목제조신고"]
+  - id: W3
+    title: 미국 영양제 구매대행 → 수입식품 위생교육 + 구매대행업 등록
+    tool: check_sale
+    args: {message: "미국 영양제 구매대행으로 스마트스토어에 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 조건부", "수입식품 위생교육", "인터넷 구매대행업 등록"]
+  - id: W4
+    title: 일본 과자 구매대행 → 수입식품 위생교육 + 구매대행업 등록
+    tool: check_sale
+    args: {message: "일본 과자 구매대행으로 스마트스토어에 팔래요", item: "일본 과자", category: "가공식품 유통"}
+    expect: ["판정: 조건부", "수입식품 위생교육", "인터넷 구매대행업 등록"]
+  - id: W5
+    title: 먹다 남은 영양제를 소분해 중고 판매 → 팔 수 없음(기존 중고 규칙 그대로)
+    tool: check_sale
+    args: {message: "먹다 남은 유산균 영양제를 소분해서 당근에 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 팔 수 없음", "판매업 신고"]
+  - id: W6
+    title: 해외 직수입한 영양제를 소분 판매 → 판정 불가(근거 없음)
+    tool: check_sale
+    args: {message: "해외에서 직수입한 유산균 영양제를 소분해서 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요"]
+  - id: Y1
+    title: 미국산 소고기 직수입 → 수입·판매업 등록 + 수입위생요건 + 수출 위생증명서
+    tool: check_sale
+    args: {message: "미국에서 소고기를 직수입해서 스마트스토어에 팔래요", item: "소고기", category: "축산물"}
+    expect: ["판정: 조건부", "수입식품등 수입·판매업 등록", "수입위생요건", "수출 위생증명서"]
+  - id: Y2
+    title: 프랑스 치즈 해외 구매대행 → 구매대행업 등록 + 구매대행 수입신고
+    tool: check_sale
+    args: {message: "프랑스 치즈를 해외 구매대행으로 스마트스토어에 팔래요", item: "치즈", category: "축산물"}
+    expect: ["판정: 조건부", "인터넷 구매대행업 등록", "구매대행 수입신고"]
+  - id: Y3
+    title: 직구한 소고기 되팔기(처음부터 판매 목적) → 팔 수 없음
+    tool: check_sale
+    args: {message: "직구한 소고기 처음부터 팔려고 샀어요", item: "소고기", category: "축산물"}
+    expect: ["판정: 팔 수 없음", "직구"]
+  - id: Y4
+    title: 일본 삶은 메추리알 구매대행 → 알가공품 여부와 상관없이 수입 등록·신고
+    tool: check_sale
+    args: {message: "일본에서 삶은 메추리알 구매대행으로 팔래요", item: "메추리알", category: "축산물"}
+    expect: ["판정: 조건부", "인터넷 구매대행업 등록"]
+  - id: Y5
+    title: 포장 난황액 사입 → 알가공품 판매업이 없어 축산물판매업 신고 대상 아님
+    tool: check_sale
+    args: {message: "포장된 난황액을 도매로 사입해서 온라인으로 팔래요", item: "난황액", category: "축산물"}
+    expect: ["판정: 팔 수 있음", "알가공품 판매업이 없고"]
+  - id: Y6
+    title: 직접 만든 피단 → 알가공업 허가 또는 즉석판매제조·가공업 신고 + 자가품질검사 9개월
+    tool: check_sale
+    args: {message: "피단을 직접 만들어서 스마트스토어에서 팔래요", item: "피단", category: "축산물"}
+    expect: ["판정: 조건부", "알가공업 허가", "즉석판매제조·가공업 신고", "9개월마다 1회 이상"]
+  - id: Y7
+    title: 받은 전란액을 나눠 담아 팔기 → 판정 불가
+    tool: check_sale
+    args: {message: "도매로 받은 전란액을 나눠 담아서 팔래요", item: "전란액", category: "축산물"}
+    expect: ["판정 불가", "덜어서 파는 것"]
+  - id: Y8
+    title: 직접 삶은 계란 → 알가공품인지 확정 못 해 판정 불가(그대로)
+    tool: check_sale
+    args: {message: "직접 삶은 계란을 만들어서 팔래요", item: "계란", category: "축산물"}
+    expect: ["판정 불가", "알가공품"]
+  - id: Y9
+    title: 도시락 식당 납품 → 식품제조·가공업 + 자가품질검사 3개월(즉석섭취식품)
+    tool: check_sale
+    args: {message: "공유주방에서 만든 도시락을 식당에 납품할래요", item: "도시락", category: "조리식품"}
+    expect: ["판정: 조건부", "식품제조·가공업", "도시락은 즉석섭취식품(도시락)에 들어가 3개월마다 1회 이상"]
+  - id: Y10
+    title: 젓갈 급식소 납품 → 식품제조·가공업 + 자가품질검사 3개월(젓갈류)
+    tool: check_sale
+    args: {message: "직접 담근 젓갈을 학교 급식소에 납품할래요", item: "젓갈", category: "수산물"}
+    expect: ["판정: 조건부", "식품제조·가공업", "젓갈류는 3개월마다 1회 이상"]
+  - id: Y11
+    title: 뉴질랜드 마누카꿀 직수입 → 꿀은 식품이라 수입·판매업 등록과 수입신고(수입위생요건 없음)
+    tool: check_sale
+    args: {message: "뉴질랜드 꿀을 직수입해서 스마트스토어에 팔래요", item: "꿀", category: "축산물"}
+    expect: ["판정: 조건부", "꿀은 축산물이 아니라 식품", "수입식품등 수입·판매업 등록"]
+  - id: Z1
+    title: 쓰던 체온계 당근 → 개인 간 중고 의료기기는 팔 수 없음
+    tool: check_sale
+    args: {message: "쓰던 체온계를 당근에 팔래요", item: "체온계", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 없음", "개인끼리 중고로 파는 것은 현행 법령상 금지", "해석 409738", "1577-1255"]
+  - id: Z2
+    title: 팔려고 직구한 혈압계 → 수입업 허가 없이 못 팖
+    tool: check_sale
+    args: {message: "팔려고 직구해서 들여온 혈압계를 스마트스토어에서 팔래요", item: "혈압계", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 없음", "수입업 허가", "의료기기법 제26조"]
+  - id: Z3
+    title: 쓰려고 직구했다가 남은 체온계 → 판정 불가 + 식약처
+    tool: check_sale
+    args: {message: "쓰려고 직구했다가 남은 체온계를 당근에 팔래요", item: "체온계", category: "판매 제한 품목"}
+    expect: ["판정: 판정 불가", "자가사용 수입 면제", "해석 2554625", "1577-1255"]
+  - id: Z4
+    title: 혈압계 구매대행 → 판정 불가
+    tool: check_sale
+    args: {message: "타오바오에서 혈압계를 구매대행으로 팔래요", item: "혈압계", category: "판매 제한 품목"}
+    expect: ["판정: 판정 불가", "구매대행을 따로 정한 조문은 못 찾았어요"]
+  - id: Z5
+    title: 직구한 생리대 되팔기 → 의약외품은 정식 수입분만 팔 수 있음
+    tool: check_sale
+    args: {message: "해외에서 직구한 생리대를 되팔려고요", item: "생리대", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 없음", "해석 378280", "약사법 제61조제1항제2호"]
+  - id: Z6
+    title: 보건용 마스크 구매대행 → 알선·광고도 약사법 위반
+    tool: check_sale
+    args: {message: "일본에서 구매대행으로 보건용 마스크를 팔래요", item: "보건용 마스크", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 없음", "알선하거나 광고하는 것도 약사법 위반", "해석 2732431", "약사법 제61조의2"]
+  - id: Z7
+    title: 쓰던 생리컵 중고 → 판정 불가(직접 다룬 조문 없음)
+    tool: check_sale
+    args: {message: "쓰던 생리컵을 중고로 팔래요", item: "생리컵", category: "판매 제한 품목"}
+    expect: ["판정: 판정 불가", "불결하거나 오염·변질된 의약외품", "해석 2732461", "1577-1255"]
+  - id: Z8
+    title: 임신테스트기 사입 → 판매업 신고 면제(팔 수 있음)
+    tool: check_sale
+    args: {message: "도매로 임신테스트기를 떼서 스마트스토어에서 팔래요", item: "임신테스트기", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 있음", "임신내분비물질검사지", "체외진단의료기기 허가ㆍ신고ㆍ심사 등에 관한 규정(식품의약품안전처 고시)"]
+  - id: Z9
+    title: 전자체온계 사입 → 판매업 신고 면제(팔 수 있음)
+    tool: check_sale
+    args: {message: "도매로 전자체온계를 사입해서 스마트스토어에서 팔래요", item: "전자체온계", category: "판매 제한 품목"}
+    expect: ["판정: 팔 수 있음", "전자체온계", "의료기기법 시행규칙 제38조", "제55조"]
+  - id: Z10
+    title: 수은 체온계 사입 → 판매업 신고 필요(조건부)
+    tool: check_sale
+    args: {message: "도매로 수은 체온계를 사입해서 스마트스토어에서 팔래요", item: "수은 체온계", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "의료기기 판매업 신고"]
+  - id: Z11
+    title: 혈당시험지 사입 → 체외진단의료기기도 판매업 신고 필요(조건부)
+    tool: check_sale
+    args: {message: "도매로 혈당시험지를 사입해서 스마트스토어에서 팔래요", item: "혈당시험지", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "의료기기 판매업 신고", "혈당 시험지 같은 체외진단의료기기"]
+  - id: Z12
+    title: 코로나 자가검사키트 사입 → 공고된 장소만 면제라 판정 불가
+    tool: check_sale
+    args: {message: "도매로 코로나 자가검사키트를 사입해서 스마트스토어에서 팔래요", item: "코로나 자가검사키트", category: "판매 제한 품목"}
+    expect: ["판정: 판정 불가", "공고한 장소", "1577-1255"]
+  - id: Z13
+    title: 체온계 종류 모름 → 전자식이면 면제, 수은식이면 신고라 되묻기
+    tool: check_sale
+    args: {message: "도매로 체온계를 사입해서 스마트스토어에서 팔래요", item: "체온계", category: "판매 제한 품목"}
+    expect: ["아직 정할 수 없어요", "의료기기 종류", "전자체온계"]
+
+  # ---- 할 일 하나씩 안내(guide_step, 설계 docs/superpowers/specs/2026-12-10-step-guide-design.md) ----
+  - id: J1
+    title: 반찬 안내 — 시작 → 완료 2개 → 며칠 뒤 이어서 → 막힘 → 점포로 바꿔 저장 → 완료 유지 → 삭제 → 못 찾음
+    steps:
+      - tool: save_store
+        today: "2026-12-10"
+        args: {items: "반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매"}
+        expect: ["가게를 저장했어요 — 가게 코드 **"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "반찬", action: "start"}
+        expect: ["### 🧭 반찬 — 할 일 안내 (0/10 끝냄)", "**👉 지금 할 수 있는 단계**", "1. **식품위생교육 받기**", "https://www.kfia21.or.kr/", "끝나면: 위생교육 수료증 → 4. 구청 위생과에 즉석판매제조·가공업 신고 때 써요"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "반찬", action: "done", step: "1"}
+        expect: ["✅ 1. 식품위생교육 받기 — 끝냈다고 적었어요(2026-12-10)", "(1/10 끝냄)"]
+      - tool: guide_step
+        today: "2026-12-11"
+        args: {code: "{code}", item: "반찬", action: "done", step: "건강진단(보건증) 받기"}
+        expect: ["끝냈다고 적었어요(2026-12-11) (가게 공통)", "(2/10 끝냄)"]
+      - tool: guide_step
+        today: "2026-12-14"
+        args: {code: "{code}", item: "반찬", action: "next"}
+        expect: ["1. 식품위생교육 받기(2026-12-10) · 2. 건강진단(보건증) 받기(2026-12-11, 가게 공통)", "3. **만들 곳 마련하기**"]
+      - tool: guide_step
+        today: "2026-12-14"
+        args: {code: "{code}", item: "반찬", action: "stuck", step: "3"}
+        expect: ["3. 만들 곳 마련하기가 막히면 — 다르게 하면", "따로 얻은 가게·작업장에서 만들면 → ⚠️ 조건부 · 할 일은 같아요"]
+      - tool: save_store
+        today: "2026-12-14"
+        args: {code: "{code}", items: "반찬 | 조리식품 | 반찬은 따로 얻은 가게에서 만들어요"}
+        expect: ["에 저장했어요 — 반찬"]
+      - tool: guide_step
+        today: "2026-12-14"
+        args: {code: "{code}", item: "반찬", action: "next"}
+        expect: ["(2/10 끝냄)", "1. 식품위생교육 받기(2026-12-10)"]
+      - tool: delete_store
+        today: "2026-12-14"
+        args: {code: "{code}"}
+        expect: ["를 지웠어요"]
+      - tool: guide_step
+        today: "2026-12-14"
+        args: {code: "{code}", item: "반찬", action: "next"}
+        expect: ["를 찾지 못했어요"]
+
+  - id: J2
+    title: 집 주방 반찬 안내 → 팔 수 없음 + 다르게 하면 + 바꿔 저장하는 예시
+    steps:
+      - tool: save_store
+        today: "2026-12-10"
+        args: {items: "반찬 | 조리식품 | 엄마가 집에서 만든 반찬을 스마트스토어에서 팔고 싶어요"}
+        expect: ["가게 코드 **"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", action: "start"}
+        expect: ["반찬 — 아직 안내를 시작할 수 없어요", "❌ 팔 수 없음", "**💡 다르게 하면:** 공유주방에서 만들면 → ⚠️ 조건부", "반찬 / 어디서 만드나: 공유주방"]
+
+  - id: J3
+    title: 반찬·김치 — 반찬에서 끝낸 사업자등록은 김치에도 완료(가게 공통), 위생교육은 물건마다, 되돌리기
+    steps:
+      - tool: save_store
+        today: "2026-12-10"
+        args:
+          items: |
+            반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매
+            김치 | 조리식품 | 공유주방에서 만든 김치를 스마트스토어로 택배 판매
+        expect: ["가게 코드 **"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "반찬", action: "done", step: "사업자등록"}
+        expect: ["✅ 6. 사업자등록 — 끝냈다고 적었어요(2026-12-10) (가게 공통)"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "김치", action: "next"}
+        expect: ["### 🧭 김치 — 할 일 안내 (1/10 끝냄)", "6. 사업자등록(2026-12-10, 가게 공통)", "1. **식품위생교육 받기**"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "김치", action: "undo", step: "6"}
+        expect: ["↩️ 6. 사업자등록 — 완료를 되돌렸어요 (가게 공통)", "(0/10 끝냄)"]
+
+  - id: J4
+    title: 기한·알림 — 보건증 완료 → 거래 횟수 저장 → 11개월 뒤 '곧' 알림(기한 있는 가게라 30일 넘어도 남음) → 다시 받음
+    steps:
+      - tool: save_store
+        today: "2026-12-10"
+        args: {items: "반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매"}
+        expect: ["가게 코드 **"]
+      - tool: guide_step
+        today: "2026-12-10"
+        args: {code: "{code}", item: "반찬", action: "done", step: "보건증"}
+        expect: ["📅 건강진단(보건증) 받기(가게 공통) — 2027-12-10까지 다시 해요"]
+      - tool: save_store
+        today: "2026-12-10"
+        args: {code: "{code}", orders: "올해 거래 45번"}
+        expect: ["2026년 거래 횟수 45회를 적었어요", "📈 올해(2026년) 거래가 45회예요"]
+      - tool: check_store
+        today: "2027-11-20"
+        args: {code: "{code}"}
+        expect: ["⚠️ 곧 건강진단(보건증) 받기(가게 공통) — 2027-12-10까지 다시 해요", "✅ 작년(2026년) 거래가 45회라 올해는 통신판매업 신고 면제 기준(50회 미만)에 들어요"]
+      - tool: guide_step
+        today: "2027-12-01"
+        args: {code: "{code}", item: "반찬", action: "done", step: "2"}
+        expect: ["🔁 2. 건강진단(보건증) 받기 — 다시 했다고 적었어요(2027-12-01) (가게 공통) · 다음 기한 2028-12-01"]
+
+  # ---- 올리기 전 종합 점검(check_before_upload) ----
+  - id: R1
+    title: 공유주방 반찬 + 스마트스토어 + 문구 → 할 것 5가지 체크리스트
+    tool: check_before_upload
+    args: {message: "공유주방에서 만든 반찬을 택배로 팔래요", item: "반찬", category: "조리식품", platform: "스마트스토어", copy: "면역력에 좋은 반찬, 무농약 재료"}
+    expect: ["올리기 전 종합 점검 — 반찬", "⚠️ 올리기 전에 할 것 5가지", "고칠 표현 2개", "→ make_food_label"]
+  - id: R2
+    title: 집 주방 반찬 + 당근 → 올리면 안 돼요 + 다르게 하면
+    tool: check_before_upload
+    args: {message: "엄마가 집에서 만든 반찬을 당근에서 팔래요", item: "반찬"}
+    expect: ["❌ 이대로는 올리면 안 돼요", "💡 다르게 하면:"]
+  - id: R3
+    title: 도매 이어폰 + 쿠팡 → 답이 더 필요한 사실과 고시 품목군
+    tool: check_before_upload
+    args: {message: "도매로 떼온 무선 이어폰", item: "무선 이어폰", category: "전기·생활용품", platform: "쿠팡"}
+    expect: ["답이 더 필요해요", "소형전자"]
