@@ -142,6 +142,26 @@ rules:
     sources: [RADIO_58_2, RADIO_GOSI_B5]
     contacts: [RRA]
 
+  - id: RADIO_MAKE
+    axis: 판매방식
+    explicit: [wireless]
+    when: {category: 전기·생활용품, wireless: 있음, source: [직접 생산, 직접 제조]}
+    verdict: 조건부
+    reason: 블루투스·와이파이 같은 무선 기능이 있는 제품을 직접 만들어 팔려면 만든 사람이 모델마다 전파 적합성평가(적합인증·적합등록·자기적합확인 중 해당하는 것)를 받아야 해요. KC 안전 인증과는 따로예요
+    steps: [RADIO_CERT_MAKE]
+    sources: [RADIOC_58_2_1, RADIOC_GOSI_3]
+    contacts: [RRA]
+
+  - id: RADIO_IMPORT
+    axis: 판매방식
+    explicit: [wireless]
+    when: {category: 전기·생활용품, wireless: 있음, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 무선 기능이 있는 제품을 직접 들여와 팔려면 수입한 사람이 모델마다 전파 적합성평가를 받아야 해요. 개인이 쓰려고 들여오는 1대 면제는 팔 물건에는 쓸 수 없어요. KC 안전 인증과는 따로예요
+    steps: [RADIO_CERT_IMPORT]
+    sources: [RADIOC_58_2_1, RADIOC_B6_2_JA, RADIOC_RRA_FAQ_EXEMPT]
+    contacts: [RRA, KCS]
+
   - id: L_MADE_DELIVERY
     axis: 표시
     when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자, channel: [온라인몰, SNS]}

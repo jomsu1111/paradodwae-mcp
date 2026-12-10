@@ -135,6 +135,8 @@ steps:
     where: [{name: 제품안전정보센터(인증정보 검색은 첫 화면 메뉴 '정보공개'), url: "https://www.safetykorea.kr/", source: SK_CERT_SEARCH}]
   KC_POST:
     title: 상품 페이지에 KC 인증 정보 올리기
+    after: [KC_MAKE, KC_IMPORT]  # 인증을 받아야 올릴 정보가 생긴다
+    after_sources: [JEONAN_5_23, JEONAN_9]
     detail: 인터넷으로 팔면 인증번호 등 인증 정보를 페이지에 게시해야 해요.
     sources: [JEONAN_9]
     how: 상품 페이지(인터넷 홈페이지)에 안전인증 관련 정보를 소비자가 알 수 있게 게시해요. 인증번호는 제품안전정보센터 인증정보 검색에서 확인한 값을 써요.
@@ -265,8 +267,8 @@ steps:
       - {name: 관세청 UNI-PASS(국가관세종합정보시스템), url: "https://unipass.customs.go.kr/", source: CUSTOMS_UNIPASS}
       - {name: 관세청 특송물품 통관 안내, url: "https://www.customs.go.kr/kcs/cm/cntnts/cntntsView.do?mi=2821&cntntsId=819", source: CUSTOMS_SPECIAL}
     gives: [DOC_CUSTOMS_DECL]
-    after: [KC_IMPORT, CHEM_TEST]
-    after_sources: [SK_MARKET_GEN, CHEM_10]
+    after: [KC_IMPORT, CHEM_TEST, RADIO_CERT_IMPORT]
+    after_sources: [SK_MARKET_GEN, CHEM_10, RADIOC_GOSI_31]
   CHEM_TEST:
     title: 지정 시험·검사기관에서 안전기준 확인받기
     detail: 초·방향제 등 품목별 안전기준(함유금지·함량제한 물질 등)에 맞는지 시험받아요. 확인은 3년간 유효해요.
@@ -517,6 +519,34 @@ steps:
     how: 국립농산물품질관리원 가공식품 원산지 표시 안내에 제품명을 넣고 배합비율이 높은 원료 3순위까지의 이름과 배합비율을 입력해 표시할 원료를 확인해요. 물·식품첨가물·주정·당류는 표시 대상에서 빠져요. 인터넷으로 팔 때의 표시 방법은 같은 기관의 통신판매 원산지 표시방법 안내를 봐요.
     how_sources: [NAQS_PROC, NAQS_ORIGIN, ORIGIN_ENF3]
     where: [{name: 국립농산물품질관리원 가공식품 원산지 표시 안내, url: "https://www.naqs.go.kr/process/proItemSelc.do", source: NAQS_PROC}, {name: 국립농산물품질관리원 원산지 표시 관리(통신판매 표시방법), url: "https://www.naqs.go.kr/hp/contents/contentsTab.do?menuId=MN30559", source: NAQS_ORIGIN}]
+  RADIO_CERT_MAKE:
+    title: 제조자로서 전파 적합성평가(적합인증·적합등록·자기적합확인) 받기
+    detail: 블루투스·와이파이 같은 무선 기능이 있는 제품을 직접 만들어 팔려면 모델마다 판매 전에 받아야 해요. 셋 중 어느 것인지는 제품마다 달라요.
+    sources: [RADIOC_58_2_1, RADIOC_58_2_2, RADIOC_58_2_3, RADIOC_58_2_4]
+    how: 먼저 만들려는 제품이 적합인증·적합등록·자기적합확인 중 어디에 드는지 확인해요(대상 기자재는 고시 별표 1이 정하고, 무선랜 같은 신고 없이 쓰는 무선기기는 별표 1 제5호에 있어요). 적합인증은 위해 우려가 있는 기자재로, 지정시험기관 시험을 거쳐 인증을 받아요. 적합등록은 인증 대상이 아닌 기자재로, 지정시험기관 시험을 거쳐 적합함을 확인한 뒤 등록해요. 자기적합확인은 위해 우려가 낮은 기자재로, 스스로 또는 시험기관 시험을 거쳐 확인하고 서면으로 관리하며 공개해요. 신청은 과학기술정보통신부 전자민원센터에서 하고, 처리기간은 적합등록은 즉시, 적합인증은 5일 이내예요. 적합등록·자기적합확인을 한 사람은 제조·수입·판매를 멈춘 뒤 5년까지 시험서류를 보관해요. 끝나면 상품 페이지에 적합성평가 표시를 올려요.
+    how_sources: [RADIOC_GOSI_3, RADIOC_GOSI_B1_5, RADIOC_58_2_2, RADIOC_58_2_3, RADIOC_58_2_4, RADIOC_RRA_ABOUT, RADIOC_RRA_APPLY, RADIOC_GOSI_29, RADIOC_ENF77_3_5]
+    where:
+      - {name: 국립전파연구원 적합성평가 제도 개요(유형별 대상 기자재의 예·구비서류), url: "https://www.rra.go.kr/ko/license/A_a_about.do", source: RADIOC_RRA_ABOUT}
+      - {name: 과학기술정보통신부 전자민원센터(적합성평가 신청), url: "https://www.emsit.go.kr", source: RADIOC_RRA_APPLY}
+      - {name: 국립전파연구원 자기적합확인 현황(자기적합확인 공개), url: "https://www.rra.go.kr/ko/license/S_c_search.do", source: RRA_SELF_SEARCH}
+    gives: [DOC_RADIO_CERT]
+    penalty: 적합인증·적합등록을 받지 않은 기자재를 판매하거나 판매하려고 제조·수입하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(전파법 제84조 제5호). 자기적합확인을 하지 않고 자기적합확인 대상 기자재를 팔려고 진열·보관·운송하면 300만원 이하의 과태료예요(제90조 제5의2호).
+    penalty_sources: [RADIO_84, RADIOC_90_5_2]
+    alt_facts: [wireless]
+  RADIO_CERT_IMPORT:
+    title: 수입자로서 전파 적합성평가 받고 통관 때 확인받기
+    detail: 무선 기능이 있는 제품을 직접 들여와 팔면 수입하는 사람이 모델마다 판매 전에 받아야 해요. 개인이 쓰려고 들여오는 1대 면제는 팔 물건에는 쓸 수 없어요.
+    sources: [RADIOC_58_2_1, RADIOC_B6_2_JA]
+    how: 수입하는 사람도 제조자처럼 모델마다 적합인증·적합등록·자기적합확인 중 해당하는 것을 받아야 해요(어느 것인지는 고시 별표 1이 정해요). 같은 기자재를 이미 다른 사람이 받았다면 그 사람의 동의서를 붙여 동일기자재로 신청할 수 있어요. 판매를 목적으로 하지 않는 개인 사용 반입 1대의 면제는 팔 물건에는 쓸 수 없고, 법인은 1대라도 안 돼요. 통관 때 세관장이 확인해야 하는 기자재는 국립전파연구원에 적합성평가확인(또는 사전통관) 신청서를 내요. 시험을 신청해 사전통관을 받았다면 확인서를 받은 날부터 60일 이내에 적합성평가를 받아야 해요. 끝나면 상품 페이지에 적합성평가 표시를 올려요.
+    how_sources: [RADIOC_58_2_1, RADIOC_GOSI_3, RADIOC_GOSI_22_3, RADIOC_B6_2_JA, RADIOC_RRA_FAQ_EXEMPT, RADIOC_GOSI_31]
+    where:
+      - {name: 국립전파연구원 적합성평가 제도 개요(유형별 대상 기자재의 예·구비서류), url: "https://www.rra.go.kr/ko/license/A_a_about.do", source: RADIOC_RRA_ABOUT}
+      - {name: 과학기술정보통신부 전자민원센터(적합성평가 신청), url: "https://www.emsit.go.kr", source: RADIOC_RRA_APPLY}
+      - {name: 국립전파연구원 적합성평가 현황 검색(이미 받은 모델 찾기), url: "https://www.rra.go.kr/ko/license/A_c_search.do", source: RRA_SEARCH}
+    gives: [DOC_RADIO_CERT]
+    penalty: 적합인증·적합등록을 받지 않은 기자재를 판매하거나 판매하려고 제조·수입하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(전파법 제84조 제5호). 자기적합확인을 하지 않고 자기적합확인 대상 기자재를 팔려고 진열·보관·운송하면 300만원 이하의 과태료예요(제90조 제5의2호).
+    penalty_sources: [RADIO_84, RADIOC_90_5_2]
+    alt_facts: [wireless]
   RADIO_POST:
     title: 상품 페이지에 전파 적합성평가 표시 올리기
     detail: 블루투스·와이파이 같은 무선 기능이 있는 제품을 인터넷으로 팔면 상품 페이지에 적합성평가 표시(인증번호·모델명 등)를 올려야 해요. 번호는 글자로 적어요.
@@ -527,6 +557,8 @@ steps:
       - {name: 국립전파연구원 적합성평가 현황 검색(적합인증·적합등록), url: "https://www.rra.go.kr/ko/license/A_c_search.do", source: RRA_SEARCH}
       - {name: 국립전파연구원 자기적합확인 현황(자기적합확인 제품), url: "https://www.rra.go.kr/ko/license/S_c_search.do", source: RRA_SELF_SEARCH}
     penalty: 적합성평가표시를 하지 않고 팔면 300만원 이하의 과태료가 있어요(전파법 제90조 제5의4호). 적합성평가 자체를 받지 않은 기자재를 팔면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(제84조 제5호).
+    after: [RADIO_CERT_MAKE, RADIO_CERT_IMPORT]
+    after_sources: [RADIOC_58_2_1]
     penalty_sources: [RADIO_90, RADIO_84]
   GG_STD_CHECK:
     title: 기구·용기 기준·규격에 맞는 제품인지 확인하기
@@ -608,3 +640,4 @@ docs:
   DOC_HFOOD_EDU_CERT: 건강기능식품 안전위생교육 이수 증명서
   DOC_HFOOD_PERMIT: 건강기능식품제조업 영업허가증
   DOC_HFOOD_ITEM_CERT: 건강기능식품 품목제조신고증
+  DOC_RADIO_CERT: 전파 적합성평가 서류(적합인증서·적합등록증, 자기적합확인은 공개한 선언서)

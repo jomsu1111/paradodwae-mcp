@@ -957,3 +957,13 @@ scenarios:
     tool: check_listing
     args: {copy: "가품 아님! 레플리카 아니고 정품급이에요. 문의는 카톡으로", item: "운동화", category: "전기·생활용품", platform: "번개장터"}
     expect: ["번개장터 정책상 쓰면 안 되는 표현", "\"카톡\""]
+  - id: RW3
+    title: 직접 만든 블루투스 스피커 → 조건부 + 제조자 전파 적합성평가
+    tool: check_sale
+    args: {message: "직접 만든 블루투스 스피커 스마트스토어에서 팔래요", item: "블루투스 스피커", category: "전기·생활용품"}
+    expect: ["⚠️ 판정: 조건부", "제조자로서 전파 적합성평가"]
+  - id: RW4
+    title: 직수입 무선 이어폰 → 수입자 전파 적합성평가(개인 사용 1대 면제는 판매용 아님)
+    tool: check_sale
+    args: {message: "해외에서 블루투스 이어폰 직접 수입해서 스마트스토어에서 팔래요", item: "블루투스 이어폰", category: "전기·생활용품", kc_target: "대상"}
+    expect: ["수입자로서 전파 적합성평가"]
