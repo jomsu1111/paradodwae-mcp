@@ -52,9 +52,9 @@
 | `items.csv` | 품목 별칭, 함축 사실, 함정 | 별칭 93개 |
 | `rules.yaml` | 판정 규칙. 영업 축은 처음 맞는 규칙 하나 | 101개 |
 | `steps.yaml` | 할 일·서류 | 41개 |
-| `sources.csv` | 근거 조문과 발췌 | 74개(A 64, B 10), 법령·고시 41종 |
+| `sources.csv` | 근거 조문과 발췌 | 78개(A 68, B 10), 법령·고시 43종 |
 | `contacts.csv` | 문의처 | 18곳 |
-| `wording.csv`, `allergens.csv`, `ingredient_allergens.csv` | 금지 표현, 알레르기 유발물질, 재료별 알레르기 | |
+| `wording.csv`, `allergens.csv`, `ingredient_allergens.csv` | 분류별 금지 표현(식품·화장품·생활화학제품·공산품), 알레르기 유발물질, 재료별 알레르기 | |
 
 서버가 시작할 때 `tables.check()`가 모든 상호 참조(출처·할 일·문의처 ID, 조건 값)를 검사하고, 틀리면 서버가 뜨지 않습니다.
 

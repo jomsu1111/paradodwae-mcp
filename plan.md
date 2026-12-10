@@ -28,7 +28,7 @@
 ### 끝났을 때 확인할 것
 | # | 확인할 것 | 상태 |
 |---|---|---|
-| G1 | 키·네트워크 없이 `uv run pytest`가 모두 통과한다 | ✅ 170개 |
+| G1 | 키·네트워크 없이 `uv run pytest`가 모두 통과한다 | ✅ 177개 |
 | G2 | `/mcp`(Streamable HTTP, stateless, JSON 응답, 포트 8000)에 도구 2개가 보인다. `Accept: application/json`만 보내는 클라이언트와 다른 Host 이름도 응답을 받는다 | ✅ test_mcp_http |
 | G3 | 시나리오 전부를 해시 시드를 바꾼 새 프로세스로 돌려도 같은 글자이고 골든 파일과 같다 | ✅ 32개 × 시드 4개 |
 | G4 | 모든 응답이 1,900자 이하이고, 분류마다 모든 사실 조합에서 맞는 규칙이 없는 빈칸이 없다 | ✅ test_exhaustive |
@@ -131,7 +131,7 @@
 | `steps.yaml` | 할 일·서류 하나 | title, detail. 출력 순서는 파일 순서 |
 | `sources.csv` | 근거 하나 | source_id, law, article, url(`lsiSeq=MST`), checked, grade(A·B·C), how, excerpt(300자 이내), conflict |
 | `contacts.csv` | 문의처 하나 | contact_id, name, phone(확인 못 한 번호는 비움), what |
-| `wording.csv` | 금지 표현 하나 | phrase, display, unless_cert, reason, source_id, contact_id |
+| `wording.csv` | 금지 표현 하나 | phrase, display, unless_cert, reason, source_id, contact_id, categories(이 표현을 검사하는 분류, `|`로 구분) |
 | `allergens.csv`, `ingredient_allergens.csv` | 알레르기 물질·재료 | 별칭, 포함 물질 |
 | `VERSION` | | 규칙표 판 이름. 출력 마지막 줄에 쓴다 |
 
@@ -148,7 +148,7 @@
 | A | 법령·고시 원문을 읽고 발췌함 | 그대로 판정 |
 | B | 원문은 읽었지만 우리 상황에 맞추는 해석이 들어감, 또는 정부·지자체 안내 | 판정하되 근거 줄에 `[해석 포함]` |
 | C | 보도·블로그뿐 | 팔 수 있음·팔 수 없음을 낼 수 없고 판정 불가로 바뀐다 |
-- 규칙의 확신도는 그 규칙 근거 중 가장 낮은 등급이다. 지금 근거 74개 = A 64, B 10, C 0.
+- 규칙의 확신도는 그 규칙 근거 중 가장 낮은 등급이다. 지금 근거 78개 = A 68, B 10, C 0.
 
 ### 원문 확인 절차 (🤖)
 1. `scripts/law.sh search_law '{"query":"법령명"}'`으로 현행 MST를 찾는다.

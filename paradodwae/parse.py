@@ -200,9 +200,14 @@ def find_certs(t: Tables, text: str) -> list[str]:
     return [c for c in t.certs if c in out]
 
 
-def find_claims(t: Tables, text: str, certs: tuple[str, ...]) -> tuple[Wording, ...]:
+def find_claims(t: Tables, text: str, certs: tuple[str, ...], category: str | None) -> tuple[Wording, ...]:
+    """그 분류에서 금지된 표현만 찾는다(같은 "치료"도 식품·화장품 근거가 다르다)."""
     norm = normalize(text)
-    hits = _find(t, norm, [(w.phrase, w.phrase) for w in t.wording])
+    if category:
+        table = [w for w in t.wording if category in w.categories]
+    else:  # 분류를 모르면 표현마다 표의 첫 줄로 본다
+        table = list({w.phrase: w for w in reversed(t.wording)}.values())[::-1]
+    hits = _find(t, norm, [(w.phrase, w.phrase) for w in table])
     # 긴 표현에 포함된 짧은 표현은 따로 세지 않는다(유기재배 안의 유기 등)
     kept: list[Hit] = []
     for h in sorted(hits, key=lambda h: (h.start, -(h.end - h.start))):
@@ -210,7 +215,7 @@ def find_claims(t: Tables, text: str, certs: tuple[str, ...]) -> tuple[Wording, 
             continue
         kept.append(h)
     found = {h.key for h in kept}
-    return tuple(w for w in t.wording if w.phrase in found and w.unless_cert not in certs)
+    return tuple(w for w in table if w.phrase in found and w.unless_cert not in certs)
 
 
 def resolve_category(t: Tables, value: str) -> str | None:
@@ -304,7 +309,7 @@ def parse(
         if c not in cert_list:
             cert_list.append(c)
     cert_tuple = tuple(c for c in t.certs if c in cert_list)
-    claim_tuple = find_claims(t, message + "\n" + _as_text(claims), cert_tuple)
+    claim_tuple = find_claims(t, message + "\n" + _as_text(claims), cert_tuple, cat)
     return Parsed(
         message, it, cat, name, confirm, facts, assumed, cert_tuple, claim_tuple, notes, frozenset(inferred)
     )

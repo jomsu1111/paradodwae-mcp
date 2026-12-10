@@ -127,3 +127,25 @@ def test_phrasing(message, fields, verdict, must):
     assert line.startswith(verdict), out
     assert must in out, out
     assert len(out) <= 1900
+
+
+# 광고 문구는 분류마다 근거가 다르다: 같은 "치료"도 식품은 식품표시광고법, 화장품은 화장품법
+CLAIM_CASES = [
+    ("수제 비누 아토피에 좋고 미백 효과 최고라고 올릴래요", "화장품", ['"아토피"', '"미백"', '"최고"', "화장품법"], []),
+    ("수제 비누 미백 기능성 심사받았어요 미백 효과 있다고 팔래요", "화장품", [], ['"미백"']),
+    ("직접 만든 세정제 무독성 항균 99.9%라고 팔래요", "생활화학제품", ['"무독성"', '"항균"', '"99.9%"'], []),
+    ("항균 도마 위탁판매로 올릴래요", "전기·생활용품", ['"항균"'], []),
+    ("홍삼 건강기능식품 혈압에 도움 된다고 팔래요", "건강기능식품", [], ['"혈압"', '"건강기능식품"']),
+    ("집에서 만든 잼 혈압에 좋다고 팔래요", "수제가공식품", ['"혈압"', "식품 등의 표시"], []),
+    ("수제 비누 혈당에 좋다고 팔래요", "화장품", [], ['"혈당"']),
+]
+
+
+@pytest.mark.parametrize("message,category,must,must_not", CLAIM_CASES)
+def test_claims_by_category(message, category, must, must_not):
+    out = check_sale(message, category=category)
+    line = next((l for l in out.splitlines() if l.startswith("쓰면 안 되는 표현")), "")
+    for m in must:
+        assert m in line, out
+    for m in must_not:
+        assert m not in line, out

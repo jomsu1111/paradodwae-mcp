@@ -95,6 +95,7 @@ class Wording:
     reason: str
     source_id: str
     contact_id: str
+    categories: tuple[str, ...]  # 이 표현을 검사하는 분류
 
 
 @dataclass(frozen=True)
@@ -259,6 +260,7 @@ def _load() -> Tables:
                 r["reason"],
                 r["source_id"],
                 r["contact_id"],
+                tuple(c for c in r["categories"].split("|") if c),
             )
             for r in _read_csv("wording.csv")
         ),
@@ -379,6 +381,9 @@ def check(t: Tables) -> list[str]:
             errors.append(f"wording {w.phrase}: 근거 {w.source_id}")
         if w.contact_id not in t.contacts:
             errors.append(f"wording {w.phrase}: 문의처 {w.contact_id}")
+        for c in w.categories:
+            if c not in t.categories:
+                errors.append(f"wording {w.phrase}: 분류 {c}")
         if w.unless_cert and w.unless_cert not in t.certs:
             errors.append(f"wording {w.phrase}: 인증 {w.unless_cert}")
     for ing, als in t.ingredient_allergens.items():

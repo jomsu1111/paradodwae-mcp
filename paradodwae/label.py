@@ -81,7 +81,7 @@ def make_label(
             unknown.append(ing)
 
     certs = tuple(find_certs(t, message))
-    hits = find_claims(t, message + "\n" + _as_text(claims), certs)
+    hits = find_claims(t, message + "\n" + _as_text(claims), certs, "수제가공식품")
 
     is_jukseok = "즉석" in (business_type or "")
     lines = [

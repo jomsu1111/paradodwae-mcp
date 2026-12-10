@@ -52,14 +52,14 @@ categories:
     contacts: [MFDS]
   전기·생활용품:
     processing_group: 유통
-    axes: [영업, 판매방식, 권리]
+    axes: [영업, 판매방식, 권리, 광고]
     contrast: kc
     desc: 전기를 쓰는 제품(선풍기·충전기·이어폰 등)과 생활용품(장신구·가죽공예·옷·텀블러 등) 중 어린이용이 아닌 것. 직접 만든 공예품·옷도 여기
     implemented: true
     contacts: [KATS]
   어린이제품:
     processing_group: 유통
-    axes: [영업, 판매방식, 권리]
+    axes: [영업, 판매방식, 권리, 광고]
     contrast: kc
     desc: 13세 이하 어린이가 쓰는 장난감·옷·용품
     implemented: true
@@ -75,7 +75,7 @@ categories:
     contacts: [MFDS]
   생활화학제품:
     processing_group: 유통
-    axes: [영업, 판매방식, 권리]
+    axes: [영업, 판매방식, 권리, 광고]
     assume: {processing: 그대로}
     desc: 향초·캔들·디퓨저·방향제·탈취제·세제·섬유유연제 등 생활화학제품(직접 만들거나 사서 파는 경우 모두)
     implemented: true
