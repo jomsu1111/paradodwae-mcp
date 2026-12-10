@@ -85,7 +85,7 @@ rules:
     axis: 영업
     when: {category: 농산물, processing_group: 단순처리}
     verdict: 팔 수 있음
-    reason: 첨가물 없이 그대로 두거나 씻기·자르기·껍질 벗기기·말리기·소금에 절이기만 한 농산물은 영업신고 없이 팔 수 있어요
+    reason: 첨가물 없이 그대로 두거나 자르기·껍질 벗기기·말리기·소금에 절이기만 한 농산물은 영업신고 없이 팔 수 있어요
     sources: [FSA_ENF25, FSA_ENF26_2]
     contacts: [NAQS]
 
@@ -119,7 +119,7 @@ rules:
     axis: 영업
     when: {category: 수산물, processing_group: 단순처리}
     verdict: 팔 수 있음
-    reason: 첨가물 없이 그대로 두거나 씻기·자르기·말리기·소금에 절이기만 한 수산물은 영업신고 없이 팔 수 있어요
+    reason: 첨가물 없이 그대로 두거나 자르기·말리기·소금에 절이기만 한 수산물은 영업신고 없이 팔 수 있어요
     sources: [FSA_ENF25, FSA_ENF26_2]
     contacts: [NFQS]
 
