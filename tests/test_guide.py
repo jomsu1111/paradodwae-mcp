@@ -316,3 +316,12 @@ def test_done_several_steps_at_once():
     assert out.count("끝냈다고 적었어요") == 3
     out = g.guide_step(t, code, "반찬", "done", "1~3")
     assert "끝냈다고 적었어요" not in out or out.count("끝냈다고 적었어요") < 3
+
+
+def test_save_store_shows_progress_too():
+    """가게에 더 저장하거나 거래 횟수를 적을 때 나오는 점검에도 끝낸 일이 보인다."""
+    t = load()
+    code = _save()
+    g.guide_step(t, code, "반찬", "done", "사업자등록")
+    out = sc.save_store(t, "", code=code, orders="올해 10번")
+    assert "1. ✅ **사업자등록**" in out

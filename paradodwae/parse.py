@@ -160,6 +160,7 @@ def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
 
 
 OEM = "위탁 제조(OEM)"
+_WAS = re.compile(r"^[가-힣]{0,5}?(?:던|다가)")
 _RESOLD = {"사입", "위탁판매", "내가 쓰던 물건"}
 _GAVE_UP = ("비싸서", "비싸", "려다", "려고했", "할까", "포기", "돈이없", "대신직접")
 def _drops(norm: str, h: Hit, k: Hit) -> bool:
@@ -185,6 +186,10 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
         ]
         hits = [h for h in _find(t, norm, weak) if not _by_others(fact, norm, h)]
     keys = {h.key for h in hits}
+    if len(keys) > 1:  # "공유주방에서 만들던 반찬을 집에서": 하던 것(~던·~다가)은 버리고 바꾸려는 새 상태로 판정한다
+        now = [h for h in hits if not _WAS.match(norm[h.end : h.end + 8])]
+        if now and len({h.key for h in now}) < len(keys):
+            hits, keys = now, {h.key for h in now}
     brand = any(normalize(a) in norm for a in fact.weak.get(OEM, ()))
     if OEM in keys and ((keys & _RESOLD and not brand) or (any(w in norm for w in _SELF_MADE) and any(w in norm for w in _GAVE_UP))):
         hits = [h for h in hits if h.key != OEM]  # "OEM으로 만든 제품을 사입", "맡기면 비싸서 집에서 직접"

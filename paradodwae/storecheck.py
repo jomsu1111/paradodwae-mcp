@@ -399,13 +399,18 @@ def check_store(t: Tables, code: str = "", items: str = "") -> str:
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     if extra:
         notes = ["이번에 함께 보낸 물건은 저장하지 않았어요. 저장하려면 \"가게에 저장해 줘\"라고 해 주세요"] + notes
-    done: dict[str, frozenset[str]] = {}  # 하나씩 안내에서 끝냈다고 적은 할 일(가게 공통은 "")
+    return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes,
+                        reminders=_reminders(t, shop, day), done=_done_map(shop))
+
+
+def _done_map(shop: st.Store) -> dict[str, frozenset[str]]:
+    """하나씩 안내에서 끝냈다고 적은 할 일을 물건별로(가게 공통 "" 포함) 모은다."""
+    done: dict[str, frozenset[str]] = {}
     for (who, sid) in shop.progress:
         done[who] = done.get(who, frozenset()) | {sid}
     for it in shop.items:
         done[it.name] = done.get(it.name, frozenset()) | done.get("", frozenset())
-    return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes,
-                        reminders=_reminders(t, shop, day), done=done)
+    return done
 
 
 def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> str:
@@ -453,7 +458,7 @@ def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> 
         top = [f"### 🏪 가게 {norm}에 저장했어요 — {names}"]
     all_entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     return render_check(t, all_entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
-                        reminders=_reminders(t, shop, day))
+                        reminders=_reminders(t, shop, day), done=_done_map(shop))
 
 
 def _save_orders(t: Tables, code: str, said: tuple[int, int], day, notes: list[str]) -> str:
@@ -474,7 +479,7 @@ def _save_orders(t: Tables, code: str, said: tuple[int, int], day, notes: list[s
     top = [f"### 🏪 가게 {norm}에 {said[0]}년 거래 횟수 {said[1]}회를 적었어요"]
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     return render_check(t, entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
-                        reminders=_reminders(t, shop, day))
+                        reminders=_reminders(t, shop, day), done=_done_map(shop))
 
 
 def delete_store(t: Tables, code: str = "", item: str = "") -> str:
