@@ -69,7 +69,12 @@ def check_ad_copy(t: Tables, copy: str = "", category: str = "", item: str = "",
     lines = []
     for i, w in enumerate(hits[:MAX_SHOWN], 1):
         s = t.sources[w.source_id]
-        fix = f"{josa(w.unless_cert, '이', '가')} 없으면 빼세요" if w.unless_cert else "이 표현을 빼세요"
+        if w.unless_cert:
+            fix = f"{josa(w.unless_cert, '이', '가')} 없으면 빼세요"
+        elif "때만" in w.reason:  # 사실이면 써도 되는 표현(한정판매·타사 대비 등): 조건을 다시 짚는다
+            fix = "위 조건에 맞을 때만 쓰고, 아니면 빼세요"
+        else:
+            fix = "이 표현을 빼세요"
         where = _where(sentences, w)
         line = f"{i}. **\"{w.display}\"** — {w.reason}"
         if where:
