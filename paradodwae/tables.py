@@ -48,7 +48,7 @@ class Fact:
     drops: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def shown(self, value: str) -> str:
-        return f"{self.label} {value}" if self.show_label else value
+        return f"{self.label} {value}" if self.show_label and not value.startswith(self.label) else value
 
     def phrase(self, value: str) -> str:
         return self.phrases.get(value, f"{value}(이)면")
