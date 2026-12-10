@@ -45,3 +45,26 @@ def test_drug_names_are_refused_without_questions():
 def test_denied_phrase_in_message_is_not_flagged():
     out = check_sale("가습기 살균제 아니고 일반 가습기 도매 사입 쿠팡", item="가습기", category="전기·생활용품")
     assert "\"살균\"" not in out
+
+
+@pytest.mark.parametrize("msg,item", [("공유주방에서 소고기 육포를 만들어 스마트스토어에서 팔아요", "육포"), ("돼지고기 소시지 직접 만들어 팔아요", "소시지")])
+def test_meat_product_beats_raw_meat_word(msg, item):
+    out = check_sale(msg, item=item, category="축산물")
+    assert "육가공품" in understood(out), understood(out)
+
+
+@pytest.mark.parametrize("msg,item,cat,want", [
+    ("도매로 사입한 텀블러를 쿠팡에서 팔아요 / 식품용 표시: 없음", "텀블러", "식품용 기구·용기", "판정: 팔 수 없음"),
+    ("아마존에서 직구한 이어폰 당근에 팔아요 / 직구 목적: 쓰려다 남은 것", "이어폰", "전기·생활용품", "직구한 물건"),
+])
+def test_labeled_answer_is_read_within_its_fact(msg, item, cat, want):
+    assert want in check_sale(msg, item=item, category=cat)
+
+
+def test_every_labeled_value_round_trips():
+    from paradodwae.parse import parse
+    from paradodwae.tables import load
+    t = load()
+    for f in t.facts.values():
+        for v in f.values:
+            assert parse(t, message=f"물건 팔래요 / {f.label}: {v}").facts.get(f.name) == v, (f.name, v)

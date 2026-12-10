@@ -34,6 +34,8 @@ class Hit:
 
 
 # "집에서 만든 거 아니고"처럼 별칭 뒤에 짧은 말(만든·키운 등) 하나를 두고 부정하는 경우
+# "소고기 육포"의 소고기는 재료다. 물건이 정한 축산물 종류(육포=육가공품)가 문장의 재료 이름을 이긴다
+_ITEM_FIRST = ("meat_kind",)
 _NOT_OWN_WORK = ("위탁판매", "사입", "브랜드 공식 판매", "해외 구매대행", "해외 직접 수입", "직구한 물건", "내가 쓰던 물건")
 _NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
 
@@ -169,6 +171,28 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     return out
 
 
+def labeled_answers(t: Tables, message: str) -> tuple[dict[str, str], str]:
+    """질문이 알려 준 형식("원래 문장 / 칸 이름: 값")의 답을 칸별로 읽고, 그 조각을 뺀 문장을 돌려준다.
+    값은 그 칸 안에서만 찾는다("식품용 표시: 없음"의 '식품용 표시'를 '있음' 별칭으로 읽지 않게)."""
+    by_label = {normalize(f.label): f for f in t.facts.values()}
+    found: dict[str, str] = {}
+    rest: list[str] = []
+    for seg in re.split(r"[/\n]", message or ""):
+        m = re.match(r"^\s*([^:：]{1,20}?)\s*[:：]\s*(.+?)\s*$", seg)
+        fact = by_label.get(normalize(m.group(1))) if m else None
+        if fact is None:
+            rest.append(seg)
+            continue
+        raw = normalize(m.group(2))
+        exact = [v for v in fact.values if normalize(v) == raw]
+        vals = exact or fact_values(t, fact, m.group(2))
+        if vals:
+            found[fact.name] = _combine(fact, vals)
+        else:
+            rest.append(seg)
+    return found, "/".join(rest)
+
+
 def _param_values(t: Tables, fact: Fact, value: str) -> list[str]:
     value = (value or "").strip()
     if not value:
@@ -286,7 +310,8 @@ def parse(
 
     facts: dict[str, str] = {}
     inferred: set[str] = set()
-    masked = mask_items(t, message)
+    answered, message_rest = labeled_answers(t, message)
+    masked = mask_items(t, message_rest)
     # 에이전트가 준 물건 이름을 지운 문장도 읽는다("산에서 고사리 뜯어서" → 산에서뜯어서).
     # 이름 안의 사실("블루투스 이어폰", "화장품 샘플")을 잃지 않게 두 문장 결과를 합친다.
     joined = masked.replace(normalize(item), "") if normalize(item) else masked
@@ -307,11 +332,15 @@ def parse(
             pg = (t.categories[cat].get("processing_group") if cat else None) if fname == "processing" else None
             allowed = [v for v in cands if v in fact.groups.get(pg, ())] if pg else cands
             value = _combine(fact, allowed or cands)
+        elif fname in _ITEM_FIRST and implied and not from_param:
+            value = _combine(fact, implied)
         else:
             value = _combine(fact, from_msg) or _combine(fact, from_param) or _combine(fact, implied)
+        if fname in answered:  # "칸 이름: 값"으로 직접 답한 것이 가장 앞선다
+            value = answered[fname]
         if value:
             facts[fname] = value
-            if not from_msg and not from_param:
+            if not from_msg and not from_param and fname not in answered:
                 inferred.add(fname)
 
     # 한 사실이 다른 사실을 함축하면 채운다(KC 표시가 있으면 KC 대상 제품이다)
