@@ -187,6 +187,7 @@ class Parsed:
     certs: tuple[str, ...]
     claims: tuple[Wording, ...]
     notes: list[str] = field(default_factory=list)
+    inferred: frozenset[str] = frozenset()  # 사용자가 말하지 않고 품목표·함축으로만 채운 사실
 
 
 def find_certs(t: Tables, text: str) -> list[str]:
@@ -257,6 +258,7 @@ def parse(
         name = it.name
 
     facts: dict[str, str] = {}
+    inferred: set[str] = set()
     masked = mask_items(t, message)
     # 에이전트가 준 물건 이름을 지운 문장도 읽는다("산에서 고사리 뜯어서" → 산에서뜯어서).
     # 이름 안의 사실("블루투스 이어폰", "화장품 샘플")을 잃지 않게 두 문장 결과를 합친다.
@@ -275,11 +277,15 @@ def parse(
             value = _combine(fact, from_msg) or _combine(fact, from_param) or _combine(fact, implied)
         if value:
             facts[fname] = value
+            if not from_msg and not from_param:
+                inferred.add(fname)
 
     # 한 사실이 다른 사실을 함축하면 채운다(KC 표시가 있으면 KC 대상 제품이다)
     for fname, value in list(facts.items()):
         for f2, v2 in t.facts[fname].implies.get(value, {}).items():
-            facts.setdefault(f2, v2)
+            if f2 not in facts:
+                facts[f2] = v2
+                inferred.add(f2)
 
     # 분류가 값을 정해 둔 사실(어린이제품은 모두 KC 대상)은 말과 달라도 그 값으로 본다
     for f2, v2 in ((t.categories[cat].get("fixed") or {}).items() if cat else ()):
@@ -299,4 +305,6 @@ def parse(
             cert_list.append(c)
     cert_tuple = tuple(c for c in t.certs if c in cert_list)
     claim_tuple = find_claims(t, message + "\n" + _as_text(claims), cert_tuple)
-    return Parsed(message, it, cat, name, confirm, facts, assumed, cert_tuple, claim_tuple, notes)
+    return Parsed(
+        message, it, cat, name, confirm, facts, assumed, cert_tuple, claim_tuple, notes, frozenset(inferred)
+    )

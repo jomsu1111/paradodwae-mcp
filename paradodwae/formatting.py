@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .engine import Outcome, Result, _wording_rules
+from .engine import Outcome, Result, _wording_rules, domain, evaluate
 from .tables import Rule, Tables
 
 MAX_CHARS = 1900
@@ -28,11 +28,26 @@ def _footer(t: Tables) -> str:
     return f"규칙표 {t.version}판 · {DISCLAIMER}"
 
 
+def _decisive(t: Tables, res: Result, fact: str) -> bool:
+    """이 사실 값을 다른 값으로 바꾸면 판정(판정·결정 규칙)이 달라지는가. 되묻는 중이면 늘 보여 준다."""
+    if res.kind != "decided" or res.outcome is None or fact not in res.facts:
+        return True
+    cat = res.parsed.category
+    for v in domain(t, cat, fact):
+        if v != res.facts[fact]:
+            oc = evaluate(t, cat, {**res.facts, fact: v}, stated=frozenset(res.facts))
+            if oc.key != res.outcome.key:
+                return True
+    return False
+
+
 def _understood(t: Tables, res: Result) -> str:
     p = res.parsed
     parts = [x for x in (p.name, p.category) if x] or ["(무엇을 파는지 모름)"]
     order = res.relevant or t.fact_order
     for f in order:
+        if f in p.inferred and not _decisive(t, res, f):
+            continue  # 품목표로만 채운 사실이 판정을 가르지 않으면 보이지 않는다
         if f in p.facts:
             if p.facts[f] != p.name:  # "술 · 판매 제한 품목 · 술"처럼 이름을 되풀이하지 않는다
                 parts.append(t.facts[f].shown(p.facts[f]))
@@ -63,6 +78,18 @@ def _contacts(t: Tables, ids: list[str]) -> str:
         c = t.contacts[i]
         parts.append(f"{c['name']}({c['phone']})" if c["phone"] else c["name"])
     return "문의: " + " · ".join(parts)
+
+
+def _ask_contacts(res, cat) -> list[str]:
+    """되물을 때 문의처: 경우별로 정해진 결과의 규칙 문의처를 먼저, 분류 문의처를 뒤에(최대 4곳).
+    직구 질문이면 관세청이, 산 채취 질문이면 산림 담당이 나오게."""
+    ids = [i for c in res.cases if c.outcome for i in c.outcome.deciding.contacts]
+    ids += list(cat.get("contacts", []))
+    out: list[str] = []
+    for i in ids:
+        if i not in out:
+            out.append(i)
+    return out[:4]
 
 
 def _steps(t: Tables, rules: tuple[Rule, ...]) -> list[str]:
@@ -147,7 +174,7 @@ def render(t: Tables, res: Result) -> str:
                 "추측으로 답하지 않을게요",
             ),
             ("notes", notes),
-            ("contacts", _contacts(t, list(cat.get("contacts", [])))),
+            ("contacts", _contacts(t, _ask_contacts(res, cat))),
             ("footer", _footer(t)),
         ]
         return _fit(blocks)
@@ -173,7 +200,7 @@ def render(t: Tables, res: Result) -> str:
             ("example", example),
             ("claims", _claims_line(t, _wording_rules(t, p)) or ""),
             ("notes", notes),
-            ("contacts", _contacts(t, list(cat.get("contacts", [])))),
+            ("contacts", _contacts(t, _ask_contacts(res, cat))),
             ("footer", _footer(t)),
         ]
         return _fit(blocks)

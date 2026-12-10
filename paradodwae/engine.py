@@ -279,8 +279,11 @@ def decide_facts(t: Tables, category: str, known: dict[str, str], wording: tuple
     for value in values:
         sub = subsets[value]
         keys = {o.key: o for o in sub.values()}
+        banned = None if len(keys) == 1 else _banned_anyway(t, category, known, missing, sub)
         if len(keys) == 1:
             case = Case((value,), next(iter(keys.values())))
+        elif banned:  # 이 답이면 나머지가 무엇이든 팔 수 없음: 그 근거 규칙으로 보여 준다
+            case = Case((value,), Outcome("팔 수 없음", banned, (banned,)))
         else:
             verdicts = tuple(v for v in SEVERITY if any(o.verdict == v for o in sub.values()))
             depends = tuple(f for f in _deciding_facts(missing, sub) if f != first_ask and f not in asks)
