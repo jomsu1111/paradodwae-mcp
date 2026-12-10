@@ -7,6 +7,7 @@
 steps:
   HYG_EDU:
     title: 식품위생교육 받기
+    scope: 업종
     detail: 영업신고·등록 전에 받아요. 수료증이 신고 서류예요.
     sources: [FSA_HYGIENE]
     # scope 없음: 교육 이수는 업종 묶음마다 따로라(시행규칙 제52조③) 물건 단위로 둔다
@@ -30,6 +31,7 @@ steps:
     penalty_sources: [PEN_FSA101_3]
   FACILITY_SHARED_OR_SHOP:
     title: 만들 곳 마련하기
+    scope: 업종
     detail: 집과 분리된 영업장이 필요해요. 공유주방을 빌리거나, 건축물 용도가 근린생활시설인 점포를 얻어요.
     sources: [FSA_RULE_B14, GWANGJIN_JUKSEOK]
     alt_facts: [workplace]
@@ -41,6 +43,7 @@ steps:
     penalty_sources: [PEN_FSA97]
   REPORT_JUKSEOK:
     title: 구청 위생과에 즉석판매제조·가공업 신고
+    scope: 업종
     detail: 만든 곳에서 먹을 사람에게 직접 팔거나 택배로 보내는 업종이에요. 서류가 갖춰지면 바로 신고증이 나와요.
     sources: [FSA_ENF21, FSA_ENF25, GWANGJIN_JUKSEOK]
     how: 정부24에서 온라인으로 하거나 구청 위생과에 가서 해요. 서류가 갖춰지면 바로 처리돼요. 수수료는 정부24 안내 기준 방문 28,000원, 온라인 25,200원이에요.
@@ -86,6 +89,7 @@ steps:
     penalty_sources: [PEN_FSA97]
   REPORT_MEAL_SALE:
     title: 구청 위생과에 집단급식소 식품판매업 신고
+    scope: 업종
     detail: 급식소에 식품을 대는 영업이에요. 직접 농사지은 농산물을 파는 경우는 빼요.
     sources: [FSA_ENF21_5]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 교육이수증 등을 붙여 내고, 근무시간 내 3시간 안에 처리돼요. 수수료는 방문·우편 28,000원, 전자 25,200원이에요.
@@ -105,6 +109,7 @@ steps:
     how_sources: [FSA_ENF21_YUTONG, FSA_RULE_B17_YUTONG]
   FACILITY_YUTONG:
     title: 사무소와 창고 마련하기
+    scope: 업종
     detail: 영업신고 전에 독립된 사무소, 위생적인 창고, 반품·교환품 보관시설을 갖춰요. 인터넷으로만 팔면 주택도 사무소로 쓸 수 있어요.
     sources: [FSA_RULE_B14_YUTONG, FSA_RULE_B14_YUTONG_STORE]
     how: 영업활동을 위한 독립된 사무소를 두어요. 전자상거래·통신판매이고 구매자가 사무소를 찾아오지 않으면 주택 용도의 건축물도 사무소로 쓸 수 있어요. 식품을 위생적으로 보관할 창고는 신고한 영업소와 다른 곳에 두거나 빌려도 되고, 전용 창고를 갖출 수 없으면 제조를 맡긴 식품제조·가공업자와 창고 사용 계약을 맺어 쓸 수 있어요. 상시 운영하는 반품·교환품 보관시설도 있어야 해요.
@@ -113,6 +118,7 @@ steps:
     penalty_sources: [PEN_FSA97]
   REPORT_YUTONG:
     title: 구청 위생과에 식품유통전문판매업 신고
+    scope: 업종
     detail: 직접 만들지 않고 맡겨 만든 식품을 내 상표로 파는 업종이에요. 즉석판매제조·가공업으로는 신고할 수 없어요.
     sources: [FSA_ENF21_YUTONG, FSA_ENF25_YUTONG]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 시설을 갖춘 뒤 교육이수증 등을 붙여 내고, 근무시간 내 3시간 안에 처리돼요. 수수료는 방문·우편 28,000원, 전자 25,200원이에요.
@@ -125,6 +131,7 @@ steps:
     penalty_sources: [PEN_FSA97]
   FACILITY_SOBUN:
     title: 나눠 담을 곳 마련하기
+    scope: 업종
     detail: 집과 분리된 작업장이 필요해요. 소분실은 식품 제조 작업장 기준을 따라요.
     sources: [FSA_RULE_B14_5]
     how: 소분실은 식품제조·가공업 작업장 기준을 따라서, 다른 용도 시설과 분리된 작업장에 소분·포장 시설을 갖춰요. 공유주방 운영업의 시설을 쓰면 공유주방 시설기준을 따라요.
@@ -134,6 +141,7 @@ steps:
     penalty_sources: [PEN_FSA97]
   REPORT_SOBUN:
     title: 구청 위생과에 식품소분업 신고
+    scope: 업종
     detail: 공장에서 만든 식품을 나눠 담아 파는 업종이에요.
     sources: [FSA_ENF21_5, FSA_RULE38]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 시설을 갖춘 뒤 교육이수증 등을 붙여 내고, 근무시간 내 3시간 안에 처리돼요. 수수료는 방문·우편 28,000원, 전자 25,200원이에요.
@@ -154,6 +162,7 @@ steps:
     penalty_sources: [GG_AD28_1]
   HFOOD_EDU_SALE:
     title: 건강기능식품 안전위생교육 받기(2시간)
+    scope: 업종
     detail: 건강기능식품판매업 신고 전에 미리 받아요.
     sources: [HFA_13, HFA_RULE19]
     penalty: "안전위생교육을 받지 않으면 300만원 이하의 과태료예요(건강기능식품에 관한 법률 제47조)."
@@ -165,6 +174,7 @@ steps:
     renew: {months: 12, text: "건강기능식품판매업 영업자는 영업소별로 매년 2시간씩 안전위생교육을 받아요", sources: [HFA_13_1, HFA_RULE19_1]}
   REPORT_HFOOD_SALE:
     title: 구청에 건강기능식품판매업 신고
+    scope: 업종
     detail: 온라인만 해도 영업소별로 신고해요. 약국은 빼요.
     sources: [HFA_6, HFA_RULE_B1_ONLINE]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요(대리인은 온라인 신청이 안 돼요). 처리 기간은 총 3일이고 수수료는 방문·우편 28,000원, 전자 25,000원이에요. 신고 전에 받는 안전위생교육은 일반판매업 2시간이고, 받았으면 이수 증명서를 내요.
@@ -175,6 +185,7 @@ steps:
     penalty_sources: [PEN_HFA44]
   HFOOD_EDU_OEM:
     title: 건강기능식품 안전위생교육 받기(유통전문판매업 4시간)
+    scope: 업종
     detail: 건강기능식품유통전문판매업 신고 전에 미리 받아요.
     sources: [HFA_RULE19_YUTONG]
     how: 영업을 하려는 사람은 영업 시작 전에 미리 받아요. 유통전문판매업은 4시간이에요. 식약처가 지정한 한국건강기능식품협회 교육센터에서 온라인으로 받을 수 있고, 받은 뒤 교육 이수 증명서를 영업신고 서류로 내요.
@@ -185,6 +196,7 @@ steps:
     penalty_sources: [PEN_HFA47]
   REPORT_HFOOD_OEM:
     title: 구청에 건강기능식품유통전문판매업 신고
+    scope: 업종
     detail: 전문 제조업체에 맡겨 만든 건강기능식품을 내 상표로 파는 업종이에요. 영업소, 위탁생산시설, 보관시설을 갖추고 신고해요.
     sources: [HFA_ENF2, HFA_6, HFA_RULE_B1_YUTONG]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요(대리인은 온라인 신청이 안 돼요). 처리 기간은 총 3일이고 수수료는 방문·우편 28,000원, 전자 25,000원이에요. 건강기능식품전문제조업소의 제조시설을 이용해야 하고, 신고 전에 받은 교육의 이수 증명서를 내요.
@@ -197,6 +209,7 @@ steps:
     penalty_sources: [PEN_HFA44]
   REPORT_CUSTOM_COSMETIC:
     title: 식약처에 맞춤형화장품판매업 신고
+    scope: 업종
     detail: 시설을 갖추고 맞춤형화장품조제관리사(일부 제품은 소분 교육 받은 종업원)를 둬야 해요.
     sources: [COS_3_2, COS_16, COS_16_SOBUN]
     how: 정부24나 의약품안전나라에서 온라인으로 신고하거나, 방문·우편으로 판매업소 소재지 관할 지방식품의약품안전청에 해요. 맞춤형화장품조제관리사 자격증 사본과 시설 명세서를 내고, 처리기간은 총 15일이에요. 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요.
@@ -311,6 +324,7 @@ steps:
     penalty_sources: [PEN_KIDS41]
   FOOD_IMPORT_EDU:
     title: 수입식품 위생교육 받기(4시간)
+    scope: 업종
     detail: 영업등록 전에 미리 받고 교육이수증을 등록 서류로 내며, 등록한 뒤에는 매년 3시간씩 받아요.
     sources: [IMPFOOD_17, IMPFOOD_RULE23, IMPFOOD_RULE16]
     renew: {months: 12, text: "영업을 시작한 뒤에는 매년 3시간씩 위생교육을 받아요", sources: [IMPFOOD_RULE23]}
@@ -321,6 +335,7 @@ steps:
     where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
   REGISTER_FOOD_AGENCY:
     title: 식약처(지방청)에 수입식품등 인터넷 구매대행업 등록
+    scope: 업종
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
     penalty: "등록 없이 영업하면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
@@ -332,6 +347,7 @@ steps:
     after_sources: [GOV24_IMPFOOD_REG, IMPFOOD_RULE16]
   REGISTER_FOOD_IMPORT:
     title: 식약처(지방청)에 수입식품등 수입·판매업 등록
+    scope: 업종
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
     penalty: "등록 없이 영업하면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
@@ -365,6 +381,7 @@ steps:
     sources: [IMPFOOD_RULE_B8_2]
   REGISTER_COSMETIC_MANUF:
     title: 식약처(지방청)에 화장품제조업 등록
+    scope: 업종
     detail: 작업소·보관소를 갖추고, 품질검사는 시험·검사기관에 맡기면 시험실이 없어도 돼요. 등록한 제조업체에 맡겨 만들면 이 단계는 빼요.
     sources: [COS_3, COS_RULE6]
     how: 정부24나 의약품안전나라에서 온라인으로 신청하거나, 방문·우편으로 작업소 소재지 관할 지방식품의약품안전청에 해요. 의사 진단서와 시설 명세서를 내고, 처리기간은 총 15일이에요. 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요.
@@ -383,6 +400,7 @@ steps:
     sources: [COS_ENF2_OEM, COS_3]
   REGISTER_COSMETIC_RESP:
     title: 식약처(지방청)에 화장품책임판매업 등록
+    scope: 업종
     detail: 품질·안전관리 기준을 갖추고 책임판매관리자를 둬요.
     sources: [COS_3, COS_ENF2_IMPORT]
     how: 정부24나 의약품안전나라에서 온라인으로 신청하거나, 방문·우편으로 소재지 관할 지방식품의약품안전청에 해요. 처리기간은 총 10일이고, 수수료는 전자민원 27,000원, 방문·우편 30,000원이에요. 등록 뒤 등록면허세를 내고 납부영수증을 의약품안전나라에 올려야 전자허가증을 받아요.
@@ -450,6 +468,7 @@ steps:
     sources: [PERF_4_2, SPORTS_6_2]
   LIQUOR_SALE_LICENSE:
     title: 세무서에서 주류 판매업면허 받기
+    scope: 업종
     detail: 판매장마다 시설기준을 갖춰 받아요. 면허가 있어도 온라인·앱으로는 팔 수 없어요.
     sources: [LIQUOR_5, LIQUOR_MAIL]
     how: "정부24에서 온라인으로 하거나 방문·우편으로 신청하고, 판매장마다 시설기준을 갖춰 관할 세무서장에게 면허를 받아요. 임대차계약서 사본 같은 서류를 내요."
@@ -457,6 +476,7 @@ steps:
     where: [{name: 정부24 주류판매업 면허신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=12100000262", source: GOV24_LIQUOR_SALE}]
   PET_BREED_LICENSE:
     title: 구청에서 동물생산업 허가 받기
+    scope: 업종
     detail: 반려동물을 번식시켜 팔려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
     sources: [ANIMAL_69, ANIMAL_RULE38]
     how: "정부24에서 온라인으로 하거나 방문·우편으로 허가를 신청해요. 처리 기간은 총 15일이고 수수료는 1건당 10,000원이에요. 영업장의 시설 명세 및 배치도, 인력 현황, 사업계획서를 내요."
@@ -464,6 +484,7 @@ steps:
     where: [{name: 정부24 동물생산업 허가 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15430000034", source: GOV24_PET_BREED}]
   PET_SALE_LICENSE:
     title: 구청에서 동물판매업 허가 받기
+    scope: 업종
     detail: 반려동물을 사서 되팔거나 분양을 중개하려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
     sources: [ANIMAL_69, ANIMAL_RULE38]
     how: "정부24에서 온라인으로 하거나 방문·우편으로 허가를 신청해요. 처리 기간은 총 15일이고 수수료는 건별 1만원이에요. 영업장의 시설 명세 및 배치도, 인력 현황, 사업계획서를 내요."
@@ -485,6 +506,7 @@ steps:
     penalty_sources: [PEN_LPA45_1]
   MEAT_PROC_PERMIT:
     title: 시·도에 식육가공업 허가
+    scope: 업종
     detail: 육포·소시지 같은 식육가공품을 가게·식당·급식소에 납품하거나 도매로 넘기려면 작업장 시설을 갖춰 작업장마다 허가를 받아요. 식육즉석판매가공업은 같은 관할이나 5킬로미터 이내의 식당 같은 식품접객업소에만 식육가공품을 팔 수 있어요.
     sources: [LPA_ENF21_PROC, LPA_22_24, LPA_RULE_B13_ONSITE]
     penalty: "허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -502,6 +524,7 @@ steps:
     renew: {months: 9, text: "신고 영업으로 만든 식육가공품·유가공품은 9개월마다 1회 이상 다시 검사해요", sources: [LPA_RULE_B5_SELFQ, FSA_RULE_B12_JUK]}
   DAIRY_PROC_PERMIT:
     title: 시·도에 유가공업 허가
+    scope: 업종
     detail: 우유·치즈·요거트 같은 유가공품을 만들려면 작업장 시설을 갖춰 작업장마다 허가를 받아요.
     sources: [LPA_ENF21_TYPES, LPA_22_24]
     penalty: "허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -511,6 +534,7 @@ steps:
     where: [{name: 정부24 축산물 영업허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000123", source: GOV24_LPA_PERMIT}]
   MILK_SALE_REPORT:
     title: 우유류판매업 신고(마시는 우유류를 전문으로 팔 때)
+    scope: 업종
     detail: 우유처럼 바로 마시는 유가공품을 전문으로 팔면 구청에 신고해요. 치즈·버터만 팔면 해당하지 않아요.
     sources: [LPA_ENF21_TYPES, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -520,6 +544,7 @@ steps:
     where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   MEAT_SALE_REPORT:
     title: 구청에 식육판매업 신고
+    scope: 업종
     detail: 고기를 보관할 냉장·냉동 시설 등 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -530,6 +555,7 @@ steps:
     gives: [DOC_REPORT_CERT]
   REPORT_LIVESTOCK_YUTONG:
     title: 구청에 축산물유통전문판매업 신고
+    scope: 업종
     detail: 가공·포장을 허가받은 업체에 맡겨 만든 축산물을 내 상표로 파는 영업이에요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_TYPES, LPA_22_24]
     how: "정부24 '축산물 영업신고'로 온라인이나 영업장이 있는 시·군·구에 방문·팩스·우편으로 신고해요. 수수료는 1건당 10,000원(온라인 신청시 9천원)이에요."
@@ -540,6 +566,7 @@ steps:
     penalty_sources: [PEN_LPA45_6]
   EGG_SALE_REPORT:
     title: 구청에 식용란수집판매업 신고
+    scope: 업종
     detail: 달걀을 사서 파는 영업이에요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_EGG, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -549,6 +576,7 @@ steps:
     where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   EGG_FARM_REPORT:
     title: 구청에 식용란수집판매업 신고
+    scope: 업종
     detail: 직접 낳은 달걀이라도 소비자에게 팔면 해요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_EGG_OWN, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
@@ -562,6 +590,7 @@ steps:
     sources: [LPA_RULE_B13_EGG]
   BEE_FARM_REG:
     title: 시·군·구에 양봉농가 등록
+    scope: 업종
     detail: 꿀벌을 길러 꿀 등을 생산해 파는 농가는 등록해요.
     sources: [BEE_13]
     how: "정부24 안내에는 인터넷 신청이 없어서 시·군·구청에 방문·팩스·우편으로 등록해요. 사육시설이 등록 기준을 갖췄다는 서류·사진과 사업장 도면·전경 사진을 내요."
@@ -578,6 +607,7 @@ steps:
     penalty_sources: [PEN_KIDS43_3_AGE]
   MEDDEV_SALE_REPORT:
     title: 구청(보건소)에 의료기기 판매업 신고
+    scope: 업종
     detail: 영업소마다 영업소가 있는 시·군·구에 신고해요. 콘돔·전자체온계·자동 전자혈압계·임신테스트기처럼 신고가 면제된 의료기기만 팔면 하지 않아도 돼요.
     sources: [MDA_17, MDA_RULE38, MDA_55, IVD_RULE54]
     penalty: "신고 없이 의료기기 판매업을 하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(의료기기법 제52조)."
@@ -624,6 +654,7 @@ steps:
   # ── 건강기능식품: 직접 제조 ─────────────────────────────────────────────
   HFOOD_EDU_MFG:
     title: 건강기능식품 안전위생교육 받기(8시간)
+    scope: 업종
     detail: 제조업 허가를 받기 전에 미리 받아요.
     sources: [HFA_13, HFA_RULE19]
     how: 식약처가 정한 위탁기준을 갖춘 교육전문기관(학교, 건강기능식품 관련 비영리법인, 등록 소비자단체)에서 8시간 받아요. 받은 뒤 교육 증명서를 영업허가 신청 서류로 내요.
@@ -634,6 +665,7 @@ steps:
     where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
   HFOOD_MFG_PERMIT:
     title: 식약처에 건강기능식품제조업 허가 받기
+    scope: 업종
     detail: 작업장을 다른 용도 시설과 분리하고 품질관리인을 둔 뒤 영업소마다 허가를 받아요.
     sources: [HFA_5, HFA_12, HFA_RULE_B1_MFR]
     how: 영업허가 신청서(별지 제1호서식)에 제품 종류와 제조방법설명서, 제조시설 배치도와 기계·기구 목록, 품질관리인 선임신고서, 교육 증명서 등을 붙여 지방식품의약품안전청에 내요. 전문제조업은 처리 기간이 총 14일이고 수수료는 방문·우편 50,000원, 인터넷 45,000원이에요.
@@ -659,6 +691,7 @@ steps:
     penalty_sources: [PEN_HFA44]
   HFOOD_EDU_CUSTOM:
     title: 건강기능식품 안전위생교육 받기(3시간)
+    scope: 업종
     detail: 맞춤형건강기능식품판매업 신고 전에 미리 받아요.
     sources: [HFA_13, HFA_RULE19]
     how: 식약처가 정한 위탁기준을 갖춘 교육전문기관(학교, 건강기능식품 관련 비영리법인, 등록 소비자단체)에서 3시간 받아요. 받은 뒤 교육 증명서를 영업신고 서류로 내요.
@@ -678,6 +711,7 @@ steps:
     renew: {months: 12, text: "맞춤형건강기능식품관리사는 신규교육을 받은 날을 기준으로 매년 1회 3시간씩 보수교육을 받아요", sources: [HFA_RULE19_5_7]}
   HFOOD_CUSTOM_REPORT:
     title: 식약처에 맞춤형건강기능식품판매업 신고
+    scope: 업종
     detail: 소분할 작업실과 시설을 갖추거나 소분을 맡길 곳을 정해 영업소별로 신고해요(약국은 신고하지 않아요).
     sources: [HFA_6_3, HFA_ENF2, HFA_RULE_B1_CUSTOM]
     how: 소분·조합 시설을 갖춘 뒤 영업신고서(별지 제6호서식)에 교육 증명서와 관리사 선임 신고서를 붙여 지방식품의약품안전청장이나 시·군·구청장에게 내요. 신고가 받아들여지면 영업신고증이 바로 나와요. 영업신고(신규) 수수료는 방문·우편 28,000원, 전자 25,000원이에요.
@@ -948,6 +982,7 @@ steps:
     how_sources: [GG_ENF21_7, FSA_4_7]
   GG_EDU:
     title: 용기·포장류제조업 위생교육 받기(4시간)
+    scope: 업종
     detail: 신고 전에 미리 받아요. 신고한 뒤에는 매년 3시간씩 받아요.
     sources: [GG_FSA41, FSA_RULE52, GG_RULE52_1]
     how: 신고 전에 4시간, 신고한 뒤에는 매년 3시간 식품위생교육을 받아요.
@@ -957,6 +992,7 @@ steps:
     penalty_sources: [PEN_FSA101_4, PEN_FSAE_B2_EDU]
   REPORT_GG_MFG:
     title: 구청에 용기·포장류제조업 영업신고
+    scope: 업종
     detail: 옹기류나 식품에 닿는 용기·포장지를 만들어 팔려면 신고해요. 자기 제품을 포장하려고 만드는 경우는 신고 대상이 아니에요.
     sources: [GG_ENF21_7, GG_ENF25_7, GG_RULE_B14_7, GG_FSA36]
     how: 영업소가 있는 시·군·구청에 신고해요. 시설기준은 식품제조·가공업 기준을 따르되, 신고관청이 위생상 위해 우려가 없다고 보면 따르지 않아도 돼요. 신고 서류와 수수료는 구청에 확인해요.

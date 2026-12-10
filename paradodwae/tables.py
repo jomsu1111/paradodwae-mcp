@@ -107,7 +107,7 @@ class Step:
     after: tuple[str, ...] = ()  # 먼저 하면 좋은 할 일(권장 순서, 막지 않음)
     after_sources: tuple[str, ...] = ()  # after의 근거(서류 선후관계가 읽히는 발췌). after가 있으면 필수
     alt_facts: tuple[str, ...] = ()  # 막혔을 때 바꿔 볼 사실
-    scope: str = "물건"  # 가게: 한 번 하면 가게의 모든 물건에 통하는 할 일
+    scope: str = "물건"  # 가게: 한 번 하면 가게의 모든 물건에 통하는 할 일. 업종: 같은 영업(신고·교육·만들 곳)을 하는 물건끼리 함께
     renew_months: int = 0  # 끝낸 뒤 다시 해야 하는 주기(개월). 0이면 한 번으로 끝
     renew: str = ""  # 주기 안내 한 문장(예: "보건증은 1년마다 다시 받아요")
     renew_sources: tuple[str, ...] = ()
@@ -487,7 +487,7 @@ def check(t: Tables) -> list[str]:
         for f in st.alt_facts:
             if f not in t.facts:
                 errors.append(f"step {st.step_id}: 모르는 사실 {f}")
-        if st.scope not in ("물건", "가게"):
+        if st.scope not in ("물건", "가게", "업종"):
             errors.append(f"step {st.step_id}: scope {st.scope}")
     errors += _check_after_cycles(t)
     for w in t.wording:

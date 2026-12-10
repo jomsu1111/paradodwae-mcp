@@ -99,14 +99,14 @@ def test_store_scope_shared_across_items():
     g.guide_step(t, code, "반찬", "done", "1")
     plan = _plan(code, "김치")
     assert "BIZ_REG" in plan.done  # 가게 단위
-    assert "HYG_EDU" not in plan.done  # 위생교육은 업종별이라 물건 단위
+    assert "HYG_EDU" in plan.done  # 위생교육은 같은 영업(즉석판매제조·가공업)을 하는 물건끼리 함께
     assert "가게 공통" in g.guide_step(t, code, "김치", "next")
 
 
 def test_seller_steps_are_store_scope():
     t = load()
     assert all(t.steps[s].scope == "가게" for s in sc.SELLER_STEPS)
-    assert t.steps["HEALTH_CHECK"].scope == "가게" and t.steps["HYG_EDU"].scope == "물건"
+    assert t.steps["HEALTH_CHECK"].scope == "가게" and t.steps["HYG_EDU"].scope == "업종"
 
 
 def test_delete_item_keeps_store_scope_and_delete_store_removes_all():
@@ -115,7 +115,7 @@ def test_delete_item_keeps_store_scope_and_delete_store_removes_all():
     g.guide_step(t, code, "반찬", "done", "1")
     g.guide_step(t, code, "반찬", "done", "사업자등록")
     sc.delete_store(t, code, "반찬")
-    assert _progress_rows() == [("", "BIZ_REG", "2026-12-10")]
+    assert _progress_rows() == [("", "BIZ_REG", "2026-12-10"), ("김치", "HYG_EDU", "2026-12-10")]  # 김치에 함께 적은 것은 남는다
     sc.delete_store(t, code)
     assert _progress_rows() == []
 
@@ -325,3 +325,33 @@ def test_save_store_shows_progress_too():
     g.guide_step(t, code, "반찬", "done", "사업자등록")
     out = sc.save_store(t, "", code=code, orders="올해 10번")
     assert "1. ✅ **사업자등록**" in out
+
+
+def test_same_business_steps_shared_between_items():
+    """반찬·김치를 같은 즉석판매제조·가공업으로 팔면 신고·위생교육은 한 번 끝내면 둘 다 끝난다. 표시사항 같은 물건별 일은 따로."""
+    t = load()
+    code = _save(BANCHAN + "\n" + KIMCHI)
+    out = g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
+    assert "김치에도 적었어요" in out
+    kimchi = _plan(code, "김치")
+    assert "HYG_EDU" in kimchi.done
+    g.guide_step(t, code, "반찬", "done", "제품마다 표시사항 붙이기")
+    assert "LABEL_FOOD" not in _plan(code, "김치").done or "LABEL_FOOD" not in _plan(code, "김치").steps
+    g.guide_step(t, code, "반찬", "undo", "식품위생교육 받기")
+    assert "HYG_EDU" not in _plan(code, "김치").done
+
+
+def test_different_business_not_shared():
+    """다른 영업(반찬=즉석판매, 수입 과자 소분=소분업 등)이면 위생교육을 함께 적지 않는다."""
+    t = load()
+    code = _save(BANCHAN + "\n" + "수제 비누 | 화장품 | 집에서 만든 비누를 스마트스토어에서")
+    out = g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
+    assert "에도 적었어요" not in out
+
+
+def test_done_asks_to_keep_document():
+    """끝냈다고 하면 그 단계에서 받는 서류를 갖고 있는지 확인하게 한다(서버는 서류를 확인하지 못한다)."""
+    t = load()
+    code = _save()
+    out = g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
+    assert "받은 서류(위생교육 수료증)를 갖고 있는지" in out and '"1번 취소"' in out

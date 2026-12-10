@@ -57,12 +57,15 @@ def refresh_keep(t: Tables, shop: st.Store, today: date) -> None:
 
 
 def due_lines(t: Tables, shop: st.Store, today: date, item: str | None = None) -> list[str]:
-    lines = []
+    grouped: dict[tuple[date, str], list[str]] = {}  # 같은 영업으로 함께 적은 할 일은 한 줄로
     for due, sid, owner in due_entries(t, shop, item):
+        grouped.setdefault((due, sid), []).append(owner)
+    lines = []
+    for (due, sid), owners in grouped.items():
         step = t.steps[sid]
         days = (due - today).days
         mark = "⏰ 지났어요" if days < 0 else ("⚠️ 곧" if days <= SOON_DAYS else "📅")
-        who = "가게 공통" if not owner else owner
+        who = "가게 공통" if "" in owners else "·".join(owners)
         lines.append(f"- {mark} {step.title}({who}) — {due.isoformat()}까지 다시 해요. {step.renew}")
     return lines
 

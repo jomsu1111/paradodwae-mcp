@@ -51,6 +51,42 @@ def owner(t: Tables, item: str, sid: str) -> str:
     return "" if t.steps[sid].scope == "가게" else item
 
 
+def _biz(t: Tables, ids) -> frozenset[str]:
+    return frozenset(s for s in ids if t.steps[s].scope == "업종")
+
+
+def siblings(t: Tables, shop: st.Store, it: st.StoredItem, sid: str) -> list[str]:
+    """sid가 업종 단위 할 일이면, 같은 영업(업종 단위 할 일 묶음이 같은) 다른 물건 이름들.
+    반찬·김치를 같은 즉석판매제조·가공업으로 팔면 신고·위생교육·만들 곳은 한 번이면 된다."""
+    if t.steps[sid].scope != "업종":
+        return []
+    mine = _biz(t, step_ids(t, analyze_stored(t, it)[1]))
+    out = []
+    for other in shop.items:
+        if other.name == it.name:
+            continue
+        ids = step_ids(t, analyze_stored(t, other)[1])
+        if sid in ids and _biz(t, ids) == mine:
+            out.append(other.name)
+    return out
+
+
+def _keep_doc(t: Tables, sid: str) -> str:
+    """끝냈다고 할 때, 그 단계에서 받아야 하는 서류를 갖고 있는지 스스로 확인하게 한다(서버는 서류를 확인하지 못한다)."""
+    docs = [t.docs[d] for d in t.steps[sid].gives if d in t.docs]
+    return f"\n   받은 서류({', '.join(docs)})를 갖고 있는지 확인해 주세요. 뒤 단계에서 내거나 보여 줘야 해요. 아직 없으면 \"{{n}}번 취소\"라고 해 주세요." if docs else ""
+
+
+def _mark(t: Tables, shop: st.Store, it: st.StoredItem, sid: str, day, done: bool, renew: bool = False) -> str:
+    """진행을 적고, 같은 영업을 하는 물건에도 함께 적는다. 함께 적은 물건이 있으면 덧붙일 말을 돌려준다."""
+    st.set_progress(shop, owner(t, it.name, sid), sid, day, done, renew=renew)
+    sib = siblings(t, shop, it, sid)
+    for name in sib:
+        if done != ((name, sid) in shop.progress) or renew:
+            st.set_progress(shop, name, sid, day, done, renew=renew)
+    return f" (같은 영업이라 {'·'.join(sib)}에도 적었어요)" if sib else ""
+
+
 def plan_for(t: Tables, it: st.StoredItem, progress: dict[tuple[str, str], str]) -> Plan:
     p, res = analyze_stored(t, it)
     ids = step_ids(t, res)
@@ -327,8 +363,9 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
                 if key in shop.progress:
                     heads.append(f"이미 끝낸 단계예요: {_title(t, sid, plan)}({shop.progress[key]})")
                 else:
-                    st.set_progress(shop, key[0], sid, day, True)
-                    heads.append(f"✅ {_title(t, sid, plan)} — 끝냈다고 적었어요({shop.progress[key]})")
+                    also = _mark(t, shop, it, sid, day, True)
+                    heads.append(f"✅ {_title(t, sid, plan)} — 끝냈다고 적었어요({shop.progress[key]}){also}"
+                                 + _keep_doc(t, sid).replace("{n}", str(plan.steps.index(sid) + 1)))
             head = "\n".join(heads)
             plan = plan_for(t, it, shop.progress)
         elif act in ("done", "undo", "stuck"):
@@ -342,17 +379,18 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
             if act == "done":
                 renewable = t.steps[found].renew_months > 0
                 if key in shop.progress and renewable and shop.progress[key] < day.isoformat():
-                    st.set_progress(shop, key[0], found, day, True, renew=True)
+                    shared += _mark(t, shop, it, found, day, True, renew=True)
                     nxt = rm.add_months(day, t.steps[found].renew_months).isoformat()
                     head = f"🔁 {_title(t, found, plan)} — 다시 했다고 적었어요({shop.progress[key]}){shared} · 다음 기한 {nxt}"
                 elif key in shop.progress:
                     head = f"이미 끝낸 단계예요: {_title(t, found, plan)}({shop.progress[key]}){shared}"
                 else:
-                    st.set_progress(shop, key[0], found, day, True)
-                    head = f"✅ {_title(t, found, plan)} — 끝냈다고 적었어요({shop.progress[key]}){shared}"
+                    shared += _mark(t, shop, it, found, day, True)
+                    head = (f"✅ {_title(t, found, plan)} — 끝냈다고 적었어요({shop.progress[key]}){shared}"
+                            + _keep_doc(t, found).replace("{n}", str(plan.steps.index(found) + 1)))
             elif act == "undo":
                 if key in shop.progress:
-                    st.set_progress(shop, key[0], found, day, False)
+                    shared += _mark(t, shop, it, found, day, False)
                     head = f"↩️ {_title(t, found, plan)} — 완료를 되돌렸어요{shared}"
                 else:
                     head = f"{josa(_title(t, found, plan), '은', '는')} 아직 끝낸 단계가 아니에요"
