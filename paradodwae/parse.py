@@ -34,6 +34,7 @@ class Hit:
 
 
 # "집에서 만든 거 아니고"처럼 별칭 뒤에 짧은 말(만든·키운 등) 하나를 두고 부정하는 경우
+_NOT_OWN_WORK = ("위탁판매", "사입", "브랜드 공식 판매", "해외 구매대행", "해외 직접 수입", "직구한 물건", "내가 쓰던 물건")
 _NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
 
 
@@ -297,6 +298,9 @@ def parse(
         if fields.get(fname) and not from_param:
             notes.append(f"{fact.label} '{_as_text(fields.get(fname))}'은(는) 알아듣지 못해 뺐어요")
         implied = [it.implied[fname]] if it and fname in it.implied else []
+        # 받아서 파는 물건(사입·위탁·구매대행·수입)의 "고춧가루=분쇄"는 남이 한 일이라 판매자의 손댐으로 보지 않는다
+        if fname == "processing" and facts.get("source") in _NOT_OWN_WORK:
+            implied = []
         if fact.combine == "max":
             cands = from_msg + from_param + implied
             # 분류가 가질 수 없는 값(가공식품 유통의 "장조림"→조리)이 말한 값("그대로")을 덮지 않게 한다
