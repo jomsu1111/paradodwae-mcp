@@ -143,6 +143,7 @@ class Tables:
     fact_order: tuple[str, ...]
     facts: dict[str, Fact]
     negations_before: tuple[str, ...]
+    false_friends: tuple[str, ...]
     negations_after: tuple[str, ...]
     certs: dict[str, tuple[str, ...]]
     items: tuple[Item, ...]
@@ -296,6 +297,7 @@ def _load() -> Tables:
         facts=facts,
         negations_before=_tuple(fy["negations"]["before"]),
         negations_after=_tuple(fy["negations"]["after"]),
+        false_friends=_tuple(fy.get("false_friends")),
         certs={k: _tuple(v) for k, v in fy["certs"].items()},
         items=items,
         categories=_read_yaml("categories.yaml")["categories"],

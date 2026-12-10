@@ -33,11 +33,17 @@ class Hit:
     key: str  # 값 이름, 품목 별칭, 인증 이름 등
 
 
+# "집에서 만든 거 아니고"처럼 별칭 뒤에 짧은 말(만든·키운 등) 하나를 두고 부정하는 경우
+_NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
+
+
 def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
     before = norm[max(0, start - 2) : start]
     after = norm[end : end + 4]
-    return any(before.endswith(n) for n in t.negations_before) or any(
-        after.startswith(n) for n in t.negations_after
+    return (
+        any(before.endswith(n) for n in t.negations_before)
+        or any(after.startswith(n) for n in t.negations_after)
+        or bool(_NOT_THAT.match(norm[end : end + 9]))
     )
 
 
@@ -99,7 +105,10 @@ def mask_items(t: Tables, text: str) -> str:
     for h in _item_hits(t, text)[2]:
         for i in range(h.start, h.end):
             norm[i] = ""
-    return "".join(norm)
+    out = "".join(norm)
+    for word in t.false_friends:  # "직접 만나서"·"나이키"·"아이 키운"은 직접 제조·생산이 아니다
+        out = out.replace(word, "")
+    return out
 
 
 def _item_hits(t: Tables, text: str) -> tuple[list[Item], list[str], list[Hit]]:

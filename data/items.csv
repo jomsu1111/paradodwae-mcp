@@ -159,3 +159,4 @@ KF94 마스크,QUASI,보건용 마스크,판매 제한 품목,restricted=의약�
 오리알,DUCK_EGG,오리알,축산물,meat_kind=오리알,,
 짠우유,RAW_MILK,원유,축산물,meat_kind=원유,,
 갓짠우유,RAW_MILK,원유,축산물,meat_kind=원유,,
+캔들워머,CANDLE_WARMER,캔들워머,전기·생활용품,kc_target=대상,,
