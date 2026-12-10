@@ -160,6 +160,14 @@ def _fit(blocks: list[tuple[str, str]]) -> str:
         else:
             blocks = [(n, b) for n, b in blocks if n != name]
         text = _join(blocks)
+    # 그래도 넘치면 마지막 블록(이렇게 이해했어요·면책)은 두고, 가장 긴 블록의 끝 줄부터 뺀다
+    while len(text) > MAX_CHARS and len(blocks) > 1:
+        i = max(range(len(blocks) - 1), key=lambda k: len(blocks[k][1]))
+        lines = blocks[i][1].rstrip("…").rstrip().split("\n")
+        if len(lines) <= 1:
+            break
+        blocks[i] = (blocks[i][0], "\n".join(lines[:-1]) + "\n…")
+        text = _join(blocks)
     if len(text) > MAX_CHARS:
         text = text[: MAX_CHARS - 1] + "…"
     return text

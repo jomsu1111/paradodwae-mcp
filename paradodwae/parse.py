@@ -276,7 +276,8 @@ def parse(
     t: Tables, message: str = "", item: str = "", category: str = "", claims=None, certs=None, **fields: str
 ) -> Parsed:
     notes: list[str] = []
-    it = find_item(t, message) or (find_item(t, item) if item else None)
+    # 에이전트가 준 물건 이름이 먼저다("짠 우유로 치즈"의 물건은 치즈). 이름이 품목표에 없으면 문장에서 찾는다
+    it = (find_item(t, item) if item else None) or find_item(t, message)
     if it is None:
         # "홍삼청"처럼 확인이 필요한 함정 품목이 다른 낱말 안에 있으면 그것도 본다
         by_alias = {x.alias: x for x in t.items}
