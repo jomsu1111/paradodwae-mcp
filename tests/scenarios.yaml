@@ -967,3 +967,15 @@ scenarios:
     tool: check_sale
     args: {message: "해외에서 블루투스 이어폰 직접 수입해서 스마트스토어에서 팔래요", item: "블루투스 이어폰", category: "전기·생활용품", kc_target: "대상"}
     expect: ["수입자로서 전파 적합성평가"]
+
+  # ---- 축산물 보강 ----
+  - id: LV1
+    title: 받아서 파는 치즈 → 팔 수 있음(우유류판매업은 마시는 유가공품만)
+    tool: check_sale
+    args: {message: "도매로 받은 치즈 스마트스토어에서 팔래요", item: "치즈"}
+    expect: ["✅ 판정: 팔 수 있음"]
+  - id: LV2
+    title: 직접 짠 원유 그대로 판매 → 판정 불가(조문 없음)
+    tool: check_sale
+    args: {message: "우리 목장에서 짠 우유 그대로 팔래요"}
+    expect: ["판정 불가"]
