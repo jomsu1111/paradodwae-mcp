@@ -802,15 +802,15 @@ scenarios:
       - tool: guide_step
         today: "2026-12-10"
         args: {code: "{code}", item: "반찬", action: "start"}
-        expect: ["### 🧭 반찬 — 할 일 안내 (0/10 끝냄)", "**👉 지금 할 수 있는 단계**", "1. **식품위생교육 받기**", "https://www.kfia21.or.kr/", "끝나면: 위생교육 수료증 → 4. 구청 위생과에 즉석판매제조·가공업 신고 때 써요"]
+        expect: ["### 🧭 반찬 — 할 일 안내 (0/12 끝냄)", "**👉 지금 할 수 있는 단계**", "1. **식품위생교육 받기**", "https://www.kfia21.or.kr/", "끝나면: 위생교육 수료증 → 4. 구청 위생과에 즉석판매제조·가공업 신고 때 써요"]
       - tool: guide_step
         today: "2026-12-10"
         args: {code: "{code}", item: "반찬", action: "done", step: "1"}
-        expect: ["✅ 1. 식품위생교육 받기 — 끝냈다고 적었어요(2026-12-10)", "(1/10 끝냄)"]
+        expect: ["✅ 1. 식품위생교육 받기 — 끝냈다고 적었어요(2026-12-10)", "(1/12 끝냄)"]
       - tool: guide_step
         today: "2026-12-11"
         args: {code: "{code}", item: "반찬", action: "done", step: "건강진단(보건증) 받기"}
-        expect: ["끝냈다고 적었어요(2026-12-11) (가게 공통)", "(2/10 끝냄)"]
+        expect: ["끝냈다고 적었어요(2026-12-11) (가게 공통)", "(2/12 끝냄)"]
       - tool: guide_step
         today: "2026-12-14"
         args: {code: "{code}", item: "반찬", action: "next"}
@@ -826,7 +826,7 @@ scenarios:
       - tool: guide_step
         today: "2026-12-14"
         args: {code: "{code}", item: "반찬", action: "next"}
-        expect: ["(2/10 끝냄)", "1. 식품위생교육 받기(2026-12-10)"]
+        expect: ["(2/12 끝냄)", "1. 식품위생교육 받기(2026-12-10)"]
       - tool: delete_store
         today: "2026-12-14"
         args: {code: "{code}"}
@@ -865,11 +865,11 @@ scenarios:
       - tool: guide_step
         today: "2026-12-10"
         args: {code: "{code}", item: "김치", action: "next"}
-        expect: ["### 🧭 김치 — 할 일 안내 (1/10 끝냄)", "6. 사업자등록(2026-12-10, 가게 공통)", "1. **식품위생교육 받기**"]
+        expect: ["### 🧭 김치 — 할 일 안내 (1/12 끝냄)", "6. 사업자등록(2026-12-10, 가게 공통)", "1. **식품위생교육 받기**"]
       - tool: guide_step
         today: "2026-12-10"
         args: {code: "{code}", item: "김치", action: "undo", step: "6"}
-        expect: ["↩️ 6. 사업자등록 — 완료를 되돌렸어요 (가게 공통)", "(0/10 끝냄)"]
+        expect: ["↩️ 6. 사업자등록 — 완료를 되돌렸어요 (가게 공통)", "(0/12 끝냄)"]
 
   - id: J4
     title: 기한·알림 — 보건증 완료 → 거래 횟수 저장 → 11개월 뒤 '곧' 알림(기한 있는 가게라 30일 넘어도 남음) → 다시 받음

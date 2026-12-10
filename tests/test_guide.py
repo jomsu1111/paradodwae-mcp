@@ -45,7 +45,7 @@ def test_step_ids_match_check_sale():
     out = check_sale("공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
     titles = re.findall(r"^\d+\. \*\*(.+?)\*\* — ", out.split("**📋 할 일 순서**")[1], re.M)
     assert [t.steps[s].title for s in plan.steps] == titles
-    assert len(plan.steps) == 10
+    assert len(plan.steps) == 12
 
 
 def test_after_sorts_but_never_blocks():
@@ -146,11 +146,10 @@ def test_old_db_without_progress_table():
 def test_empty_fields_fall_back_to_detail_and_contact():
     t = load()
     code = _save()
-    for n in range(1, 10):
-        out = g.guide_step(t, code, "반찬", "done", str(n))
     step = t.steps["DELIVERY_RULE"]  # 안내 칸(how·where)이 빈 할 일
     assert not step.how and not step.where
-    assert step.detail in out
+    outs = [g.guide_step(t, code, "반찬", "done", str(n)) for n in range(1, 13)]
+    out = next(o for o in outs if step.detail in o)
     assert "문의:" in out
 
 
@@ -159,7 +158,7 @@ def test_output_urls_are_sourced():
     allowed = {s.url for s in t.sources.values()} | {w.url for s in t.steps.values() for w in s.where}
     code = _save()
     outs = [g.guide_step(t, code, "반찬", "start")]
-    for n in range(1, 11):
+    for n in range(1, 13):
         outs.append(g.guide_step(t, code, "반찬", "done", str(n)))
     for out in outs:
         for url in re.findall(r"\]\((https?://[^)]+)\)", out):
@@ -169,9 +168,9 @@ def test_output_urls_are_sourced():
 def test_all_done_message():
     t = load()
     code = _save()
-    for n in range(1, 11):
+    for n in range(1, 13):
         out = g.guide_step(t, code, "반찬", "done", str(n))
-    assert "모두 끝냈다고 적었어요" in out and "(10/10 끝냄)" in out
+    assert "모두 끝냈다고 적었어요" in out and "(12/12 끝냄)" in out
 
 
 def test_stuck_shows_other_way_and_hides_heavier():
@@ -214,7 +213,7 @@ def test_step_matching():
     assert g.find_step(t, plan, "건강진단(보건증) 받기") == "HEALTH_CHECK"
     assert g.find_step(t, plan, "보건증") == "HEALTH_CHECK"
     assert isinstance(g.find_step(t, plan, "신고"), list)  # 영업신고·통신판매업 신고
-    assert g.find_step(t, plan, "12") is None and g.find_step(t, plan, "없는 단계") is None
+    assert g.find_step(t, plan, "13") is None and g.find_step(t, plan, "없는 단계") is None
     assert "어느 단계인지 모르겠어요" in g.guide_step(t, code, "반찬", "done", "신고")
 
 

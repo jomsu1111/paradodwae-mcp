@@ -128,8 +128,17 @@ rules:
     when: {channel: [온라인몰, SNS]}
     verdict: 팔 수 있음
     reason: 온라인·SNS로 팔면 통신판매업 신고를 해요(면제 기준 있음)
-    steps: [ECOM_REPORT, PRODUCT_INFO]
+    steps: [ECOM_REPORT, PRODUCT_INFO, SELLER_ID_POST]
     sources: [ECOM_EXEMPT, ECOM_INFO]
+    contacts: []
+
+  - id: S_RETURN_LIMIT
+    axis: 판매방식
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물, 축산물], channel: [온라인몰, SNS]}
+    verdict: 팔 수 있음
+    reason: 온라인으로 판 물건은 단순 변심으로도 7일 안에 반품할 수 있어요. 시간이 지나 다시 팔기 어려운 물건이면 반품 제한을 미리 표시해야 막을 수 있어요
+    steps: [RETURN_LIMIT_NOTICE]
+    sources: [ECOM_17_1, ECOM_17_2]
     contacts: []
 
   - id: RADIO_POST

@@ -61,7 +61,7 @@ def test_code_uses_stored_item_and_progress():
     g.guide_step(t, code, "반찬", "done", "1")
     g.guide_step(t, code, "반찬", "done", "사업자등록")
     out = ready.check_before_upload(t, code=code, platform="스마트스토어")
-    assert "(할 일 10개 중 2개 끝냄)" in out
+    assert "(할 일 12개 중 2개 끝냄)" in out
     assert "식품위생교육 받기 →" not in out
     assert f'가게 코드 {code}로 "하나씩 안내해 줘"' in out
     assert "가게에 '김치'이(가) 없어" in ready.check_before_upload(t, code=code, item="김치", message="김치")
