@@ -73,10 +73,12 @@ def _platform(p: Parsed, platform: str) -> tuple[str, str]:
     if name is None:
         return SKIP, f"{said}의 판매 정책은 규칙표에 없어요. 그 앱 고객센터에서 확인해 주세요"
     hits = market.matches(p, name)
-    if not hits:
-        return OK, f"{name} 판매 금지·제한 품목에 걸리지 않아요"
     worst = "금지" if any(r.verdict == "금지" for r in hits) else "제한"
-    return (STOP if worst == "금지" else FIX), f"{name} {worst}: " + " / ".join(r.policy for r in hits)
+    needed = [] if worst == "금지" and hits else market.doc_matches(p, name)  # 못 파는 물건이면 서류는 따지지 않는다
+    paper = " · 앱에 낼 서류: " + " / ".join(f"{d.docs} ([안내]({d.url}), 확인 {d.checked})" for d in needed) if needed else ""
+    if not hits:
+        return (FIX if needed else OK), f"{name} 판매 금지·제한 품목에 걸리지 않아요" + paper
+    return (STOP if worst == "금지" else FIX), f"{name} {worst}: " + " / ".join(r.policy for r in hits) + paper
 
 
 def _copy(t: Tables, copy: str, category: str, item: str, certs: str, platform: str = "") -> tuple[str, str]:

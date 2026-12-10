@@ -74,7 +74,7 @@ def tables() -> tuple[dict[str, Platform], tuple[PlatformRule, ...]]:
 def check(t: Tables) -> list[str]:
     """앱 정책 표의 앱 이름·조건 사실·값이 규칙표와 맞는지."""
     platforms, rules = tables()
-    errors: list[str] = check_wordings(t)
+    errors: list[str] = check_wordings(t) + check_docs(t)
     for p in platforms.values():
         if not p.url.startswith("https://") or len(p.checked) != 10:
             errors.append(f"platform {p.name}: 주소·확인일")
@@ -83,14 +83,18 @@ def check(t: Tables) -> list[str]:
             errors.append(f"platform rule: 모르는 앱 {r.platform}")
         if r.verdict not in VERDICTS:
             errors.append(f"platform rule {r.platform}: verdict {r.verdict!r}")
-        for k, vs in [*r.when.items(), *r.unless.items()]:
-            allowed = tuple(t.categories) if k == "category" else (t.facts[k].values if k in t.facts else None)
-            if allowed is None:
-                errors.append(f"platform rule {r.platform}: 모르는 조건 {k}")
-                continue
-            for v in vs:
-                if v not in allowed:
-                    errors.append(f"platform rule {r.platform}: {k}={v!r}")
+        errors += _check_conditions(t, f"platform rule {r.platform}", r.when, r.unless)
+    return errors
+
+
+def _check_conditions(t: Tables, who: str, when: dict[str, tuple[str, ...]], unless: dict[str, tuple[str, ...]]) -> list[str]:
+    errors = []
+    for k, vs in [*when.items(), *unless.items()]:
+        allowed = tuple(t.categories) if k == "category" else (t.facts[k].values if k in t.facts else None)
+        if allowed is None:
+            errors.append(f"{who}: 모르는 조건 {k}")
+            continue
+        errors += [f"{who}: {k}={v!r}" for v in vs if v not in allowed]
     return errors
 
 
@@ -126,6 +130,41 @@ def check_wordings(t: Tables | None = None) -> list[str]:
             errors.append(f"platform wording: 모르는 앱 {w.platform}")
         if not w.phrase or not w.url.startswith("https://") or len(w.checked) != 10:
             errors.append(f"platform wording {w.platform} {w.display}: 글자·주소·확인일")
+    return errors
+
+
+@dataclass(frozen=True)
+class PlatformDoc:
+    """앱이 이 물건을 올리기 전에 내라고 한 서류(platform_docs.csv). 조건 쓰는 법은 platform_rules.csv와 같다."""
+    platform: str
+    when: dict[str, tuple[str, ...]]
+    unless: dict[str, tuple[str, ...]]
+    docs: str
+    url: str
+    checked: str
+    title: str
+
+
+@lru_cache(maxsize=1)
+def docs() -> tuple[PlatformDoc, ...]:
+    if not (DATA_DIR / "platform_docs.csv").exists():
+        return ()
+    return tuple(PlatformDoc(r["platform"], _conditions(r["when"], negated=False), _conditions(r["when"], negated=True),
+                             r["docs"], r["url"], r["checked"], r["title"])
+                 for r in _read("platform_docs.csv"))
+
+
+def check_docs(t: Tables | None = None) -> list[str]:
+    platforms, _ = tables()
+    errors = []
+    for d in docs():
+        who = f"platform docs {d.platform}"
+        if d.platform not in platforms:
+            errors.append(f"platform docs: 모르는 앱 {d.platform}")
+        if not d.when or not d.docs or not d.url.startswith("https://") or len(d.checked) != 10:
+            errors.append(f"{who}: 조건·서류·주소·확인일")
+        if t is not None:
+            errors += _check_conditions(t, who, d.when, d.unless)
     return errors
 
 
@@ -174,18 +213,24 @@ def find_platform(text: str) -> tuple[str | None, str]:
     return None, (text or "").strip()
 
 
+def _facts(p: Parsed) -> dict[str, str]:
+    return {**p.facts, **({"category": p.category} if p.category else {})}
+
+
+def _applies(facts: dict[str, str], r: PlatformRule | PlatformDoc) -> bool:
+    return all(facts.get(k) in vs for k, vs in r.when.items()) and all(facts.get(k) not in vs for k, vs in r.unless.items())
+
+
 def matches(p: Parsed, platform: str) -> list[PlatformRule]:
     _, rules = tables()
-    facts = {**p.facts, **({"category": p.category} if p.category else {})}
-    out = []
-    for r in rules:
-        if (
-            r.platform == platform
-            and all(facts.get(k) in vs for k, vs in r.when.items())
-            and all(facts.get(k) not in vs for k, vs in r.unless.items())
-        ):
-            out.append(r)
-    return out
+    facts = _facts(p)
+    return [r for r in rules if r.platform == platform and _applies(facts, r)]
+
+
+def doc_matches(p: Parsed, platform: str) -> list[PlatformDoc]:
+    """이 물건을 올리려면 그 앱에 내야 하는 서류. 표에 없으면 빈 목록(서류가 필요 없다는 뜻이 아니다)."""
+    facts = _facts(p)
+    return [d for d in docs() if d.platform == platform and _applies(facts, d)]
 
 
 def render(p: Parsed, platform_text: str) -> str:

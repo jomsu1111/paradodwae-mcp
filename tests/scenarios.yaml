@@ -911,6 +911,11 @@ scenarios:
     tool: check_before_upload
     args: {message: "도매로 떼온 무선 이어폰", item: "무선 이어폰", category: "전기·생활용품", platform: "쿠팡"}
     expect: ["답이 더 필요해요", "소형전자"]
+  - id: R4
+    title: 건강기능식품 + 스마트스토어 → 앱 정책 줄에 낼 서류(판매업 신고증)
+    tool: check_before_upload
+    args: {message: "건강기능식품 비타민을 택배로 팔래요", item: "비타민", category: "건강기능식품", platform: "스마트스토어"}
+    expect: ["앱에 낼 서류: 건강기능식품 판매업 신고증"]
 
   # ---- 무선기기 상세페이지(전파 적합성평가 표시) ----
   - id: RW1

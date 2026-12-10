@@ -116,3 +116,33 @@ def test_real_penalties_show_before_upload():
     out = ready.check_before_upload(load(), message="공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
     block = out.split("**⚖️ 안 하고 팔면**")[1]
     assert "과태료" in block or "벌금" in block
+
+
+def _platform_line(**kw) -> str:
+    return next(x for x in _c(**kw).splitlines() if "**앱 정책**" in x)
+
+
+def test_platform_docs_shown_in_platform_line():
+    ss = _platform_line(message="건강기능식품 비타민 팔래요", item="비타민", category="건강기능식품", platform="스마트스토어")
+    assert "앱에 낼 서류: 건강기능식품 판매업 신고증(" in ss and "faqId=3377" in ss
+    bj = _platform_line(message="건강기능식품 비타민 팔래요", item="비타민", category="건강기능식품", platform="번개장터")
+    assert "건강기능식품 영업신고증, 통신판매업신고증, 사업자등록증" in bj and "help.bunjang.co.kr" in bj
+    meddev = _platform_line(message="수은체온계 팔래요", item="수은체온계", platform="스마트스토어")
+    assert "의료기기 판매업 신고증(" in meddev
+
+
+def test_platform_docs_without_policy_hit_is_fix_and_stop_skips_docs():
+    out = _platform_line(message="화장품을 구매대행으로 팔래요", item="화장품", category="화장품", platform="스마트스토어")
+    assert out.startswith("2. ⚠️ ") and "화장품 책임판매업 등록필증" in out
+    banned = _platform_line(message="전통주 팔래요", item="전통주", platform="당근")  # 당근은 서류 표가 없고, 금지면 서류를 따지지 않는다
+    assert banned.startswith("2. ❌ ") and "낼 서류" not in banned
+
+
+def test_platform_docs_table_checked(monkeypatch):
+    from paradodwae import market
+    t = load()
+    assert market.check_docs(t) == [] and {d.platform for d in market.docs()} == {"스마트스토어", "번개장터", "쿠팡"}
+    bad = market.PlatformDoc("없는앱", {"category": ("없는분류",)}, {}, "", "http://x", "x", "t")
+    monkeypatch.setattr(market, "docs", lambda: (bad,))
+    errs = market.check_docs(t)
+    assert any("모르는 앱" in e for e in errs) and any("없는분류" in e for e in errs) and any("주소" in e for e in errs)
