@@ -676,7 +676,7 @@ rules:
     axis: 영업
     when: {category: 화장품, source: 내가 쓰던 물건, opened: 안 뜯음}
     verdict: 팔 수 있음
-    reason: 국내에서 산 뜯지 않은 화장품을 개인이 되파는 건 화장품 영업 등록 대상이 아니에요. 사용기한이 지났거나 포장·표시가 훼손된 건 팔 수 없어요
+    reason: 국내에서 산 뜯지 않은 화장품을 개인이 되파는 건 화장품 영업 등록 대상이 아니에요. 포장·표시가 훼손되거나 위조·변조된 건 팔 수 없어요
     sources: [COS_ENF2, COS_16]
     contacts: [MFDS]
 
@@ -1352,7 +1352,7 @@ rules:
     when: {category: 화장품, sample: 견본품}
     explicit: true
     verdict: 팔 수 없음
-    reason: 화장품 샘플·테스터 같은 견본품은 팔 수 없어요
+    reason: 화장품 샘플·테스터 같은 견본품은 소비자에게 팔 수 없어요
     sources: [COS_16]
     contacts: [MFDS]
 
