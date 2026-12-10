@@ -95,6 +95,9 @@ def relevant_facts(t: Tables, category: str, explicit: bool = True) -> tuple[str
 
 
 def _matches(t: Tables, rule: Rule, category: str, facts: dict[str, str], stated: frozenset[str]) -> bool:
+    for k, banned in rule.unless.items():  # 말한 값이 이것이면 이 규칙은 해당 없음
+        if k in stated and facts.get(k) in banned:
+            return False
     for k, allowed in rule.when.items():
         if k == "category":
             if category not in allowed:

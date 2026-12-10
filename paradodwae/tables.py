@@ -41,6 +41,11 @@ class Fact:
     own_before: tuple[str, ...] = ()  # others_before 말 앞에 이것이 오면 다시 자기 것("우리 공장에서 만든")
     # 값 → 이 값들이 뒤에 나오면 버린다("재료 사서 반찬 만들어"의 사서는 재료를 산 것)
     dropped_if_later: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # 값 → 약한 별칭. 이 사실의 다른 별칭이 하나도 안 나왔을 때만 쓴다("우리 브랜드로"는 직접 만들어 파는 사람도 쓴다)
+    weak: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    weak_cues: dict[str, tuple[str, ...]] = field(default_factory=dict)  # 약한 별칭이 힘을 얻으려면 문장에 함께 있어야 하는 말(하나라도)
+    # 값 → 그 값이면 의미가 없어 버리는 다른 사실("공장에 맡겨 만든"의 '어디서 만드나'는 판매자가 만드는 곳이 아니다)
+    drops: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def shown(self, value: str) -> str:
         return f"{self.label} {value}" if self.show_label else value
@@ -72,6 +77,8 @@ class Rule:
     sources: tuple[str, ...]
     contacts: tuple[str, ...]
     explicit: tuple[str, ...] = ()  # 사용자가 직접 말해야만 이 규칙을 쓰는 사실들
+    # 사용자가 말한 사실이 이 값이면 규칙을 쓰지 않는다(말하지 않았으면 영향 없음 → 되묻지도 않는다)
+    unless: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -226,6 +233,9 @@ def _load() -> Tables:
             others_before={k: _tuple(v) for k, v in (spec.get("others_before") or {}).items()},
             own_before=_tuple(spec.get("own_before") or ()),
             dropped_if_later={k: _tuple(v) for k, v in (spec.get("dropped_if_later") or {}).items()},
+            weak={k: _tuple(v) for k, v in (spec.get("weak") or {}).items()},
+            weak_cues={k: _tuple(v) for k, v in (spec.get("weak_cues") or {}).items()},
+            drops={k: _tuple(v) for k, v in (spec.get("drops") or {}).items()},
         )
 
     items = tuple(
@@ -254,6 +264,7 @@ def _load() -> Tables:
             sources=_tuple(r.get("sources")),
             contacts=_tuple(r.get("contacts")),
             explicit=_explicit(facts, r.get("explicit", False), r["when"]),
+            unless={k: _tuple(v) for k, v in (r.get("unless") or {}).items()},
         )
         for r in ry["rules"]
     )
@@ -350,6 +361,12 @@ def check(t: Tables) -> list[str]:
         for v in f.phrases:
             if v not in f.values:
                 errors.append(f"fact {f.name}: phrase 값 {v!r}")
+        for v in (*f.weak, *f.weak_cues):
+            if v not in f.values:
+                errors.append(f"fact {f.name}: weak 값 {v!r}")
+        for v, gone in f.drops.items():
+            if v not in f.values or any(g not in t.facts for g in gone):
+                errors.append(f"fact {f.name}: drops {v}→{gone!r}")
         for v, implied in f.implies.items():
             for f2, v2 in implied.items():
                 if v not in f.values or f2 not in t.facts or v2 not in t.facts[f2].values:
@@ -409,6 +426,9 @@ def check(t: Tables) -> list[str]:
             for v in vs:
                 if v not in allowed:
                     errors.append(f"rule {r.id}: {k}={v!r}")
+        for k, vs in r.unless.items():
+            if k not in t.facts or any(v not in t.facts[k].values for v in vs):
+                errors.append(f"rule {r.id}: unless {k}={vs!r}")
         for s in r.sources:
             if s not in t.sources:
                 errors.append(f"rule {r.id}: 근거 {s}")

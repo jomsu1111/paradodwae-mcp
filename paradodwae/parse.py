@@ -36,7 +36,7 @@ class Hit:
 # "집에서 만든 거 아니고"처럼 별칭 뒤에 짧은 말(만든·키운 등) 하나를 두고 부정하는 경우
 # "소고기 육포"의 소고기는 재료다. 물건이 정한 축산물 종류(육포=육가공품)가 문장의 재료 이름을 이긴다
 _ITEM_FIRST = ("meat_kind",)
-_NOT_OWN_WORK = ("위탁판매", "사입", "브랜드 공식 판매", "해외 구매대행", "해외 직접 수입", "직구한 물건", "내가 쓰던 물건")
+_NOT_OWN_WORK = ("위탁판매", "사입", "브랜드 공식 판매", "해외 구매대행", "해외 직접 수입", "직구한 물건", "내가 쓰던 물건", "위탁 제조(OEM)")
 _NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
 
 
@@ -164,6 +164,14 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
     hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
     hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) for k in hits)]
+    if not hits and fact.weak:  # 다른 별칭이 하나도 없고 곁말(맡긴다는 뜻의 말)이 있을 때만 약한 별칭을 본다
+        weak = [
+            (normalize(a), v)
+            for v, aliases in fact.weak.items()
+            if not fact.weak_cues.get(v) or any(normalize(c) in norm for c in fact.weak_cues[v])
+            for a in aliases
+        ]
+        hits = [h for h in _find(t, norm, weak) if not _by_others(fact, norm, h)]
     out: list[str] = []
     for h in hits:
         if h.key not in out:
@@ -343,6 +351,13 @@ def parse(
             facts[fname] = value
             if not from_msg and not from_param and fname not in answered:
                 inferred.add(fname)
+
+    # 어떤 값이면 뜻이 없어지는 다른 사실은 버린다(공장에 맡겨 만든 물건의 '어디서 만드나')
+    for fname, value in list(facts.items()):
+        for f2 in t.facts[fname].drops.get(value, ()):
+            if f2 in facts and f2 not in answered:
+                del facts[f2]
+                inferred.discard(f2)
 
     # 한 사실이 다른 사실을 함축하면 채운다(KC 표시가 있으면 KC 대상 제품이다)
     for fname, value in list(facts.items()):
