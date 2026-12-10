@@ -111,7 +111,8 @@ def _link(t: Tables, res: Result) -> str:
     return f"  근거: [{s.law} {s.article}]({s.url})"
 
 
-def _item_lines(t: Tables, name: str, p: Parsed, res: Result, common: list[str], code: str | None, level: int) -> list[str]:
+def _item_lines(t: Tables, name: str, p: Parsed, res: Result, common: list[str], code: str | None, level: int,
+                done: frozenset[str] = frozenset()) -> list[str]:
     status = _status(res)
     lines: list[str] = []
     if status == "ask":
@@ -144,9 +145,13 @@ def _item_lines(t: Tables, name: str, p: Parsed, res: Result, common: list[str],
         line += f" · 💡 {phrase} → {ICON[alt.verdict]} {alt.verdict}"
     lines.append(line)
     if status in ("조건부", "팔 수 있음") and level < 3:
-        own = [t.steps[s].title for s in _steps(t, o.fired) if s not in common]
+        all_own = [s for s in _steps(t, o.fired) if s not in common]
+        own = [t.steps[s].title for s in all_own if s not in done]
+        finished = len(all_own) - len(own)
         if own:
-            lines.append("  할 일: " + " → ".join(own[:4]) + (" 외" if len(own) > 4 else ""))
+            lines.append("  할 일: " + " → ".join(own[:4]) + (" 외" if len(own) > 4 else "") + (f" ({finished}개 끝냄)" if finished else ""))
+        elif finished:
+            lines.append(f"  할 일: ✅ {finished}개 모두 끝냈다고 적었어요")
     if p.claims:
         lines.append("  🚫 쓰면 안 되는 표현: " + ", ".join(f'"{w.display}"' for w in p.claims))
     if level < 1:
@@ -184,7 +189,7 @@ SELLER_STEPS = ("BIZ_REG", "BIZ_REG_FARM", "ESCROW_CERT", "ECOM_REPORT")
 SELLER_SOURCES = ("VAT_8", "ECOM_ENF13", "ECOM_EXEMPT_2")
 
 
-def _seller_block(t: Tables, entries) -> str | None:
+def _seller_block(t: Tables, entries, done: frozenset[str] = frozenset()) -> str | None:
     """판매자 한 사람에게 한 번만 걸리는 준비를 법이 정한 순서로. 온라인으로 파는(통신판매업 신고가 나온) 물건이 있을 때만.
     사업자등록증명과 구매안전서비스 이용 확인증이 통신판매업 신고 서류라서 이 순서다(전자상거래법 시행령 제13조)."""
     used: set[str] = set()
@@ -204,6 +209,9 @@ def _seller_block(t: Tables, entries) -> str | None:
         "청약철회(반품 등)된 거래는 횟수에 넣지 않아요. 면제여도 입점할 곳이 신고증을 내라고 하면 신고해야 입점할 수 있어요(가입 안내 확인)",
         "- 근거: " + " · ".join(f"[{t.sources[i].law} {t.sources[i].article}]({t.sources[i].url})" for i in SELLER_SOURCES),
     ]
+    for i, sids in enumerate((("BIZ_REG", "BIZ_REG_FARM"), ("ESCROW_CERT",), ("ECOM_REPORT",)), 1):  # 가게 공통으로 끝낸 것은 표시
+        if any(x in done for x in sids):
+            lines[i] = lines[i].replace(f"{i}. **", f"{i}. ✅ **", 1) + " (끝냄)"
     return "\n".join(lines)
 
 
@@ -227,9 +235,11 @@ def render_check(
     top: list[str] | None = None,
     extra_notes: list[str] | None = None,
     reminders: str = "",
+    done: dict[str, frozenset[str]] | None = None,
 ) -> str:
     """entries: (이름, Parsed, Result). code가 있으면 저장된 가게, baseline이 있으면 '바뀐 법'도 본다."""
-    seller = _seller_block(t, entries)
+    done = done or {}
+    seller = _seller_block(t, entries, done.get("", frozenset()))
     shared = _shared_steps(t, entries)
     if seller:  # 판매자 준비 순서에 이미 적은 것은 빼고, 물건별 할 일에서도 뺀다
         shared = [(n, [s for s in ids if s not in SELLER_STEPS]) for n, ids in shared]
@@ -250,7 +260,7 @@ def render_check(
             if groups[k]:
                 lines = [f"**{GROUP_TITLE[k]}**"]
                 for name, p, res in groups[k]:
-                    lines += _item_lines(t, name, p, res, common, code, level)
+                    lines += _item_lines(t, name, p, res, common, code, level, done.get(name, frozenset()))
                 blocks.append("\n".join(lines))
         if seller:
             blocks.append(seller)
@@ -389,8 +399,13 @@ def check_store(t: Tables, code: str = "", items: str = "") -> str:
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     if extra:
         notes = ["이번에 함께 보낸 물건은 저장하지 않았어요. 저장하려면 \"가게에 저장해 줘\"라고 해 주세요"] + notes
+    done: dict[str, frozenset[str]] = {}  # 하나씩 안내에서 끝냈다고 적은 할 일(가게 공통은 "")
+    for (who, sid) in shop.progress:
+        done[who] = done.get(who, frozenset()) | {sid}
+    for it in shop.items:
+        done[it.name] = done.get(it.name, frozenset()) | done.get("", frozenset())
     return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes,
-                        reminders=_reminders(t, shop, day))
+                        reminders=_reminders(t, shop, day), done=done)
 
 
 def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> str:

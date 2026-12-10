@@ -288,3 +288,15 @@ def test_renew_line_hidden_when_item_is_not_subject():
     assert g._not_for_item(step, NS(item=NS(item_id="KIMCHI")))
     assert not g._not_for_item(step, NS(item=NS(item_id="LUNCHBOX")))
     assert not g._not_for_item(step, NS(item=None))
+
+
+def test_check_store_shows_progress_from_guide():
+    """하나씩 안내에서 끝낸 할 일은 가게 점검에서 다시 할 일로 나오지 않는다(QA2 #4)."""
+    t = load()
+    code = _save()
+    n = len(_plan(code).steps)
+    for i in range(1, n + 1):
+        g.guide_step(t, code, "반찬", "done", str(i))
+    out = sc.check_store(t, code)
+    assert "모두 끝냈다고 적었어요" in out or "개 끝냄" in out
+    assert "1. ✅ **" in out  # 사업자등록(가게 공통)도 끝냄 표시
