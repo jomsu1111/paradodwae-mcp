@@ -778,7 +778,7 @@ rules:
     verdict: 조건부
     reason: 건강기능식품은 온라인으로만 팔아도 건강기능식품판매업 신고가 필요해요
     steps: [HFOOD_EDU_SALE, REPORT_HFOOD_SALE, BIZ_REG]
-    sources: [HFA_6]
+    sources: [HFA_6, HFA_RULE_B1_ONLINE]
     contacts: [GU_HYGIENE, MFDS]
 
   # ── 유통형: 화장품 ──────────────────────────────────────────────────────

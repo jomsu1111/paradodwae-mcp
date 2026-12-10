@@ -64,9 +64,9 @@ def test_redo_renewable_step_moves_due(monkeypatch):
     out = g.guide_step(t, code, "반찬", "done", "2")
     assert "🔁 2. 건강진단(보건증) 받기 — 다시 했다고 적었어요(2027-12-01) (가게 공통) · 다음 기한 2028-12-01" in out
     # 한 번으로 끝나는 할 일은 다시 적지 않는다
-    g.guide_step(t, code, "반찬", "done", "1")
+    g.guide_step(t, code, "반찬", "done", "3")
     _at(monkeypatch, "2027-12-02")
-    assert "이미 끝낸 단계예요: 1. 식품위생교육 받기(2027-12-01)" in g.guide_step(t, code, "반찬", "done", "1")
+    assert "이미 끝낸 단계예요: 3. 만들 곳 마련하기(2027-12-01)" in g.guide_step(t, code, "반찬", "done", "3")
 
 
 def test_store_without_due_is_purged_after_30_days(monkeypatch):

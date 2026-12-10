@@ -72,14 +72,14 @@ def test_after_missing_from_list_counts_as_done():
 def test_done_keeps_first_date_and_undo(monkeypatch):
     t = load()
     code = _save()
-    g.guide_step(t, code, "반찬", "done", "1")
+    g.guide_step(t, code, "반찬", "done", "3")
     monkeypatch.setenv("PARADODWAE_TODAY", "2026-12-15")
-    out = g.guide_step(t, code, "반찬", "done", "식품위생교육 받기")
+    out = g.guide_step(t, code, "반찬", "done", "만들 곳 마련하기")
     assert "이미 끝낸 단계예요" in out and "2026-12-10" in out
-    out = g.guide_step(t, code, "반찬", "undo", "1")
+    out = g.guide_step(t, code, "반찬", "undo", "3")
     assert "완료를 되돌렸어요" in out
     assert _progress_rows() == []
-    assert "HYG_EDU" in _plan(code).ready
+    assert "FACILITY_SHARED_OR_SHOP" in _plan(code).ready
 
 
 def test_done_survives_fact_change():
@@ -123,7 +123,7 @@ def test_delete_item_keeps_store_scope_and_delete_store_removes_all():
 def test_purge_removes_progress(monkeypatch):
     t = load()
     code = _save()
-    g.guide_step(t, code, "반찬", "done", "1")
+    g.guide_step(t, code, "반찬", "done", "3")
     monkeypatch.setenv("PARADODWAE_TODAY", "2027-01-11")
     assert "찾지 못했어요" in g.guide_step(t, code, "반찬", "next")
     assert _progress_rows() == []

@@ -16,6 +16,7 @@ steps:
     gives: [DOC_HYG_CERT]
     penalty: "해마다 받아야 하는 위생교육을 받지 않으면 100만원 이하의 과태료예요(식품위생법 제101조 제4항)."
     penalty_sources: [PEN_FSA101_4, PEN_FSAE_B2_EDU]
+    renew: {months: 12, text: "영업을 시작한 뒤에는 영업자가 매년 3시간씩 식품위생교육을 받아요", sources: [GG_FSA41, GG_RULE52_1]}
   HEALTH_CHECK:
     title: 건강진단(보건증) 받기
     detail: 식품을 만드는 사람은 미리 받아야 해요. 보건소에서 받을 수 있어요.
@@ -134,10 +135,11 @@ steps:
     how_sources: [HFA_RULE18, HFA_RULE19, HFA_RULE5, KHFF_EDU]
     where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
     gives: [DOC_HFOOD_EDU_CERT]
+    renew: {months: 12, text: "건강기능식품판매업 영업자는 영업소별로 매년 2시간씩 안전위생교육을 받아요", sources: [HFA_13_1, HFA_RULE19_1]}
   REPORT_HFOOD_SALE:
     title: 구청에 건강기능식품판매업 신고
     detail: 온라인만 해도 영업소별로 신고해요. 약국은 빼요.
-    sources: [HFA_6]
+    sources: [HFA_6, HFA_RULE_B1_ONLINE]
     how: 정부24에서 온라인으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요(대리인은 온라인 신청이 안 돼요). 처리 기간은 총 3일이고 수수료는 방문·우편 28,000원, 전자 25,000원이에요. 신고 전에 받는 안전위생교육은 일반판매업 2시간이고, 받았으면 이수 증명서를 내요.
     how_sources: [GOV24_HFOOD_SALE, HFA_RULE5, HFA_RULE19]
     where: [{name: 정부24 건강기능식품 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000484", source: GOV24_HFOOD_SALE}]
@@ -207,8 +209,8 @@ steps:
     title: 제조업자로서 KC 인증·확인 받기
     detail: 모델마다 안전인증(인증기관), 안전확인(시험기관 시험 후 신고), 공급자적합성확인(직접 시험해 확인) 중 해당하는 것을 하고 KC 표시를 해요.
     sources: [JEONAN_5_23]
-    how: 모델마다 해당하는 제도를 확인해요. 안전인증은 출고 전에 인증기관에서 받고, 안전확인은 안전확인시험을 받은 뒤 신고하고, 공급자적합성확인은 직접 또는 제3자에게 시험을 맡겨 스스로 확인해요.
-    how_sources: [SK_MARKET_GEN, JEONAN_5_23]
+    how: 모델마다 해당하는 제도를 확인해요. 안전인증은 출고 전에 인증기관에서 받고, 안전확인은 안전확인시험을 받은 뒤 신고하고, 공급자적합성확인은 직접 또는 제3자에게 시험을 맡겨 스스로 확인하고, 전기용품이면 그 내용을 산업통상부장관에게 신고해요.
+    how_sources: [SK_MARKET_GEN, JEONAN_5_23, JEONAN_23_2]
     where:
       - {name: 제품안전정보센터 시장유통 전(생활용품 인증제도 안내), url: "https://www.safetykorea.kr/policy/b_marketGeneralIndustrial", source: SK_MARKET_GEN}
       - {name: 제품안전정보센터 제품안전 대상품목(안전인증기관 연락처), url: "https://www.safetykorea.kr/policy/targetsSafetyCert", source: SK_CERT_ORGS}
@@ -609,6 +611,7 @@ steps:
     how_sources: [HFA_RULE16_4]
     penalty: "맞춤형건강기능식품관리사를 두지 않으면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(건강기능식품에 관한 법률 제45조)."
     penalty_sources: [PEN_HFA45]
+    renew: {months: 12, text: "맞춤형건강기능식품관리사는 신규교육을 받은 날을 기준으로 매년 1회 3시간씩 보수교육을 받아요", sources: [HFA_RULE19_5_7]}
   HFOOD_CUSTOM_REPORT:
     title: 식약처에 맞춤형건강기능식품판매업 신고
     detail: 소분할 작업실과 시설을 갖추거나 소분을 맡길 곳을 정해 영업소별로 신고해요(약국은 신고하지 않아요).
