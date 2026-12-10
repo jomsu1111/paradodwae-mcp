@@ -346,9 +346,10 @@ steps:
     title: 판매용으로 정식 수입신고
     detail: 팔 물건은 자가사용 면세(150달러 이하)나 목록통관으로 들여오면 안 돼요. 관세·부가세를 내고 세관에 신고해요.
     sources: [CUSTOMS_241]
-    how: 판매할 물품은 개인 사용분에만 되는 목록통관·면세를 받을 수 없어서, 세관에 수입신고를 하고 관세·부가세를 내요. 목록통관이 안 되는 물품은 관세사를 통해 세관장에게 수입신고해요. 자가사용으로 통관한 물건을 국내에서 팔면 처벌받아요.
-    how_sources: [CUSTOMS_SPECIAL, CUSTOMS_DIRECT_FAQ, CUSTOMS_241]
+    how: 판매할 물품은 개인 사용분에만 되는 목록통관·면세를 받을 수 없어서, 세관에 수입신고를 하고 관세·부가세를 내요. 목록통관이 안 되는 물품은 수입신고를 해야 하고, 신고는 관세사나 자가통관업체(화주)가 관세청 UNI-PASS로 해요. 자가사용으로 통관한 물건을 국내에서 팔면 처벌받아요.
+    how_sources: [CUSTOMS_SPECIAL, CUSTOMS_IMPORT_GUIDE, CUSTOMS_DIRECT_FAQ, CUSTOMS_241]
     where:
+      - {name: 관세청 수입 통관 안내(수입신고 방법·신고자), url: "https://www.customs.go.kr/kcs/cm/cntnts/cntntsView.do?mi=2819&cntntsId=817", source: CUSTOMS_IMPORT_GUIDE}
       - {name: 관세청 UNI-PASS(국가관세종합정보시스템), url: "https://unipass.customs.go.kr/", source: CUSTOMS_UNIPASS}
       - {name: 관세청 특송물품 통관 안내, url: "https://www.customs.go.kr/kcs/cm/cntnts/cntntsView.do?mi=2821&cntntsId=819", source: CUSTOMS_SPECIAL}
     gives: [DOC_CUSTOMS_DECL]
