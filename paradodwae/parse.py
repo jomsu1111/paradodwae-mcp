@@ -158,6 +158,9 @@ def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
     return False
 
 
+OEM = "위탁 제조(OEM)"
+_RESOLD = {"사입", "위탁판매", "내가 쓰던 물건"}
+_GAVE_UP = ("비싸서", "비싸", "려다", "려고했", "할까", "포기", "돈이없", "대신직접")
 _SELF_MADE = ("직접", "집에서", "혼자", "손수", "제가만", "제가구", "내가만", "내가구")  # 이런 말이 있으면 약한 별칭(우리 브랜드)을 맡겨 만든 것으로 보지 않는다
 
 
@@ -175,6 +178,9 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
             for a in aliases
         ]
         hits = [h for h in _find(t, norm, weak) if not _by_others(fact, norm, h)]
+    keys = {h.key for h in hits}
+    if OEM in keys and (keys & _RESOLD or (any(w in norm for w in _SELF_MADE) and any(w in norm for w in _GAVE_UP))):
+        hits = [h for h in hits if h.key != OEM]  # "OEM으로 만든 제품을 사입", "맡기면 비싸서 집에서 직접"
     out: list[str] = []
     for h in hits:
         if h.key not in out:
@@ -204,11 +210,11 @@ def labeled_answers(t: Tables, message: str) -> tuple[dict[str, str], str]:
     return found, "/".join(rest)
 
 
-_YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "ㅇㅇ", "붙어있어요", "붙어있음")
-_NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "아니", "아니오", "안붙어있어요")
+_YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "ㅇㅇ", "붙어있어요", "붙어있음", "받았어요", "받았음", "받았습니다")
+_NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "아니", "아니오", "안", "못")
 
 
-_UNSURE = ("모르", "모름", "몰라", "못했", "못함", "같은데", "같아", "듯", "확실", "아마", "글쎄")
+_UNSURE = ("모르", "모름", "몰라", "못했", "못함", "같은데", "같아", "듯", "확실", "아마도", "글쎄")
 
 
 def _loose_value(fact: Fact, raw: str, raw_text: str = "") -> list[str]:
@@ -217,9 +223,9 @@ def _loose_value(fact: Fact, raw: str, raw_text: str = "") -> list[str]:
     if any(u in raw for u in _UNSURE):
         return []
     first = normalize((raw_text or "").split()[0]) if (raw_text or "").split() else raw
-    for words, key in ((_YES, "있음"), (_NO, "없음")):
-        if first.rstrip(".!~") in words:
-            hit = [v for v in names if normalize(v).endswith(key)]
+    for words, keys in ((_YES, ("있음", "받음")), (_NO, ("없음",))):
+        if first.rstrip(".!~,") in words:
+            hit = [v for v in names if normalize(v).endswith(keys)]
             if len(hit) == 1:
                 return hit
     hit = [v for v in names if len(raw) >= 2 and raw in normalize(v)]
