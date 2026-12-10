@@ -128,6 +128,10 @@ steps:
     sources: [HFA_13, HFA_RULE19]
     penalty: "안전위생교육을 받지 않으면 300만원 이하의 과태료예요(건강기능식품에 관한 법률 제47조)."
     penalty_sources: [PEN_HFA47]
+    how: "식약처가 정한 위탁기준을 갖춘 교육전문기관(학교, 건강기능식품 관련 비영리법인, 등록 소비자단체)에서 2시간 받아요. 한국건강기능식품협회 교육센터에서 온라인으로 신청할 수 있고, 영업을 하려는 사람은 영업 시작 전에 미리 받아요. 받은 뒤 교육 증명서를 영업신고 서류로 내요."
+    how_sources: [HFA_RULE18, HFA_RULE19, HFA_RULE5, KHFF_EDU]
+    where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
+    gives: [DOC_HFOOD_EDU_CERT]
   REPORT_HFOOD_SALE:
     title: 구청에 건강기능식품판매업 신고
     detail: 온라인만 해도 영업소별로 신고해요. 약국은 빼요.
@@ -259,30 +263,49 @@ steps:
     renew: {months: 12, text: "영업을 시작한 뒤에는 매년 3시간씩 위생교육을 받아요", sources: [IMPFOOD_RULE23]}
     penalty: "위생교육을 받지 않으면 100만원 이하의 과태료예요(수입식품안전관리 특별법 제46조)."
     penalty_sources: [PEN_IMP46_3]
+    how: "식약처가 지정한 위생교육기관(한국식품산업협회, 한국건강기능식품협회, 한국식품안전협회) 중 한 곳에서 온라인으로 받아요. 영업등록 전에 4시간 받고, 받은 교육이수증을 영업등록 신청 서류로 내요."
+    how_sources: [IMPFOOD_RULE23, IMPFOOD_RULE16, MFDS_GJ_EDU, KHFF_EDU]
+    where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
   REGISTER_FOOD_AGENCY:
     title: 식약처(지방청)에 수입식품등 인터넷 구매대행업 등록
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
     penalty: "등록 없이 영업하면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
     penalty_sources: [PEN_IMP42]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 영업등록을 신청해요. 처리 기간은 총 3일이고 수수료는 1건당 28000원이에요. 교육이수증을 미리 받았다면 등록 서류로 내요."
+    how_sources: [GOV24_IMPFOOD_REG]
+    where: [{name: 정부24 수입식품등 영업등록 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000059", source: GOV24_IMPFOOD_REG}]
+    after: [FOOD_IMPORT_EDU]
+    after_sources: [GOV24_IMPFOOD_REG, IMPFOOD_RULE16]
   REGISTER_FOOD_IMPORT:
     title: 식약처(지방청)에 수입식품등 수입·판매업 등록
     detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
     sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_2]
     penalty: "등록 없이 영업하면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
     penalty_sources: [PEN_IMP42]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 영업등록을 신청해요. 처리 기간은 총 3일이고 수수료는 1건당 28000원이에요. 교육이수증을 미리 받았다면 등록 서류로 내요."
+    how_sources: [GOV24_IMPFOOD_REG]
+    where: [{name: 정부24 수입식품등 영업등록 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000059", source: GOV24_IMPFOOD_REG}]
+    after: [FOOD_IMPORT_EDU]
+    after_sources: [GOV24_IMPFOOD_REG, IMPFOOD_RULE16]
   FOOD_AGENCY_DECLARE:
     title: 주문마다 통관 전에 구매대행 수입신고
     detail: 지방식약청에 구매대행 수입신고서를 내요. 한글 표시사항은 생략할 수 있어요.
     sources: [IMPFOOD_20, IMPFOOD_RULE27]
     penalty: "수입신고 없이 들여오면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
     penalty_sources: [PEN_IMP42]
+    how: "관세청 유니패스에서 온라인으로 하거나 방문·우편으로 구매대행 수입신고를 해요. 따로 내는 서류와 수수료는 없고, 서류검사는 식품이 총 2일, 축산물이 총 3일 걸려요. 도착예정일 5일 전부터 미리 신고할 수 있어요."
+    how_sources: [GOV24_IMPFOOD_AGENCY_DECL]
+    where: [{name: 정부24 인터넷 구매대행 수입식품등의 수입신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000034", source: GOV24_IMPFOOD_AGENCY_DECL}, {name: 관세청 UNI-PASS(국가관세종합정보시스템), url: "https://unipass.customs.go.kr/", source: CUSTOMS_UNIPASS}]
   FOOD_IMPORT_DECLARE:
     title: 들여올 때마다 식약처 수입신고
     detail: 한글 표시가 된 포장지(또는 스티커)를 갖춰 신고하고, 검사에 맞아야 팔 수 있어요.
     sources: [IMPFOOD_20, IMPFOOD_RULE27]
     penalty: "수입신고 없이 들여오면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(수입식품안전관리 특별법 제42조)."
     penalty_sources: [PEN_IMP42]
+    how: "정부24 안내 기준으로 인터넷·방문·우편으로 신고해요. 수수료는 없고, 서류검사는 총 2일 걸려요. 한글표시가 된 포장지(또는 한글표시 내용이 적힌 서류)와 수입식품 사진을 내고, 도착예정일 5일 전부터 미리 신고할 수 있어요."
+    how_sources: [GOV24_IMPFOOD_DECL, IMPFOOD_RULE27]
+    where: [{name: 정부24 수입식품등의 수입신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14710000033", source: GOV24_IMPFOOD_DECL}]
   FOOD_IMPORT_KEEP:
     title: 수입신고확인증·신고필증 2년 보관
     detail: 지방식품의약품안전청이 내준 수입신고확인증과 세관이 내준 신고필증을 발급일부터 2년 보관해요.
@@ -371,20 +394,32 @@ steps:
     title: 세무서에서 주류 판매업면허 받기
     detail: 판매장마다 시설기준을 갖춰 받아요. 면허가 있어도 온라인·앱으로는 팔 수 없어요.
     sources: [LIQUOR_5, LIQUOR_MAIL]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 신청하고, 판매장마다 시설기준을 갖춰 관할 세무서장에게 면허를 받아요. 임대차계약서 사본 같은 서류를 내요."
+    how_sources: [GOV24_LIQUOR_SALE, LIQUOR_5]
+    where: [{name: 정부24 주류판매업 면허신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=12100000262", source: GOV24_LIQUOR_SALE}]
   PET_BREED_LICENSE:
     title: 구청에서 동물생산업 허가 받기
     detail: 반려동물을 번식시켜 팔려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
     sources: [ANIMAL_69, ANIMAL_RULE38]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 허가를 신청해요. 처리 기간은 총 15일이고 수수료는 1건당 10,000원이에요. 영업장의 시설 명세 및 배치도, 인력 현황, 사업계획서를 내요."
+    how_sources: [GOV24_PET_BREED, ANIMAL_69]
+    where: [{name: 정부24 동물생산업 허가 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15430000034", source: GOV24_PET_BREED}]
   PET_SALE_LICENSE:
     title: 구청에서 동물판매업 허가 받기
     detail: 반려동물을 사서 되팔거나 분양을 중개하려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
     sources: [ANIMAL_69, ANIMAL_RULE38]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 허가를 신청해요. 처리 기간은 총 15일이고 수수료는 건별 1만원이에요. 영업장의 시설 명세 및 배치도, 인력 현황, 사업계획서를 내요."
+    how_sources: [GOV24_PET_SALE, ANIMAL_69]
+    where: [{name: 정부24 동물판매업(일반) 허가 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15410000004", source: GOV24_PET_SALE}]
   LIVESTOCK_PROC_PERMIT:
     title: 식육가공업 허가 또는 식육즉석판매가공업 신고
     detail: 택배·도매로 널리 팔려면 작업장 시설을 갖춰 시·도에 식육가공업 허가를, 정육점처럼 고기를 팔며 손님에게 직접 팔려면 구청에 식육즉석판매가공업 신고를 해요.
     sources: [LPA_22_24]
     penalty: "식육가공업 허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조). 식육즉석판매가공업을 신고 없이 하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(같은 조)."
     penalty_sources: [PEN_LPA45_1, PEN_LPA45_6]
+    how: "택배·도매로 팔 식육가공업은 정부24 '축산물 영업허가'로 허가를 신청해요(처리 기간 총 8일, 수수료 인터넷 신청 9천원, 방문 1만원). 정육점처럼 직접 파는 식육즉석판매가공업은 정부24 '축산물 영업신고'로 신고해요(처리 기간 총 3일)."
+    how_sources: [GOV24_LPA_PERMIT, GOV24_LPA_REPORT, LPA_22_24]
+    where: [{name: 정부24 축산물 영업허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000123", source: GOV24_LPA_PERMIT}, {name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   SLAUGHTER_HOUSE:
     title: 허가받은 도축장에서 도축하기
     detail: 직접 기른 가축도 집이나 농장에서 잡아 팔 수 없어요. 도축장에 맡겨 도축·검사를 받아요.
@@ -397,30 +432,46 @@ steps:
     sources: [LPA_ENF21_TYPES, LPA_22_24]
     penalty: "허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_1]
+    how: "정부24 '축산물 영업허가'로 허가를 신청해요(접수는 시·도지사 또는 시장·군수·구청장). 처리 기간은 총 8일이고 수수료는 인터넷 신청 9천원, 방문 1만원이에요. 작업장의 시설내역 및 배치도를 내요."
+    how_sources: [GOV24_LPA_PERMIT, LPA_ENF21_TYPES, LPA_22_24]
+    where: [{name: 정부24 축산물 영업허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000123", source: GOV24_LPA_PERMIT}]
   MILK_SALE_REPORT:
     title: 우유류판매업 신고(마시는 우유류를 전문으로 팔 때)
     detail: 우유처럼 바로 마시는 유가공품을 전문으로 팔면 구청에 신고해요. 치즈·버터만 팔면 해당하지 않아요.
     sources: [LPA_ENF21_TYPES, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_6]
+    how: "정부24 '축산물 영업신고'(축산물판매업 신고)로 온라인이나 방문·팩스·우편으로 신고해요. 처리 기간은 총 3일이고 수수료는 1건당 10,000원(온라인 신청시 9천원)이에요."
+    how_sources: [GOV24_LPA_REPORT, LPA_ENF21_TYPES]
+    where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   MEAT_SALE_REPORT:
     title: 구청에 식육판매업 신고
     detail: 고기를 보관할 냉장·냉동 시설 등 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_6]
+    how: "정부24 '축산물 영업신고'로 온라인이나 영업장이 있는 시·군·구에 방문·팩스·우편으로 신고해요. 처리 기간은 총 3일이고 수수료는 1건당 10,000원(온라인 신청시 9천원)이에요."
+    how_sources: [GOV24_LPA_REPORT, LPA_22_24]
+    where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
+    gives: [DOC_REPORT_CERT]
   EGG_SALE_REPORT:
     title: 구청에 식용란수집판매업 신고
     detail: 달걀을 사서 파는 영업이에요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_EGG, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_6]
+    how: "정부24 '축산물 영업신고'(축산물판매업 신고)로 온라인이나 방문·팩스·우편으로 신고해요. 처리 기간은 총 3일이고 수수료는 1건당 10,000원(온라인 신청시 9천원)이에요."
+    how_sources: [GOV24_LPA_REPORT, LPA_ENF21_SALE_KINDS]
+    where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   EGG_FARM_REPORT:
     title: 구청에 식용란수집판매업 신고
     detail: 직접 낳은 달걀이라도 소비자에게 팔면 해요. 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_ENF21_EGG_OWN, LPA_22_24]
     penalty: "신고 없이 영업하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(축산물 위생관리법 제45조)."
     penalty_sources: [PEN_LPA45_6]
+    how: "정부24 '축산물 영업신고'(축산물판매업 신고)로 온라인이나 방문·팩스·우편으로 신고해요. 처리 기간은 총 3일이고 수수료는 1건당 10,000원(온라인 신청시 9천원)이에요."
+    how_sources: [GOV24_LPA_REPORT, LPA_ENF21_SALE_KINDS]
+    where: [{name: 정부24 축산물 영업신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000128", source: GOV24_LPA_REPORT}]
   EGG_GRADING:
     title: 식용란선별포장업소에서 선별·포장하기
     detail: 가정에 가는 달걀은 선별포장업소에 맡겨 선별·포장해요. 동물복지·유기 인증과 안전관리인증(HACCP)을 함께 받았거나, 농장식별번호가 있는 닭 1만 마리 이하 농가가 안전관리인증을 받으면(낳은 달걀 10% 이상을 직접 검란해 6개월 이상 기록하면 인증으로 갈음) 직접 선별·포장해 팔 수 있어요. 동물복지 인증 농가는 소비자 직거래일 때만이에요.
@@ -429,6 +480,9 @@ steps:
     title: 시·군·구에 양봉농가 등록
     detail: 꿀벌을 길러 꿀 등을 생산해 파는 농가는 등록해요.
     sources: [BEE_13]
+    how: "정부24 안내에는 인터넷 신청이 없어서 시·군·구청에 방문·팩스·우편으로 등록해요. 사육시설이 등록 기준을 갖췄다는 서류·사진과 사업장 도면·전경 사진을 내요."
+    how_sources: [GOV24_BEE_REG, BEE_13]
+    where: [{name: 정부24 양봉농가 등록신청·변경신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15430000190", source: GOV24_BEE_REG}]
   KIDS_AGE:
     title: 사용연령에 맞는 어린이에게만 팔기
     detail: 안전기준이 사용연령을 정한 어린이제품은 그 연령에 맞지 않는 어린이에게 팔면 안 돼요. 상품 페이지에 사용연령을 적어요.
@@ -444,6 +498,10 @@ steps:
     sources: [MDA_17, MDA_RULE38, MDA_55, IVD_RULE54]
     penalty: "신고 없이 의료기기 판매업을 하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(의료기기법 제52조)."
     penalty_sources: [PEN_MDA52]
+    how: "정부24에서 온라인(본인만 가능)으로 하거나 영업소가 있는 시·군·구에 방문·우편으로 신고해요. 처리 기간은 총 3일이고 수수료는 전자 9,000원, 방문·우편 10,000원이에요. 따로 낼 서류는 없어요."
+    how_sources: [GOV24_MDA_SALE, MDA_17]
+    where: [{name: 정부24 의료기기 판매(임대)업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000514", source: GOV24_MDA_SALE}]
+    gives: [DOC_REPORT_CERT]
   MEDDEV_BUY_LEGIT:
     title: 허가받은 의료기기를 정식 업체에서만 사기
     detail: 제조업자·수입업자·판매업자에게서만 사고, 허가·인증·신고된 제품인지와 사용기한이 지나지 않았는지 확인해요.
@@ -456,16 +514,25 @@ steps:
     sources: [MDA_6_15, MDA_26]
     penalty: "허가·인증·신고를 받지 않은 의료기기를 팔 목적으로 만들거나 들여오면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(의료기기법 제51조)."
     penalty_sources: [PEN_MDA51]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 제조업 허가를 신청해요. 처리 기간은 총 25일이고 수수료는 전자 144,000원, 방문·우편 160,000원이에요. 이 허가는 업 허가이고, 제품마다 받는 허가·인증·신고는 따로 해요."
+    how_sources: [GOV24_MDA_MFG, MDA_6_15, MDA_26]
+    where: [{name: 정부24 의료기기 제조(수입)업 허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000501", source: GOV24_MDA_MFG}]
   MEDDEV_IMPORT_PERMIT:
     title: 식약처 의료기기 수입업 허가와 제품 수입허가·인증·신고
     detail: 의료기기를 들여와 팔려면 수입업 허가를 받고, 제품마다 수입허가·인증을 받거나 신고해야 해요.
     sources: [MDA_6_15, MDA_26]
     penalty: "허가·인증·신고를 받지 않은 의료기기를 팔 목적으로 만들거나 들여오면 5년 이하의 징역 또는 5천만원 이하의 벌금이에요(의료기기법 제51조)."
     penalty_sources: [PEN_MDA51]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 수입업 허가를 신청해요. 처리 기간은 총 25일이고 수수료는 전자 144,000원, 방문·우편 160,000원이에요. 이 허가는 업 허가이고, 제품마다 받는 허가·인증·신고는 따로 해요."
+    how_sources: [GOV24_MDA_MFG, MDA_6_15, MDA_26]
+    where: [{name: 정부24 의료기기 제조(수입)업 허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000501", source: GOV24_MDA_MFG}]
   QUASI_MFG_REPORT:
     title: 식약처 의약외품 제조업 신고와 품목허가·신고
     detail: 시설기준을 갖춰 제조업 신고를 하고, 품목마다 허가를 받거나 신고해요.
     sources: [PHARM_31_42]
+    how: "정부24에서 온라인으로 하거나 방문·우편으로 의약외품 제조업 신고를 해요. 처리 기간은 총 15일이고 수수료는 의약품 등의 허가 등에 관한 수수료 규정 별표 1에 따라요. 제조관리자 자격을 확인할 서류(또는 제조관리자 승인서)를 내요."
+    how_sources: [GOV24_QUASI_MFG, PHARM_31_42]
+    where: [{name: 정부24 의약외품제조업 (변경)신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14700000285", source: GOV24_QUASI_MFG}]
   QUASI_IMPORT_REPORT:
     title: 식약처 의약외품 수입업 신고와 품목허가·신고
     detail: 수입업 신고를 하고, 품목마다 허가를 받거나 신고해요.
@@ -480,6 +547,7 @@ steps:
     gives: [DOC_HFOOD_EDU_CERT]
     penalty: "안전위생교육을 받지 않으면 300만원 이하의 과태료예요(건강기능식품에 관한 법률 제47조)."
     penalty_sources: [PEN_HFA47]
+    where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
   HFOOD_MFG_PERMIT:
     title: 식약처에 건강기능식품제조업 허가 받기
     detail: 작업장을 다른 용도 시설과 분리하고 품질관리인을 둔 뒤 영업소마다 허가를 받아요.
@@ -514,6 +582,7 @@ steps:
     gives: [DOC_HFOOD_EDU_CERT]
     penalty: "안전위생교육을 받지 않으면 300만원 이하의 과태료예요(건강기능식품에 관한 법률 제47조)."
     penalty_sources: [PEN_HFA47]
+    where: [{name: 한국건강기능식품협회 건강기능식품·수입식품 위생교육센터, url: "https://edu.khff.or.kr/", source: KHFF_EDU}]
   HFOOD_CUSTOM_MANAGER:
     title: 맞춤형건강기능식품관리사 두기
     detail: 의사·치과의사·한의사·간호사·약사·한약사·영양사 중 1명 이상을 영업소마다 두고, 영업자 본인이 자격자면 본인이 맡아도 돼요.
@@ -545,16 +614,25 @@ steps:
     title: 식약처가 수입을 허용한 나라·지역인지 확인하기
     detail: 고기·알·우유 같은 축산물과 동물성 식품은 식약처가 수입위생요건을 고시한 나라·지역에서만 들여올 수 있어요. 동물의 살·알 같은 생산물은 가축전염병 예방법에 따른 검역도 받아요.
     sources: [IMPFOOD_11, ANIMAL_DISEASE_31]
+    how: "수입식품정보마루의 '축산물/동물성 식품 수입허용국가' 메뉴에서 고시 별표(수입허용국가·수입위생요건)를 열어, 들여오려는 나라와 품목이 목록에 있는지 먼저 확인해요. 고시한 나라·지역이 아니면 수입할 수 없어요."
+    how_sources: [IMPFOOD_11, IMPFOOD_MARU_ALLOW]
+    where: [{name: 수입식품정보마루 축산물/동물성 식품 수입허용국가, url: "https://impfood.mfds.go.kr/CFBDD04F01", source: IMPFOOD_MARU_ALLOW}]
   IMPORT_EXPORT_CERT:
     title: 수출국 정부가 발급한 수출 위생증명서 갖추기
     detail: 축산물·동물성 식품을 수입신고할 때 수출 위생증명서를 붙여야 해요. 공급처에 미리 요청해요.
     sources: [IMPFOOD_11, IMPFOOD_RULE27_8]
+    how: "수출국 정부가 발급한 수출 위생증명서를 공급처에 미리 요청해 받아요. 수입신고 때 내야 하는 서류 목록은 수입식품정보마루 '증명서제출' 메뉴에서 볼 수 있어요."
+    how_sources: [IMPFOOD_11, IMPFOOD_RULE27_8, IMPFOOD_MARU_CERT]
+    where: [{name: 수입식품정보마루 증명서제출, url: "https://impfood.mfds.go.kr/CFCII04F01", source: IMPFOOD_MARU_CERT}]
   EGGPROC_PERMIT:
     title: 알가공업 허가 또는 즉석판매제조·가공업 신고
     detail: 택배·도매로 널리 팔려면 작업장 시설을 갖춰 시·도에 알가공업 허가를, 만든 곳에서 소비자에게만 직접 팔려면 구청에 즉석판매제조·가공업 신고를 해요.
     sources: [LPA_22_24, LPA_ENF21_SALE_KINDS, FSA_RULE_B15, FSA_ENF21]
     penalty: "알가공업 허가 없이 영업하면 10년 이하의 징역 또는 1억원 이하의 벌금이에요(축산물 위생관리법 제45조). 즉석판매제조·가공업을 신고 없이 하면 3년 이하의 징역 또는 3천만원 이하의 벌금이에요(식품위생법 제97조)."
     penalty_sources: [PEN_LPA45_1, PEN_FSA97]
+    how: "택배·도매로 팔 알가공업은 정부24 '축산물 영업허가'로 허가를 신청해요(처리 기간 총 8일, 수수료 인터넷 신청 9천원, 방문 1만원). 만든 곳에서 소비자에게만 팔면 정부24 '식품영업 신고'로 즉석판매제조·가공업 신고를 해요."
+    how_sources: [GOV24_LPA_PERMIT, LPA_ENF21_SALE_KINDS, GOV24_FOOD_REPORT]
+    where: [{name: 정부24 축산물 영업허가, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13800000123", source: GOV24_LPA_PERMIT}, {name: 정부24 식품영업 신고, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000021&tp_seq=11", source: GOV24_FOOD_REPORT}]
   SELF_QUALITY_JUKSEOK:
     title: 자가품질검사 해당 여부 확인하기(즉석판매제조·가공업)
     detail: 즉석판매제조·가공업은 별표 12 나목에 적힌 식품유형(도시락·김밥류, 두부·묵, 소스, 알가공품 등)만 9개월마다 1회 이상 검사해요. 내 제품이 그 유형인지 식약처에 확인하고, 기록은 2년 보관해요.
