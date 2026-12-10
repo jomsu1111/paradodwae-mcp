@@ -193,12 +193,28 @@ def labeled_answers(t: Tables, message: str) -> tuple[dict[str, str], str]:
             continue
         raw = normalize(m.group(2))
         exact = [v for v in fact.values if normalize(v) == raw]
-        vals = exact or fact_values(t, fact, m.group(2))
+        vals = exact or fact_values(t, fact, m.group(2)) or _loose_value(fact, raw)
         if vals:
             found[fact.name] = _combine(fact, vals)
         else:
             rest.append(seg)
     return found, "/".join(rest)
+
+
+_YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "ㅇㅇ", "붙어있")
+_NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "안붙", "아니")
+
+
+def _loose_value(fact: Fact, raw: str) -> list[str]:
+    """되물음 답이 값 이름과 딱 맞지 않을 때: "있어요"/"없어요", 또는 값 이름 한 개에만 들어 있는 말("직구")."""
+    names = list(fact.values)
+    for words, key in ((_YES, "있음"), (_NO, "없음")):
+        if raw.startswith(words):
+            hit = [v for v in names if normalize(v).endswith(key)]
+            if len(hit) == 1:
+                return hit
+    hit = [v for v in names if len(raw) >= 2 and raw in normalize(v)]
+    return hit if len(hit) == 1 else []
 
 
 def _param_values(t: Tables, fact: Fact, value: str) -> list[str]:

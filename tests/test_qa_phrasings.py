@@ -122,3 +122,14 @@ def test_oem_not_asked_when_source_unstated():
 def test_oem_source_question_lists_oem_case():
     out = check_sale("화장품 팔래요", item="크림", category="화장품")
     assert "위탁 제조(OEM)" in out and "화장품책임판매업 등록" in out
+
+
+def test_labeled_answer_everyday_words():
+    """되물음에 '있어요'·'직구'처럼 답해도 그 칸 값으로 읽는다. 겹치는 말('위탁')은 고르지 않는다."""
+    from paradodwae.parse import labeled_answers
+    from paradodwae.tables import load
+    t = load()
+    assert labeled_answers(t, "KC 표시: 있어요")[0] == {"kc": "있음"}
+    assert labeled_answers(t, "KC 표시: 없어요")[0] == {"kc": "없음"}
+    assert labeled_answers(t, "어디서 얻나: 직구")[0] == {"source": "직구한 물건"}
+    assert labeled_answers(t, "어디서 얻나: 위탁")[0] == {}
