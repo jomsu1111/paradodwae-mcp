@@ -1,0 +1,163 @@
+# 시연·채점용 시나리오. args는 에이전트가 실제로 넘길 칸(원문 + 품목·분류). expect는 출력에 반드시 들어 있어야 하는 문자열들.
+# 골든 출력은 tests/golden/<id>.txt (scripts/run_scenarios.py --update로 갱신)
+scenarios:
+  - id: S1
+    title: 집 주방 반찬 → 팔 수 없음 + 다른 길
+    tool: check_sale
+    args: {message: "엄마가 집에서 만든 반찬을 스마트스토어에서 팔고 싶어요"}
+    expect: ["판정: 팔 수 없음", "다르게 하면: 공유주방에서 만들면 → 조건부", "별표 14"]
+  - id: S2
+    title: 공유주방 반찬 택배 → 즉석판매제조·가공업
+    tool: check_sale
+    args: {message: "공유주방을 빌려서 만든 반찬을 스마트스토어로 택배 판매하려고요"}
+    expect: ["판정: 조건부", "즉석판매제조·가공업 신고", "통신판매업 신고", "제품마다 표시사항"]
+  - id: S3
+    title: 반찬 식당 납품 → 식품제조·가공업
+    tool: check_sale
+    args: {message: "공유주방에서 만든 반찬을 동네 식당에 납품하려고요"}
+    expect: ["판정: 조건부", "식품제조·가공업 등록", "품목제조보고"]
+  - id: S4
+    title: 건고추 그대로 → 팔 수 있음
+    tool: check_sale
+    args: {message: "우리 밭에서 키운 건고추를 그대로 스마트스토어에서 팔래요"}
+    expect: ["판정: 팔 수 있음", "통신판매업 신고", "원산지 표시"]
+  - id: S5
+    title: 고춧가루 당근 → 어디서 빻는지에 따라
+    tool: check_sale
+    args: {message: "직접 키운 고추로 고춧가루 만들어서 당근에서 팔래요"}
+    expect: ["이렇게 이해했어요: 고춧가루", "질문: 1) 어디서 만드나요", "공유주방·영업장: 조건부"]
+  - id: S5b
+    title: 고춧가루 공유주방 당근 → 조건부 영업신고
+    tool: check_sale
+    args: {message: "직접 키운 고추를 공유주방에서 빻아서 고춧가루로 당근에서 팔래요"}
+    expect: ["판정: 조건부", "즉석판매제조·가공업 신고", "다르게 하면: 그대로 팔면 → 팔 수 있음"]
+  - id: S6
+    title: 고추(손댄 정도 모름) → 질문 + 경우별 결과
+    tool: check_sale
+    args: {message: "농장에서 키운 고추 팔고 싶어요", item: "고추", category: "농산물"}
+    expect: ["질문: 1) 그대로 파나요", "건조·절임: 팔 수 있음", "분쇄·착즙·조리·혼합양념:"]
+  - id: S7
+    title: 무농약 표현(인증 없음) → 경고
+    tool: check_sale
+    args: {message: "무농약으로 키운 고추를 말려서 스마트스토어에 팔래요", item: "고추", category: "농산물"}
+    expect: ["판정: 조건부", "쓰면 안 되는 표현: \"무농약\"", "제30조"]
+  - id: S8
+    title: 멸치볶음 표시사항 → 대두·밀·땅콩
+    tool: make_food_label
+    args: {message: "멸치볶음 라벨 만들어 줘", product_name: "멸치볶음", ingredients: "멸치, 간장, 물엿, 땅콩, 깨", weight: "200g", storage: "냉장 보관"}
+    expect: ["알레르기 유발물질: 땅콩, 대두, 밀 함유", "원재료명: 멸치, 간장, 물엿, 땅콩, 깨"]
+  - id: D1
+    title: 위탁판매 보조배터리, KC 있음 → 팔 수 있음 + 인증 정보 게시
+    tool: check_sale
+    args: {message: "도매매에서 보조배터리 위탁판매로 스마트스토어에 올리려고요. KC 인증 있대요", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 있음", "KC 인증 정보 올리기", "제9조제4항"]
+  - id: D2
+    title: 사입 충전기, KC 없음 → 팔 수 없음
+    tool: check_sale
+    args: {message: "도매시장에서 사입한 충전기인데 KC 마크가 없어요. 쿠팡에 팔아도 되나요?", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 없음", "KC 표시가 없으면", "제10조"]
+  - id: D3
+    title: 원두 소분 → 식품소분업 신고
+    tool: check_sale
+    args: {message: "원두를 대용량으로 사입해서 공유주방에서 200g씩 소분해 스마트스토어에 팔래요", category: "가공식품 유통"}
+    expect: ["판정: 조건부", "식품소분업 신고", "다르게 하면: 그대로 팔면 → 팔 수 있음"]
+  - id: D4
+    title: 영양제 위탁판매 → 건강기능식품판매업 신고
+    tool: check_sale
+    args: {message: "유산균 영양제를 위탁판매로 팔아 보려고요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 조건부", "건강기능식품판매업 신고"]
+  - id: D5
+    title: 가품 위탁판매 → 상표권 침해
+    tool: check_sale
+    args: {message: "레플리카 운동화 위탁판매로 팔아도 될까요? KC는 상관없는 제품이에요", item: "운동화", category: "전기·생활용품", kc_target: "대상 아님"}
+    expect: ["판정: 팔 수 없음", "상표권 침해", "제108조"]
+  - id: O1
+    title: 가습기 해외 구매대행, KC 없음 → 특례로 팔 수 있음 + 고지
+    tool: check_sale
+    args: {message: "타오바오 구매대행으로 가습기 스마트스토어에 올릴래요. KC는 없어요", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 있음", "구매대행 고지", "제35조"]
+  - id: O2
+    title: 어린이 장난감 구매대행, KC 없음 → 팔 수 없음
+    tool: check_sale
+    args: {message: "아이 장난감 구매대행인데 KC가 없어요", item: "장난감", category: "어린이제품", kc_target: "대상"}
+    expect: ["판정: 팔 수 없음", "제30조"]
+  - id: O3
+    title: 일본 과자 직수입 → 수입·판매업 등록 + 수입신고
+    tool: check_sale
+    args: {message: "일본 과자 직수입해서 스마트스토어에 팔래요", item: "일본 과자", category: "가공식품 유통"}
+    expect: ["판정: 조건부", "수입·판매업 등록", "판매용으로 정식 수입신고"]
+  - id: O4
+    title: 직구 되팔기(처음부터 판매 목적) → 팔 수 없음
+    tool: check_sale
+    args: {message: "아마존에서 직구한 이어폰 처음부터 되팔려고 샀어요", item: "이어폰", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 없음", "관세법", "관세청 고객지원센터(125)"]
+  - id: P1
+    title: 직구 전자제품 1년 안에 중고 판매 → 팔 수 없음(전파법)
+    tool: check_sale
+    args: {message: "아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇달 전에 받았어요 당근에 팔래요", item: "블루투스 이어폰", category: "전기·생활용품", power: "충전식"}
+    expect: ["판정: 팔 수 없음", "1년 안에", "별표 6의2"]
+  - id: P2
+    title: 남은 영양제 중고 판매 → 팔 수 없음
+    tool: check_sale
+    args: {message: "먹다 남은 유산균 영양제 당근에 팔아도 돼요?", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["판정: 팔 수 없음", "판매업 신고"]
+  - id: P3
+    title: 콘택트렌즈 중고 판매 → 팔 수 없음
+    tool: check_sale
+    args: {message: "콘택트렌즈 남은 거 중고로 팔래요"}
+    expect: ["판정: 팔 수 없음", "제12조제5항"]
+  - id: P4
+    title: 콘서트 티켓 웃돈 상습 판매 → 팔 수 없음(공연법)
+    tool: check_sale
+    args: {message: "콘서트 티켓 웃돈 붙여서 계속 팔래요"}
+    expect: ["판정: 팔 수 없음", "공연법 제4조의2"]
+  - id: P5
+    title: 직접 담근 술 판매 → 팔 수 없음(주류 제조면허)
+    tool: check_sale
+    args: {message: "담금주 만들어서 팔래요"}
+    expect: ["판정: 팔 수 없음", "주류 제조면허"]
+  - id: P6
+    title: 집에서 낳은 강아지 분양 → 동물생산업 허가
+    tool: check_sale
+    args: {message: "우리 강아지가 낳은 새끼 분양하려고요", category: "판매 제한 품목"}
+    expect: ["판정: 조건부", "동물생산업 허가"]
+  - id: P7
+    title: 쓰려고 직구한 화장품 되팔기 → 팔 수 없음
+    tool: check_sale
+    args: {message: "직구한 화장품 써보니 안맞아서 팔래요", item: "화장품", category: "화장품"}
+    expect: ["판정: 팔 수 없음", "제16조제1항제1호"]
+  - id: P8
+    title: KC 없는 쓰던 전기난로 한 번 처분 → 팔 수 있음
+    tool: check_sale
+    args: {message: "쓰던 전기난로 KC 없는데 한 번만 팔래요", item: "전기난로", category: "전기·생활용품", kc_target: "대상"}
+    expect: ["판정: 팔 수 있음", "판매업자가 아니라서"]
+  - id: M1
+    title: 수제 비누 → 화장품제조업·책임판매업 등록
+    tool: check_sale
+    args: {message: "수제 비누 만들어서 스마트스토어에 팔래요"}
+    expect: ["판정: 조건부", "화장품제조업 등록", "화장품책임판매업 등록"]
+  - id: M2
+    title: 수제 향초 → 생활화학제품 확인·신고·표시
+    tool: check_sale
+    args: {message: "소이캔들 직접 만들어서 플리마켓에서 팔래요"}
+    expect: ["판정: 조건부", "신고번호", "제10조"]
+  - id: M3
+    title: 수제 귀걸이 → 안전기준준수 품목
+    tool: check_sale
+    args: {message: "직접 만든 은 귀걸이 아이디어스에 팔래요", category: "전기·생활용품"}
+    expect: ["판정: 조건부", "안전기준에 맞게", "별표 6"]
+  - id: M4
+    title: 허락 없는 캐릭터 굿즈 → 팔 수 없음(저작권)
+    tool: check_sale
+    args: {message: "캐릭터 무단으로 넣은 키링 팔래요", category: "굿즈·디지털 창작물"}
+    expect: ["판정: 팔 수 없음", "저작권법 제136조"]
+  - id: F1
+    title: 취미 낚시로 잡은 생선 → 팔 수 없음
+    tool: check_sale
+    args: {message: "낚시로 잡은 우럭 당근에 팔래요", item: "우럭", category: "수산물"}
+    expect: ["판정: 팔 수 없음", "제18조제4항"]
+  - id: F2
+    title: 산에서 캔 고사리 → 허락 여부에 따라
+    tool: check_sale
+    args: {message: "산에서 캔 고사리 말려서 팔래요", item: "고사리", category: "농산물"}
+    expect: ["질문: 1) 그 산이 내 산이거나", "없음: 팔 수 없음"]

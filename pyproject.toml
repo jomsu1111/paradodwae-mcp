@@ -1,0 +1,20 @@
+[project]
+name = "paradodwae-mcp"
+version = "0.1.0"
+description = "팔아도돼 — 온라인 판매자가 이 물건을 팔아도 되는지, 팔려면 무엇을 해야 하는지 규칙표로 판정하는 MCP 서버"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp==2.3.0",
+    "uvicorn>=0.30,<1",
+    "pyyaml>=6,<7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.28,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

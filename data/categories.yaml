@@ -1,0 +1,100 @@
+# 분류. 에이전트(LLM)가 check_sale의 category 칸에 이 이름 중 하나를 골라 넣는다.
+# - desc: 에이전트에게 보여 줄 정의와 헷갈리는 예(도구 설명에 그대로 들어간다)
+# - implemented: false면 이 분류는 언제나 "판정 불가 + 문의처"를 낸다(추측하지 않음)
+# - processing_group: 이 분류에서 손댄 정도가 가질 수 있는 값 묶음(조리식품은 언제나 제조)
+# - axes: 평가하는 축(출력 순서이기도 하다), contrast: "다르게 하면"에서 바꿔 볼 사실
+# - assume: 말이 없으면 이 값으로 두고 '(추정)'으로 보여 준다
+categories:
+  조리식품:
+    desc: 직접 익히거나 조리한 반찬·도시락·국·김밥 등 바로 먹는 음식
+    implemented: true
+    processing_group: 제조
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contacts: [GU_HYGIENE, MFDS]
+    contrast: workplace
+  수제가공식품:
+    desc: 직접 만든 김치·장아찌·잼·과일청·장류·참기름·쿠키·빵·떡 등 재료를 가공해 만든 식품(오이소박이, 고추장아찌 포함)
+    implemented: true
+    processing_group: 제조
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contacts: [GU_HYGIENE, MFDS]
+    contrast: workplace
+  농산물:
+    desc: 채소·과일·곡물·버섯·나물과 산나물·도토리·약초 같은 임산물. 그대로 파는지, 말리거나 빻는지는 processing 칸에 따로 적는다
+    implemented: true
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contacts: [GU_HYGIENE, NAQS]
+    contrast: processing
+  수산물:
+    desc: 생선·조개·해조류와 굴비·건멸치 같은 건어물, 젓갈 등 수산물. 직접 잡았다면 어업인인지 fisher 칸에 적는다
+    implemented: true
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contacts: [GU_HYGIENE, NFQS]
+    contrast: processing
+  축산물:
+    desc: 고기·계란·우유·꿀·육포·소시지 등 축산물(꿀 포함)
+    implemented: false
+    contacts: [GU_HYGIENE, MFDS]
+  가공식품 유통:
+    processing_group: 유통
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contrast: processing
+    assume: {processing: 그대로}
+    desc: 공장에서 만든 포장 식품(과자·라면·음료 등)을 사서 되파는 경우
+    implemented: true
+    contacts: [GU_HYGIENE, MFDS]
+  건강기능식품:
+    processing_group: 유통
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    assume: {processing: 그대로}
+    desc: 홍삼·비타민·유산균 등 건강기능식품 마크가 있거나 그런 효과를 내세우는 제품
+    implemented: true
+    contacts: [MFDS]
+  전기·생활용품:
+    processing_group: 유통
+    axes: [영업, 판매방식, 권리]
+    contrast: kc
+    desc: 전기를 쓰는 제품(선풍기·충전기·이어폰 등)과 생활용품(장신구·가죽공예·옷·텀블러 등) 중 어린이용이 아닌 것. 직접 만든 공예품·옷도 여기
+    implemented: true
+    contacts: [KATS]
+  어린이제품:
+    processing_group: 유통
+    axes: [영업, 판매방식, 권리]
+    contrast: kc
+    desc: 13세 이하 어린이가 쓰는 장난감·옷·용품
+    implemented: true
+    fixed: {kc_target: 대상}
+    contacts: [KATS]
+  화장품:
+    processing_group: 유통
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contrast: processing
+    assume: {processing: 그대로}
+    desc: 피부·머리에 바르거나 씻는 제품(수제 비누·립밤·핸드크림·향수·샴푸 등)
+    implemented: true
+    contacts: [MFDS]
+  생활화학제품:
+    processing_group: 유통
+    axes: [영업, 판매방식, 권리]
+    assume: {processing: 그대로}
+    desc: 향초·캔들·디퓨저·방향제·탈취제·세제·섬유유연제 등 생활화학제품(직접 만들거나 사서 파는 경우 모두)
+    implemented: true
+    contrast: chem_no
+    contacts: [ME_CHEM]
+  굿즈·디지털 창작물:
+    axes: [영업, 판매방식, 권리]
+    desc: 직접 디자인한 스티커·엽서·키링, 팬아트·캐릭터 굿즈, 도안·이모티콘·폰트·사진·일러스트 파일 등 디자인이 핵심인 물건(어린이용 물건이면 어린이제품)
+    implemented: true
+    contrast: rights
+    contacts: [KCC]
+  판매 제한 품목:
+    desc: 술·담배·의약품·콘택트렌즈·반려동물(분양 포함) 등 법으로 온라인 판매를 막거나 따로 허가가 필요한 것
+    implemented: true
+    axes: [영업]
+    contacts: [MFDS]
+  입장권·승차권:
+    desc: 콘서트·뮤지컬·스포츠 경기 표, 기차표, 놀이공원·영화 이용권 등을 되파는 경우(티켓 양도·리셀)
+    implemented: true
+    axes: [영업]
+    contrast: price
+    contacts: [MCST]

@@ -1,0 +1,881 @@
+# 판정 규칙. 위에서부터 본다.
+# - first_match_axes에 든 축은 처음 맞는 규칙 하나만 쓴다(영업 종류는 하나로 정해지니까).
+#   나머지 축은 맞는 규칙을 모두 쓴다(할 일이 쌓인다).
+# - when: 사실 → 값(또는 값 목록). category, processing_group도 쓸 수 있다. 모두 맞아야 한다.
+# - verdict: 팔 수 있음 | 조건부 | 판정 불가 | 팔 수 없음
+# - sources 중 확신도 C가 하나라도 있으면 팔 수 있음/팔 수 없음은 판정 불가로 바뀐다.
+# - 할 일만 더하는 규칙은 verdict를 팔 수 있음으로 둔다(판정을 나쁘게 만들지 않는다).
+# - explicit: true인 규칙은 조건의 사실을 사용자가 직접 말했을 때만 쓴다(드문 예외 때문에 매번 되묻지 않게).
+
+first_match_axes: [영업]
+
+rules:
+  - id: F_HOBBY
+    axis: 영업
+    when: {category: 수산물, source: 직접 생산, fisher: 비어업인}
+    verdict: 팔 수 없음
+    reason: 어업인이 아닌 사람이 낚시·해루질 등으로 잡은 수산물은 팔 수도, 팔려고 보관할 수도 없어요
+    sources: [FISH_18_4]
+    contacts: [GU_FISH]
+
+  - id: E_FRIEND_ONCE
+    axis: 영업
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자, channel: 지인, repeat: 한두 번}
+    explicit: true
+    verdict: 판정 불가
+    reason: 지인에게 한두 번 파는 걸 영업으로 볼지는 횟수·규모를 보고 구청이 판단해요
+    sources: []
+    contacts: [GU_HYGIENE]
+
+  - id: E_HOME
+    axis: 영업
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, workplace: 집 주방}
+    verdict: 팔 수 없음
+    reason: 집 주방에서 만든 음식은 팔 수 없어요. 만드는 곳이 집과 분리돼 있어야 영업신고가 돼요
+    sources: [FSA_RULE_B14, FSA_ENF25]
+    contacts: [GU_HYGIENE]
+
+  - id: E_SUPPLY
+    axis: 영업
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: [업체 납품, 집단급식소]}
+    verdict: 조건부
+    reason: 가게·식당·급식소에 넘기려면 식품제조·가공업 등록이 필요해요. 즉석판매제조·가공업으로는 다시 파는 곳에 못 넘겨요
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    docs: [DOC_HYG_CERT, DOC_HEALTH, DOC_LEASE, DOC_ID]
+    sources: [FSA_ENF26_2, FSA_RULE_B17]
+    contacts: [GU_HYGIENE]
+
+  - id: E_JUKSEOK
+    axis: 영업
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자}
+    verdict: 조건부
+    reason: 만들어서 먹을 사람에게 직접 팔려면 즉석판매제조·가공업 신고가 필요해요
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REPORT_JUKSEOK, BIZ_REG]
+    docs: [DOC_HYG_CERT, DOC_HEALTH, DOC_METHOD, DOC_LEASE, DOC_ID]
+    sources: [FSA_ENF21, FSA_ENF25, GWANGJIN_JUKSEOK]
+    contacts: [GU_HYGIENE]
+
+  - id: E_FARM_MEAL_RAW
+    axis: 영업
+    when: {category: 농산물, processing: [그대로, 세척], buyer: 집단급식소, source: 직접 생산}
+    verdict: 팔 수 있음
+    reason: 농업인이 직접 키운 농산물을 급식소에 파는 건 영업신고 대상이 아니에요
+    sources: [FSA_ENF25_7]
+    contacts: [GU_HYGIENE]
+
+  - id: E_FARM_MEAL_TRADE
+    axis: 영업
+    when: {category: 농산물, processing: [그대로, 세척], buyer: 집단급식소}
+    verdict: 조건부
+    reason: 직접 농사지은 게 아닌 농산물을 급식소에 대려면 집단급식소 식품판매업 신고가 필요해요
+    steps: [HYG_EDU, REPORT_MEAL_SALE, BIZ_REG]
+    sources: [FSA_ENF21_5, FSA_ENF25_7]
+    contacts: [GU_HYGIENE]
+
+  - id: E_FARM_MEAL_SIMPLE
+    axis: 영업
+    when: {category: 농산물, processing_group: 단순처리, buyer: 집단급식소}
+    verdict: 조건부
+    reason: 급식소에 팔려고 자르거나 말리는 등 손질하면 신고 면제가 안 돼 식품제조·가공업 등록이 필요해요
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    sources: [FSA_ENF25, FSA_ENF26_2]
+    contacts: [GU_HYGIENE]
+
+  - id: E_FARM_SIMPLE
+    axis: 영업
+    when: {category: 농산물, processing_group: 단순처리}
+    verdict: 팔 수 있음
+    reason: 첨가물 없이 그대로 두거나 씻기·자르기·껍질 벗기기·말리기·소금에 절이기만 한 농산물은 영업신고 없이 팔 수 있어요
+    sources: [FSA_ENF25, FSA_ENF26_2]
+    contacts: [NAQS]
+
+  - id: F_MEAL_RAW
+    axis: 영업
+    when: {category: 수산물, processing: [그대로, 세척], buyer: 집단급식소, source: 직접 생산, fisher: 어업인}
+    verdict: 팔 수 있음
+    reason: 어업인이 직접 잡은 수산물을 급식소에 파는 건 영업신고 대상이 아니에요
+    sources: [FSA_ENF25_7]
+    contacts: [GU_HYGIENE]
+
+  - id: F_MEAL_TRADE
+    axis: 영업
+    when: {category: 수산물, processing: [그대로, 세척], buyer: 집단급식소}
+    verdict: 조건부
+    reason: 직접 잡은 게 아닌 수산물을 급식소에 대려면 집단급식소 식품판매업 신고가 필요해요
+    steps: [HYG_EDU, REPORT_MEAL_SALE, BIZ_REG]
+    sources: [FSA_ENF21_5, FSA_ENF25_7]
+    contacts: [GU_HYGIENE]
+
+  - id: F_MEAL_SIMPLE
+    axis: 영업
+    when: {category: 수산물, processing_group: 단순처리, buyer: 집단급식소}
+    verdict: 조건부
+    reason: 급식소에 팔려고 자르거나 말리는 등 손질하면 신고 면제가 안 돼 식품제조·가공업 등록이 필요해요
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    sources: [FSA_ENF25, FSA_ENF26_2]
+    contacts: [GU_HYGIENE]
+
+  - id: F_SIMPLE
+    axis: 영업
+    when: {category: 수산물, processing_group: 단순처리}
+    verdict: 팔 수 있음
+    reason: 첨가물 없이 그대로 두거나 씻기·자르기·말리기·소금에 절이기만 한 수산물은 영업신고 없이 팔 수 있어요
+    sources: [FSA_ENF25, FSA_ENF26_2]
+    contacts: [NFQS]
+
+  - id: S_ECOM
+    axis: 판매방식
+    when: {channel: [온라인몰, SNS]}
+    verdict: 팔 수 있음
+    reason: 온라인·SNS로 팔면 통신판매업 신고를 해요(면제 기준 있음)
+    steps: [ECOM_REPORT, PRODUCT_INFO]
+    sources: [ECOM_EXEMPT, ECOM_INFO]
+    contacts: []
+
+  - id: L_MADE_DELIVERY
+    axis: 표시
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자, channel: [온라인몰, SNS]}
+    verdict: 팔 수 있음
+    reason: 택배로 보내는 식품은 제품마다 표시를 붙이고 고시 기준대로 배송해요
+    steps: [LABEL_FOOD, DELIVERY_RULE]
+    sources: [LABEL_STD, FSA_RULE_B17]
+    contacts: []
+
+  - id: L_ORIGIN
+    axis: 표시
+    when: {category: 농산물}
+    verdict: 팔 수 있음
+    reason: 농산물은 원산지를 표시해요
+    steps: [ORIGIN_LABEL]
+    sources: [ORIGIN_ACT5]
+    contacts: [NAQS]
+
+  - id: L_ORIGIN_FISH
+    axis: 표시
+    when: {category: 수산물}
+    verdict: 팔 수 있음
+    reason: 수산물은 원산지를 표시해요
+    steps: [ORIGIN_LABEL]
+    sources: [ORIGIN_ACT5]
+    contacts: [NFQS]
+
+  - id: N_FOREST
+    axis: 권리
+    when: {category: 농산물, wild: 산에서 채취, permit: 없음}
+    explicit: [wild]
+    verdict: 팔 수 없음
+    reason: 남의 산이나 국유림에서 허가 없이 캔 산나물·약초 등은 산림 절도라 팔 수 없어요. 산 주인 허락이나 구청·국유림관리소의 채취 허가가 필요해요
+    sources: [FOREST_36]
+    contacts: [GU_FOREST]
+
+  # ── 해외형: 직구한 물건 되팔기(유통 분류 공통) ──────────────────────────
+  - id: J_RESELL
+    axis: 영업
+    when: {category: [가공식품 유통, 건강기능식품, 화장품, 전기·생활용품, 어린이제품, 생활화학제품], source: 직구한 물건, bought_for: 처음부터 판매용}
+    verdict: 팔 수 없음
+    reason: 자가사용으로 들여오는 직구로 처음부터 팔 물건을 사면 신고와 다른 수입이에요. 팔 물건은 정식 수입신고를 해야 해요
+    sources: [CUSTOMS_RULE45, CUSTOMS_241]
+    contacts: [KCS]
+
+  - id: H_PERSONAL
+    axis: 영업
+    when: {category: 건강기능식품, source: [직구한 물건, 내가 쓰던 물건]}
+    verdict: 팔 수 없음
+    reason: 남은 건강기능식품도 판매업 신고 없이 개인이 팔 수 없어요(식약처가 한시로 허용한 중고거래 시범사업이 있었으니 지금 열려 있는지 확인해 보세요)
+    sources: [HFA_PERSONAL]
+    contacts: [MFDS]
+
+  - id: J_USED_ELEC_NEW
+    axis: 영업
+    when: {category: 전기·생활용품, source: 직구한 물건, bought_for: 쓰려다 남은 것, power: [콘센트, 충전식, 건전지], held_1y: 1년 안 됨}
+    verdict: 팔 수 없음
+    reason: 쓰려고 직구한 전자제품은 들여온 지 1년 안에 팔면 전파 인증 면제가 빠져서 팔 수 없어요
+    sources: [RADIO_EXEMPT, RADIO_58_2]
+    contacts: [RRA]
+
+  - id: J_USED_ELEC_OLD
+    axis: 영업
+    when: {category: 전기·생활용품, source: 직구한 물건, bought_for: 쓰려다 남은 것, power: [콘센트, 충전식, 건전지], held_1y: 1년 지남}
+    verdict: 팔 수 있음
+    reason: 쓰려고 직구해 1년 넘게 쓴 전자제품은 중고로 팔 수 있어요(처음부터 팔 생각이 아니었다면)
+    sources: [RADIO_EXEMPT, CUSTOMS_RULE45]
+    contacts: [RRA, KCS]
+
+  - id: J_USED_PLAIN
+    axis: 영업
+    when: {category: 전기·생활용품, source: 직구한 물건, bought_for: 쓰려다 남은 것, power: 없음}
+    verdict: 팔 수 있음
+    reason: 쓰려고 직구했다가 필요 없어진 생활용품은 중고로 팔 수 있어요(처음부터 팔 생각이 아니었다면)
+    sources: [CUSTOMS_RULE45]
+    contacts: [KCS]
+
+  - id: J_USED_COS
+    axis: 영업
+    when: {category: 화장품, source: 직구한 물건, bought_for: 쓰려다 남은 것}
+    verdict: 팔 수 없음
+    reason: 직구한 화장품은 화장품책임판매업 등록 없이 수입된 것이라, 쓰려고 샀더라도 누구든 팔 수 없어요
+    sources: [COS_16_1, CUSTOMS_RULE45]
+    contacts: [MFDS, KCS]
+
+  - id: J_USED_KID_MARKED
+    axis: 영업
+    when: {category: 어린이제품, source: 직구한 물건, bought_for: 쓰려다 남은 것, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 어린이제품이면 쓰려고 직구했다가 남은 것을 중고로 팔 수 있어요(처음부터 팔 생각이 아니었다면)
+    sources: [KIDS_20, CUSTOMS_RULE45]
+    contacts: [KATS, KCS]
+
+  - id: J_USED_KID_UNMARKED
+    axis: 영업
+    when: {category: 어린이제품, source: 직구한 물건, bought_for: 쓰려다 남은 것, kc: 없음, kc_target: 대상}
+    verdict: 팔 수 없음
+    reason: KC 대상 어린이제품에 KC 표시가 없으면 개인이 한 번 파는 것도 막힌다고 봐야 해요. 어린이제품법은 파는 사람 모두를 사업자로 봐요
+    sources: [KIDS_2_20]
+    contacts: [KATS]
+
+  - id: J_USED_FOOD
+    axis: 영업
+    when: {category: 가공식품 유통, source: 직구한 물건, bought_for: 쓰려다 남은 것}
+    verdict: 판정 불가
+    reason: 쓰려고 직구했다가 남은 식품을 되파는 경우는 막는 조문도 허용하는 조문도 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS, KCS]
+
+  # ── 유통형: 공장에서 만든 포장 식품 되팔기 ──────────────────────────────
+  - id: P_SELF
+    axis: 영업
+    when: {category: 가공식품 유통, source_group: 직접}
+    verdict: 판정 불가
+    reason: 직접 만들거나 키운 것이면 분류를 수제가공식품·조리식품·농산물로 다시 물어 주세요
+    sources: []
+    contacts: [MFDS]
+
+  - id: P_USED_SEALED
+    axis: 영업
+    when: {category: 가공식품 유통, source: 내가 쓰던 물건, opened: 안 뜯음}
+    verdict: 팔 수 있음
+    reason: 뜯지 않은 포장 식품을 그대로 넘기는 건 식품 영업신고 대상이 아니에요. 소비기한이 지났거나 표시가 훼손된 건 팔지 마세요
+    sources: [FSA_ENF21_5, FSA_RULE39]
+    contacts: [GU_HYGIENE]
+
+  - id: P_USED_OPEN
+    axis: 영업
+    when: {category: 가공식품 유통, source: 내가 쓰던 물건, opened: 뜯음}
+    verdict: 판정 불가
+    reason: 뜯은 식품을 되파는 경우는 막는 조문도 허용하는 조문도 규칙표에 넣지 못했어요. 위생 문제가 생기면 책임질 수 있어요
+    sources: []
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: P_ABROAD_SOBUN
+    axis: 영업
+    when: {category: 가공식품 유통, source_group: 해외, processing: 소분}
+    verdict: 판정 불가
+    reason: 해외 식품을 들여와 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS]
+
+  - id: P_ABROAD_AGENT
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 해외 식품을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
+    steps: [REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS]
+
+  - id: P_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 가공식품 유통, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 해외 식품을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요
+    steps: [REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS, KCS]
+
+  - id: P_SOBUN_BANNED
+    axis: 영업
+    when: {category: 가공식품 유통, processing: 소분, sobun_ban: 해당}
+    verdict: 팔 수 없음
+    reason: 통·병조림, 레토르트, 어육제품, 전분, 장류·식초(개별 포장 제외) 등은 나눠 담아 팔 수 없어요
+    sources: [FSA_RULE38]
+    contacts: [GU_HYGIENE]
+
+  - id: P_SOBUN_HOME
+    axis: 영업
+    when: {category: 가공식품 유통, processing: 소분, workplace: 집 주방}
+    verdict: 팔 수 없음
+    reason: 식품을 나눠 담는 곳은 집과 분리돼 있어야 해서 집에서는 소분해 팔 수 없어요
+    sources: [FSA_RULE_B14_5, FSA_RULE38]
+    contacts: [GU_HYGIENE]
+
+  - id: P_SOBUN
+    axis: 영업
+    when: {category: 가공식품 유통, processing: 소분}
+    verdict: 조건부
+    reason: 공장에서 만든 식품을 나눠 담아 팔려면 식품소분업 신고가 필요해요
+    steps: [HYG_EDU, FACILITY_SOBUN, REPORT_SOBUN, BIZ_REG, LABEL_SOBUN]
+    sources: [FSA_ENF21_5, FSA_RULE38, FSA_RULE_B14_5]
+    contacts: [GU_HYGIENE]
+
+  - id: P_RESELL
+    axis: 영업
+    when: {category: 가공식품 유통, processing: 그대로}
+    verdict: 팔 수 있음
+    reason: 포장된 식품을 뜯지 않고 그대로 되파는 건 식품 영업신고 대상이 아니에요(300㎡ 이상 매장만 신고)
+    steps: [BIZ_REG]
+    sources: [FSA_ENF21_5, FSA_RULE39]
+    contacts: [GU_HYGIENE]
+
+  # ── 유통형: 건강기능식품 ────────────────────────────────────────────────
+  - id: H_TODO
+    axis: 영업
+    when: {category: 건강기능식품, source: [직접 생산, 직접 제조, 내가 쓰던 물건]}
+    verdict: 판정 불가
+    reason: 직접 만들거나 먹다 남은 건강기능식품을 파는 경우는 아직 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS]
+
+  - id: H_SOBUN
+    axis: 영업
+    when: {category: 건강기능식품, processing: 소분}
+    verdict: 판정 불가
+    reason: 건강기능식품을 나눠 담아 파는 경우는 규칙표에 근거를 넣지 못했어요
+    sources: []
+    contacts: [MFDS]
+
+  - id: H_ABROAD_AGENT
+    axis: 영업
+    when: {category: 건강기능식품, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 해외 건강기능식품을 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
+    steps: [REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS]
+
+  - id: H_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 건강기능식품, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 해외 건강기능식품을 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요해요
+    steps: [REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS, KCS]
+
+  - id: H_SALE
+    axis: 영업
+    when: {category: 건강기능식품, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 건강기능식품은 온라인으로만 팔아도 건강기능식품판매업 신고가 필요해요
+    steps: [REPORT_HFOOD_SALE, BIZ_REG]
+    sources: [HFA_6]
+    contacts: [GU_HYGIENE, MFDS]
+
+  # ── 유통형: 화장품 ──────────────────────────────────────────────────────
+  - id: C_USED_SEALED
+    axis: 영업
+    when: {category: 화장품, source: 내가 쓰던 물건, opened: 안 뜯음}
+    verdict: 팔 수 있음
+    reason: 국내에서 산 뜯지 않은 화장품을 개인이 되파는 건 화장품 영업 등록 대상이 아니에요. 사용기한이 지났거나 포장·표시가 훼손된 건 팔 수 없어요
+    sources: [COS_ENF2, COS_16]
+    contacts: [MFDS]
+
+  - id: C_USED_OPEN
+    axis: 영업
+    when: {category: 화장품, source: 내가 쓰던 물건, opened: 뜯음}
+    verdict: 판정 불가
+    reason: 뜯어서 쓰던 화장품을 파는 경우는 막는 조문도 허용하는 조문도 규칙표에 넣지 못했어요. 덜어서 파는 건 소분이라 안 돼요
+    sources: []
+    contacts: [MFDS]
+
+  - id: C_MAKE
+    axis: 영업
+    when: {category: 화장품, source: 직접 제조}
+    verdict: 조건부
+    reason: 직접 만든 화장품(수제 비누 포함)을 팔려면 화장품제조업과 화장품책임판매업을 모두 등록해야 해요. 등록 없이 만든 화장품은 누구도 팔 수 없어요
+    steps: [REGISTER_COSMETIC_MANUF, REGISTER_COSMETIC_RESP, BIZ_REG]
+    sources: [COS_3, COS_ENF2_MANUF]
+    contacts: [MFDS]
+
+  - id: C_TODO
+    axis: 영업
+    when: {category: 화장품, source: 직접 생산}
+    verdict: 판정 불가
+    reason: 직접 기른 원료 그대로를 화장품으로 파는 경우는 규칙표에 넣지 못했어요. 화장품으로 만들면 제조업 등록이 필요해요
+    sources: []
+    contacts: [MFDS]
+
+  - id: C_ABROAD_SOBUN
+    axis: 영업
+    when: {category: 화장품, source_group: 해외, processing: 소분}
+    verdict: 판정 불가
+    reason: 해외 화장품을 들여와 나눠 담아 파는 경우는 아직 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS]
+
+  - id: C_ABROAD_AGENT
+    axis: 영업
+    when: {category: 화장품, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 해외 화장품을 구매대행(수입대행형 거래)하려면 화장품책임판매업 등록이 필요해요
+    steps: [REGISTER_COSMETIC_RESP, BIZ_REG]
+    sources: [COS_3, COS_ENF2_IMPORT]
+    contacts: [MFDS]
+
+  - id: C_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 화장품, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 해외 화장품을 직접 들여와 팔려면 화장품책임판매업 등록과 정식 수입신고가 필요해요
+    steps: [REGISTER_COSMETIC_RESP, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [COS_3, COS_ENF2_IMPORT, CUSTOMS_241]
+    contacts: [MFDS, KCS]
+
+  - id: C_SOBUN
+    axis: 영업
+    when: {category: 화장품, processing: 소분}
+    verdict: 조건부
+    reason: 화장품 내용물을 나눠 담아 팔려면 맞춤형화장품판매업 신고와 조제관리사가 필요해요
+    steps: [REPORT_CUSTOM_COSMETIC, BIZ_REG]
+    sources: [COS_16, COS_3_2]
+    contacts: [MFDS]
+
+  - id: C_RESELL
+    axis: 영업
+    when: {category: 화장품, source_group: 국내 유통, processing: 그대로}
+    verdict: 팔 수 있음
+    reason: 이미 유통 중인 화장품을 사서 그대로 되파는 건 화장품 영업 등록 대상이 아니에요
+    steps: [BIZ_REG]
+    sources: [COS_ENF2]
+    contacts: [MFDS]
+
+  # ── 유통형: 전기·생활용품, 어린이제품(KC) ─────────────────────────────
+  - id: KID_MAKE
+    axis: 영업
+    when: {category: 어린이제품, source_group: 직접}
+    verdict: 조건부
+    reason: 직접 만든 어린이제품도 만든 사람이 제조업자라서 최소한 공급자적합성확인을 하고 KC 표시를 해야 팔 수 있어요
+    steps: [KIDS_KC_MAKE, BIZ_REG]
+    sources: [KIDS_25, KIDS_20]
+    contacts: [KATS]
+
+  - id: K_MAKE_TARGET
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 직접, kc_target: 대상}
+    verdict: 조건부
+    reason: KC 대상 제품을 직접 만들어 팔려면 제조업자로서 모델마다 KC 인증·확인을 받고 표시해야 해요
+    steps: [KC_MAKE, KC_POST, BIZ_REG]
+    sources: [JEONAN_5_23, JEONAN_10]
+    contacts: [KATS]
+
+  - id: K_MAKE_STD
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 직접, kc_target: 대상 아님, std_item: 해당}
+    verdict: 조건부
+    reason: 장신구·가죽제품·옷 같은 안전기준준수 품목은 KC 인증은 없지만, 만든 사람이 안전기준에 맞게 만들고 정해진 표시를 해야 해요
+    steps: [STD_COMPLY, BIZ_REG]
+    sources: [JEONAN_28, JEONAN_RULE_B6]
+    contacts: [KATS]
+
+  - id: K_MAKE_FREE
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 직접, kc_target: 대상 아님, std_item: 해당 없음}
+    verdict: 팔 수 있음
+    reason: KC 대상도 안전기준준수 품목도 아닌 공예품은 따로 인증 없이 팔 수 있어요
+    steps: [BIZ_REG]
+    sources: [JEONAN_RULE_ANNEX, JEONAN_RULE_B6]
+    contacts: [KATS]
+
+  - id: K_UNMARKED_FREE
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 국내 유통, kc_target: 대상 아님}
+    verdict: 팔 수 있음
+    reason: KC 대상이 아닌 제품이면 KC 표시 없이 팔 수 있어요
+    steps: [BIZ_REG]
+    sources: [JEONAN_10, JEONAN_RULE_ANNEX]
+    contacts: [KATS]
+
+  - id: K_MARKED
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 국내 유통, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 제품은 팔 수 있어요. 인터넷으로 팔면 인증 정보를 페이지에 올려야 해요
+    steps: [KC_LOOKUP, KC_POST, BIZ_REG]
+    sources: [JEONAN_9, JEONAN_10]
+    contacts: [KATS]
+
+  - id: K_UNMARKED_TARGET
+    axis: 영업
+    when: {category: 전기·생활용품, source_group: 국내 유통, kc: 없음, kc_target: 대상}
+    verdict: 팔 수 없음
+    reason: KC 대상 제품에 KC 표시가 없으면 팔 수도, 팔려고 보관할 수도 없어요
+    sources: [JEONAN_10, JEONAN_RULE_ANNEX]
+    contacts: [KATS]
+
+  - id: KID_MARKED
+    axis: 영업
+    when: {category: 어린이제품, source_group: 국내 유통, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 어린이제품은 팔 수 있어요
+    steps: [KC_LOOKUP, BIZ_REG]
+    sources: [KIDS_20]
+    contacts: [KATS]
+
+  - id: KID_UNMARKED_TARGET
+    axis: 영업
+    when: {category: 어린이제품, source_group: 국내 유통, kc: 없음, kc_target: 대상}
+    verdict: 팔 수 없음
+    reason: KC 대상 어린이제품에 KC 표시가 없으면 팔 수도, 팔려고 보관할 수도 없어요
+    sources: [KIDS_20]
+    contacts: [KATS]
+
+  - id: K_AGENT_FREE
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 구매대행, kc_target: 대상 아님}
+    verdict: 팔 수 있음
+    reason: KC 대상이 아닌 제품이면 KC 표시 없이 구매대행할 수 있어요
+    steps: [BIZ_REG]
+    sources: [JEONAN_RULE_ANNEX]
+    contacts: [KATS]
+
+  - id: K_AGENT_MARKED
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 구매대행, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 제품은 구매대행할 수 있어요. 구매대행이라는 점 등을 페이지에 알려야 해요
+    steps: [KC_LOOKUP, AGENCY_NOTICE, BIZ_REG]
+    sources: [JEONAN_36]
+    contacts: [KATS]
+
+  - id: K_AGENT_EXEMPT
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 구매대행, kc: 없음, kc_target: 대상, agency_ok: 가능}
+    verdict: 팔 수 있음
+    reason: KC 없이도 구매대행할 수 있는 품목이에요. 구매대행 제품이라는 점과 KC 표시 여부를 페이지에 알려야 해요
+    steps: [AGENCY_NOTICE, BIZ_REG]
+    sources: [JEONAN_35, JEONAN_36]
+    contacts: [KATS]
+
+  - id: K_AGENT_BANNED
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 구매대행, kc: 없음, kc_target: 대상, agency_ok: 불가}
+    verdict: 팔 수 없음
+    reason: 이 품목은 KC 표시가 없으면 구매대행도 할 수 없어요
+    sources: [JEONAN_AGENCY_BAN, JEONAN_35]
+    contacts: [KATS]
+
+  - id: K_IMPORT_TARGET
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 직접 수입, kc_target: 대상}
+    verdict: 조건부
+    reason: KC 대상 제품을 직접 들여와 팔려면 수입업자로서 KC 인증·확인을 받고 표시해야 해요
+    steps: [KC_IMPORT, CUSTOMS_IMPORT, KC_POST, BIZ_REG]
+    sources: [JEONAN_10, JEONAN_38]
+    contacts: [KATS, KCS]
+
+  - id: K_IMPORT_FREE
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 직접 수입, kc_target: 대상 아님}
+    verdict: 팔 수 있음
+    reason: KC 대상이 아닌 제품이면 정식 수입신고만 하고 팔 수 있어요
+    steps: [CUSTOMS_IMPORT, BIZ_REG]
+    sources: [JEONAN_RULE_ANNEX, CUSTOMS_241]
+    contacts: [KCS]
+
+  - id: KID_AGENT_MARKED
+    axis: 영업
+    when: {category: 어린이제품, source: 해외 구매대행, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 어린이제품은 구매대행할 수 있어요
+    steps: [KC_LOOKUP, BIZ_REG]
+    sources: [KIDS_30]
+    contacts: [KATS]
+
+  - id: KID_AGENT_BANNED
+    axis: 영업
+    when: {category: 어린이제품, source: 해외 구매대행, kc: 없음, kc_target: 대상}
+    verdict: 팔 수 없음
+    reason: KC 대상 어린이제품은 KC 표시가 없으면 구매대행할 수 없어요(전기·생활용품 같은 특례가 없어요)
+    sources: [KIDS_30]
+    contacts: [KATS]
+
+  - id: KID_IMPORT_TARGET
+    axis: 영업
+    when: {category: 어린이제품, source: 해외 직접 수입, kc_target: 대상}
+    verdict: 조건부
+    reason: KC 대상 어린이제품을 직접 들여와 팔려면 수입업자로서 KC 인증·확인을 받고 표시해야 해요
+    steps: [KIDS_KC_IMPORT, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [KIDS_20]
+    contacts: [KATS, KCS]
+
+  - id: U_FREE
+    axis: 영업
+    when: {category: 전기·생활용품, source: 내가 쓰던 물건, kc_target: 대상 아님}
+    verdict: 팔 수 있음
+    reason: KC 대상이 아닌 제품이면 쓰던 것을 중고로 팔 수 있어요
+    sources: [JEONAN_RULE_ANNEX]
+    contacts: [KATS]
+
+  - id: U_MARKED
+    axis: 영업
+    when: {category: [전기·생활용품, 어린이제품], source: 내가 쓰던 물건, kc: 있음}
+    verdict: 팔 수 있음
+    reason: KC 표시가 있는 제품은 쓰던 것도 중고로 팔 수 있어요
+    sources: [JEONAN_10, KIDS_20]
+    contacts: [KATS]
+
+  - id: U_KID_UNMARKED
+    axis: 영업
+    when: {category: 어린이제품, source: 내가 쓰던 물건, kc: 없음, kc_target: 대상}
+    verdict: 팔 수 없음
+    reason: KC 대상 어린이제품에 KC 표시가 없으면 쓰던 것을 한 번 파는 것도 막힌다고 봐야 해요. 어린이제품법은 파는 사람 모두를 사업자로 봐요
+    sources: [KIDS_2_20]
+    contacts: [KATS]
+
+  - id: U_UNMARKED_BIZ
+    axis: 영업
+    when: {category: 전기·생활용품, source: 내가 쓰던 물건, kc: 없음, kc_target: 대상, repeat: 계속}
+    verdict: 팔 수 없음
+    reason: KC 대상인데 표시가 없는 물건을 계속 팔면 판매업자라서 팔 수 없어요
+    sources: [JEONAN_10]
+    contacts: [KATS]
+
+  - id: U_UNMARKED_ONCE
+    axis: 영업
+    when: {category: 전기·생활용품, source: 내가 쓰던 물건, kc: 없음, kc_target: 대상, repeat: 한두 번}
+    verdict: 팔 수 있음
+    reason: 쓰던 물건을 한두 번 처분하는 개인은 KC 표시 의무를 지는 판매업자가 아니라서 막는 조문이 없어요. 고장·안전 문제는 사는 사람에게 꼭 알려 주세요
+    sources: [JEONAN_SELLER]
+    contacts: [KATS]
+
+  # ── 제조형·유통형: 생활화학제품(향초·디퓨저·방향제·세제) ───────────
+  - id: CH_MAKE
+    axis: 영업
+    when: {category: 생활화학제품, source_group: 직접}
+    verdict: 조건부
+    reason: 향초·디퓨저 같은 안전확인대상생활화학제품은 직접 만들어 팔려면 시험·검사기관 확인, 신고, 한글 표시를 모두 해야 해요
+    steps: [CHEM_TEST, CHEM_REPORT, CHEM_LABEL, BIZ_REG]
+    sources: [CHEM_10, CHEM_LIST]
+    contacts: [ME_CHEM]
+
+  - id: CH_IMPORT
+    axis: 영업
+    when: {category: 생활화학제품, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 생활화학제품을 직접 들여와 팔려면 수입자로서 안전기준 확인과 신고, 한글 표시를 해야 해요
+    steps: [CHEM_TEST, CHEM_REPORT, CHEM_LABEL, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [CHEM_10, CUSTOMS_241]
+    contacts: [ME_CHEM, KCS]
+
+  - id: CH_OK
+    axis: 영업
+    when: {category: 생활화학제품, chem_no: 있음}
+    verdict: 팔 수 있음
+    reason: 신고번호가 있는 생활화학제품은 팔 수 있어요. 번호가 진짜인지 조회해 보세요
+    steps: [CHEM_LOOKUP, BIZ_REG]
+    sources: [CHEM_35, CHEM_10]
+    contacts: [ME_CHEM]
+
+  - id: CH_NO
+    axis: 영업
+    when: {category: 생활화학제품, chem_no: 없음}
+    verdict: 팔 수 없음
+    reason: 신고하지 않은 향초·방향제 같은 안전확인대상생활화학제품은 누구든 팔거나 나눠 줄 수 없고, 구매대행도 안 돼요
+    sources: [CHEM_35]
+    contacts: [ME_CHEM]
+
+  # ── 제조형: 굿즈·디지털 창작물(저작권) ──────────────────────────────
+  - id: G_NOPERMIT
+    axis: 영업
+    when: {category: 굿즈·디지털 창작물, rights: 허락 없음}
+    verdict: 팔 수 없음
+    reason: 남의 캐릭터·그림·사진이나 유명인 얼굴·이름을 허락 없이 넣은 굿즈는 저작권 침해나 퍼블리시티 침해라 팔 수 없어요
+    sources: [COPY_136, UCPA_2_TA]
+    contacts: [KCC]
+
+  - id: G_SELL
+    axis: 영업
+    when: {category: 굿즈·디지털 창작물, rights: [해당 없음, 정품·허락]}
+    verdict: 팔 수 있음
+    reason: 직접 만든 창작물이거나 권리자에게 허락받은 디자인이면 영업 허가 없이 팔 수 있어요. 키링·폰케이스 같은 물건은 KC 대상인지도 확인하세요
+    steps: [BIZ_REG]
+    sources: [COPY_136]
+    contacts: [KCC]
+
+  # ── 개인형·전체: 판매 제한 품목 ──────────────────────────────────────
+  - id: X_LENS
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 콘택트렌즈·안경}
+    verdict: 팔 수 없음
+    reason: 콘택트렌즈·안경은 누구도 온라인·택배로 팔 수 없고, 안경사가 안경업소에서만 팔 수 있어요
+    sources: [MEDTECH_12]
+    contacts: [MOHW]
+
+  - id: X_TOBACCO
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 담배}
+    verdict: 팔 수 없음
+    reason: 담배는 지정받은 소매인도 우편·온라인으로 팔 수 없어요
+    sources: [TOBACCO_12]
+    contacts: [GU_CIVIL]
+
+  - id: X_DRUG
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 의약품}
+    verdict: 팔 수 없음
+    reason: 의약품은 약국 개설자만 약국 안에서 팔 수 있어요. 남은 약을 중고로 파는 것도 안 돼요
+    sources: [PHARM_44]
+    contacts: [MOHW, MFDS]
+
+  - id: X_LIQUOR_MAKE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 술, source_group: 직접}
+    verdict: 팔 수 없음
+    reason: 직접 담근 술은 주류 제조면허 없이 팔 수 없어요. 면허는 제조장 시설기준을 갖춰 세무서에서 받아요
+    sources: [LIQUOR_3]
+    contacts: [NTS]
+
+  - id: X_LIQUOR_ONLINE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 술, channel: [온라인몰, SNS, 중고거래 앱]}
+    verdict: 팔 수 없음
+    reason: 술은 승인받은 전통주 제조자 등이 아니면 온라인·SNS·중고거래 앱으로 팔 수 없어요
+    sources: [LIQUOR_MAIL, LIQUOR_5]
+    contacts: [NTS]
+
+  - id: X_LIQUOR_TRADE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 술, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 술을 사다가 팔려면 판매장을 갖춰 주류 판매업면허를 받아야 해요(온라인 판매는 면허가 있어도 안 돼요)
+    steps: [LIQUOR_SALE_LICENSE, BIZ_REG]
+    sources: [LIQUOR_5]
+    contacts: [NTS]
+
+  - id: X_LIQUOR_OTHER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 술}
+    verdict: 판정 불가
+    reason: 받은 술이나 해외에서 들여온 술을 직접 만나서 넘기는 경우는 규칙표에 근거를 넣지 못했어요
+    sources: []
+    contacts: [NTS]
+
+  - id: X_PET_OTHER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 반려동물, pet_kind: 그 밖의 동물}
+    verdict: 판정 불가
+    reason: 개·고양이·토끼·페럿·기니피그·햄스터가 아닌 동물은 동물보호법의 영업 허가 대상이 아니지만, 멸종위기종 등 다른 법은 규칙표에 넣지 못했어요
+    sources: [ANIMAL_RULE38]
+    contacts: [GU_ANIMAL]
+
+  - id: X_PET_BREED
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 반려동물, pet_kind: 개·고양이 등, pet_origin: 집에서 번식}
+    verdict: 조건부
+    reason: 집에서 낳은 새끼라도 번식시켜 돈을 받고 팔면 동물생산업이라 허가가 필요해요. 돈을 받지 않는 무료 분양은 판매가 아니에요
+    steps: [PET_BREED_LICENSE, BIZ_REG]
+    sources: [ANIMAL_69, ANIMAL_RULE38]
+    contacts: [GU_ANIMAL]
+
+  - id: X_PET_RESELL
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 반려동물, pet_kind: 개·고양이 등, pet_origin: 사 와서 되팔기}
+    verdict: 조건부
+    reason: 반려동물을 사 와서 되팔거나 분양을 중개하려면 동물판매업 허가가 필요해요
+    steps: [PET_SALE_LICENSE, BIZ_REG]
+    sources: [ANIMAL_69, ANIMAL_RULE38]
+    contacts: [GU_ANIMAL]
+
+  - id: X_PET_REHOME
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 반려동물, pet_kind: 개·고양이 등, pet_origin: 키우던 동물}
+    verdict: 판정 불가
+    reason: 키우던 반려동물을 돈을 받고 다른 집에 보내는 경우는 영업 허가 규정이 직접 다루지 않아 규칙표에 넣지 못했어요. 되풀이하면 판매업으로 볼 수 있어요
+    sources: [ANIMAL_RULE38]
+    contacts: [GU_ANIMAL]
+
+  - id: X_TODO
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 그 밖의 제한 품목}
+    verdict: 판정 불가
+    reason: 이 제한 품목은 아직 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS]
+
+  # ── 개인형: 입장권·승차권 되팔기 ──────────────────────────────────────
+  - id: T_MACRO
+    axis: 영업
+    when: {category: 입장권·승차권, ticket_kind: 공연·스포츠, macro: 사용}
+    explicit: [macro]
+    verdict: 팔 수 없음
+    reason: 매크로 등으로 예매 과정을 우회해 되팔 표를 사는 것부터 금지예요
+    sources: [PERF_4_2, SPORTS_6_2]
+    contacts: [MCST]
+
+  - id: T_SCALP_SHOW
+    axis: 영업
+    when: {category: 입장권·승차권, ticket_kind: 공연·스포츠, price: 웃돈, repeat: 계속}
+    verdict: 팔 수 없음
+    reason: 공연·스포츠 표를 계속(상습·영업으로) 산 값보다 비싸게 팔면 부정판매예요. 예매처 동의가 있으면 예외예요
+    sources: [PERF_4_2, SPORTS_6_2]
+    contacts: [MCST]
+
+  - id: T_SCALP_RAIL
+    axis: 영업
+    when: {category: 입장권·승차권, ticket_kind: 기차표, price: 웃돈, repeat: 계속}
+    verdict: 팔 수 없음
+    reason: 기차표를 계속(상습·영업으로) 산 값보다 비싸게 팔면 부정판매예요
+    sources: [RAIL_10_2]
+    contacts: [KORAIL]
+
+  - id: T_SPOT
+    axis: 영업
+    when: {category: 입장권·승차권, channel: 공연장·역 현장, price: 웃돈}
+    verdict: 팔 수 없음
+    reason: 공연장·경기장·역 같은 현장에서 웃돈을 받고 표를 되팔면 한 번이라도 암표매매로 처벌돼요
+    sources: [MINOR_3_2]
+    contacts: [MCST, KORAIL]
+
+  - id: T_UP_ONCE
+    axis: 영업
+    when: {category: 입장권·승차권, ticket_kind: [공연·스포츠, 기차표], price: 웃돈, repeat: 한두 번}
+    verdict: 조건부
+    reason: 법이 막는 건 상습·영업으로 웃돈을 받는 거예요. 한두 번이면 바로 걸리진 않지만 되풀이하면 상습으로 볼 수 있고, 예매처가 양도를 막을 수 있어요
+    steps: [TICKET_TRANSFER]
+    sources: [PERF_4_2, RAIL_10_2]
+    contacts: [MCST, KORAIL]
+
+  - id: T_OTHER_UP
+    axis: 영업
+    when: {category: 입장권·승차권, ticket_kind: 그 밖의 표, price: 웃돈}
+    verdict: 판정 불가
+    reason: 공연·스포츠·기차표가 아닌 이용권에 웃돈을 붙여 파는 경우는 규칙표에 근거를 넣지 못했어요. 이용 약관이 양도를 막는지 확인하세요
+    sources: []
+    contacts: [MCST]
+
+  - id: T_FACE
+    axis: 영업
+    when: {category: 입장권·승차권, price: 산 값 이하}
+    verdict: 팔 수 있음
+    reason: 산 값 이하로 넘기는 표 양도는 부정판매 금지 대상이 아니에요
+    steps: [TICKET_TRANSFER]
+    sources: [PERF_4_2, RAIL_10_2]
+    contacts: [MCST]
+
+  # ── 모든 분류: 권리 ─────────────────────────────────────────────────────
+  - id: R_FAKE
+    axis: 권리
+    when: {category: [조리식품, 수제가공식품, 가공식품 유통, 건강기능식품, 전기·생활용품, 어린이제품, 화장품, 생활화학제품, 굿즈·디지털 창작물], rights: 허락 없음}
+    explicit: true
+    verdict: 팔 수 없음
+    reason: 남의 등록상표가 붙은 가품을 팔거나 팔려고 갖고 있으면 상표권 침해예요
+    sources: [TM_108]
+    contacts: [KIPO]
+
+  - id: C_SAMPLE
+    axis: 권리
+    when: {category: 화장품, sample: 견본품}
+    explicit: true
+    verdict: 팔 수 없음
+    reason: 화장품 샘플·테스터 같은 견본품은 팔 수 없어요
+    sources: [COS_16]
+    contacts: [MFDS]

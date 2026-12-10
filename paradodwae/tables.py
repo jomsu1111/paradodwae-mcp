@@ -1,0 +1,397 @@
+"""규칙표(data/) 읽기와 상호 참조 검사.
+
+모든 표는 한 번만 읽어 불변 구조로 들고 있는다. 출력 순서는 언제나 표에 적힌 순서를 따른다.
+"""
+
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+VERDICTS = ("팔 수 있음", "조건부", "판정 불가", "팔 수 없음")  # 뒤로 갈수록 심각
+SEVERITY = {v: i for i, v in enumerate(VERDICTS)}
+GRADES = ("A", "B", "C")
+
+
+@dataclass(frozen=True)
+class Fact:
+    name: str
+    label: str
+    values: tuple[str, ...]
+    aliases: dict[str, tuple[str, ...]]
+    question: str
+    example_value: str
+    groups: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    combine: str = "first"  # first | max
+    prefer: tuple[str, ...] = ()  # 여러 값이 같이 나오면 먼저 고르는 값
+    implies: dict[str, dict[str, str]] = field(default_factory=dict)  # 값 → 함께 참인 사실
+    rules_out: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)  # 값 → 함께일 수 없는 다른 사실 값
+    default: str | None = None
+    phrases: dict[str, str] = field(default_factory=dict)
+    show_label: bool = False  # 값만으로 뜻이 모호하면 "KC 표시 있음"처럼 이름을 붙여 보인다
+
+    def shown(self, value: str) -> str:
+        return f"{self.label} {value}" if self.show_label else value
+
+    def phrase(self, value: str) -> str:
+        return self.phrases.get(value, f"{value}(이)면")
+
+
+@dataclass(frozen=True)
+class Item:
+    alias: str
+    item_id: str
+    name: str
+    category: str
+    implied: dict[str, str]  # 이름이 함축하는 사실(고춧가루 → processing=분쇄)
+    trap: str  # "" | 고정(표 분류가 이긴다) | 확인(에이전트 분류와 다르면 되묻는다)
+    note: str
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    axis: str
+    when: dict[str, tuple[str, ...]]
+    verdict: str
+    reason: str
+    steps: tuple[str, ...]
+    docs: tuple[str, ...]
+    sources: tuple[str, ...]
+    contacts: tuple[str, ...]
+    explicit: tuple[str, ...] = ()  # 사용자가 직접 말해야만 이 규칙을 쓰는 사실들
+
+
+@dataclass(frozen=True)
+class Source:
+    source_id: str
+    law: str
+    article: str
+    url: str
+    checked: str
+    grade: str
+    excerpt: str
+
+
+@dataclass(frozen=True)
+class Step:
+    step_id: str
+    title: str
+    detail: str
+    sources: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Wording:
+    phrase: str
+    display: str
+    unless_cert: str
+    reason: str
+    source_id: str
+    contact_id: str
+
+
+@dataclass(frozen=True)
+class Tables:
+    version: str
+    fact_order: tuple[str, ...]
+    facts: dict[str, Fact]
+    negations_before: tuple[str, ...]
+    negations_after: tuple[str, ...]
+    certs: dict[str, tuple[str, ...]]
+    items: tuple[Item, ...]
+    categories: dict[str, dict]
+    first_match_axes: tuple[str, ...]
+    rules: tuple[Rule, ...]
+    sources: dict[str, Source]
+    steps: dict[str, Step]
+    docs: dict[str, str]
+    contacts: dict[str, dict]
+    wording: tuple[Wording, ...]
+    allergens: tuple[str, ...]
+    ingredient_allergens: dict[str, tuple[str, ...]]
+
+    def rule_grade(self, rule: Rule) -> str:
+        """규칙 근거 중 가장 약한 확신도. 근거가 없으면 C."""
+        if not rule.sources:
+            return "C"
+        return max((self.sources[s].grade for s in rule.sources), key=GRADES.index)
+
+
+def _tuple(v) -> tuple[str, ...]:
+    if v is None:
+        return ()
+    if isinstance(v, (list, tuple)):
+        return tuple(str(x) for x in v)
+    return (str(v),)
+
+
+def _read_csv(name: str) -> list[dict[str, str]]:
+    with open(DATA_DIR / name, encoding="utf-8", newline="") as f:
+        return [{k: (v or "").strip() for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def _read_yaml(name: str) -> dict:
+    with open(DATA_DIR / name, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def _condition_fact(facts: dict[str, Fact], key: str) -> str | None:
+    """규칙 조건 이름 → 사실 이름(source_group → source). category처럼 사실이 아니면 None."""
+    if key in facts:
+        return key
+    if key.endswith("_group") and key[: -len("_group")] in facts:
+        return key[: -len("_group")]
+    return None
+
+
+def _explicit(facts: dict[str, Fact], spec, when: dict) -> tuple[str, ...]:
+    """explicit: true면 조건의 모든 사실, 목록이면 그 사실들만."""
+    if spec is True:
+        return tuple(f for f in (_condition_fact(facts, k) for k in when) if f)
+    return _tuple(spec) if spec else ()
+
+
+def _load() -> Tables:
+    fy = _read_yaml("facts.yaml")
+    facts: dict[str, Fact] = {}
+    for name in fy["order"]:
+        spec = fy["facts"][name]
+        aliases = {v: _tuple(a) for v, a in spec["values"].items()}
+        facts[name] = Fact(
+            name=name,
+            label=spec["label"],
+            values=tuple(aliases),
+            aliases=aliases,
+            question=spec["question"],
+            example_value=spec["example_value"],
+            groups={g: _tuple(vs) for g, vs in (spec.get("groups") or {}).items()},
+            combine=spec.get("combine", "first"),
+            prefer=tuple(spec.get("prefer") or ()),
+            implies={k: dict(v) for k, v in (spec.get("implies") or {}).items()},
+            rules_out={
+                k: {f2: _tuple(vs) for f2, vs in v.items()} for k, v in (spec.get("rules_out") or {}).items()
+            },
+            default=spec.get("default"),
+            phrases=dict(spec.get("phrases") or {}),
+            show_label=bool(spec.get("show_label", False)),
+        )
+
+    items = tuple(
+        Item(
+            alias=r["alias"].replace(" ", "").lower(),
+            item_id=r["item_id"],
+            name=r["name"],
+            category=r["category"],
+            implied=dict(kv.split("=", 1) for kv in r["implied"].split(";") if kv),
+            trap=r["trap"],
+            note=r["note"],
+        )
+        for r in _read_csv("items.csv")
+    )
+
+    ry = _read_yaml("rules.yaml")
+    rules = tuple(
+        Rule(
+            id=r["id"],
+            axis=r["axis"],
+            when={k: _tuple(v) for k, v in r["when"].items()},
+            verdict=r["verdict"],
+            reason=r["reason"],
+            steps=_tuple(r.get("steps")),
+            docs=_tuple(r.get("docs")),
+            sources=_tuple(r.get("sources")),
+            contacts=_tuple(r.get("contacts")),
+            explicit=_explicit(facts, r.get("explicit", False), r["when"]),
+        )
+        for r in ry["rules"]
+    )
+
+    sy = _read_yaml("steps.yaml")
+    steps = {
+        k: Step(step_id=k, title=v["title"], detail=v["detail"], sources=_tuple(v.get("sources")))
+        for k, v in sy["steps"].items()
+    }
+
+    sources = {
+        r["source_id"]: Source(
+            source_id=r["source_id"],
+            law=r["law"],
+            article=r["article"],
+            url=r["url"],
+            checked=r["checked"],
+            grade=r["grade"],
+            excerpt=r["excerpt"],
+        )
+        for r in _read_csv("sources.csv")
+    }
+
+    ia: dict[str, tuple[str, ...]] = {}
+    for r in _read_csv("ingredient_allergens.csv"):
+        ia[r["ingredient"]] = tuple(a for a in r["allergens"].split("|") if a)
+
+    return Tables(
+        version=(DATA_DIR / "VERSION").read_text(encoding="utf-8").strip(),
+        fact_order=tuple(fy["order"]),
+        facts=facts,
+        negations_before=_tuple(fy["negations"]["before"]),
+        negations_after=_tuple(fy["negations"]["after"]),
+        certs={k: _tuple(v) for k, v in fy["certs"].items()},
+        items=items,
+        categories=_read_yaml("categories.yaml")["categories"],
+        first_match_axes=_tuple(ry["first_match_axes"]),
+        rules=rules,
+        sources=sources,
+        steps=steps,
+        docs=dict(sy["docs"]),
+        contacts={r["contact_id"]: r for r in _read_csv("contacts.csv")},
+        wording=tuple(
+            Wording(
+                r["phrase"].replace(" ", "").lower(),
+                r["display"],
+                r["unless_cert"],
+                r["reason"],
+                r["source_id"],
+                r["contact_id"],
+            )
+            for r in _read_csv("wording.csv")
+        ),
+        allergens=tuple(r["allergen"] for r in _read_csv("allergens.csv")),
+        ingredient_allergens=ia,
+    )
+
+
+def check(t: Tables) -> list[str]:
+    """표끼리 어긋난 곳을 모두 찾아 돌려준다. 비어 있어야 정상."""
+    errors: list[str] = []
+    derived = {f"{n}_group": f for n, f in t.facts.items() if f.groups}
+
+    for s in t.sources.values():
+        if s.grade not in GRADES:
+            errors.append(f"source {s.source_id}: 확신도 {s.grade!r}")
+        if len(s.excerpt) > 300:
+            errors.append(f"source {s.source_id}: 발췌가 300자를 넘음")
+    for f in t.facts.values():
+        if f.example_value not in f.values:
+            errors.append(f"fact {f.name}: example_value {f.example_value!r}")
+        if f.default and f.default not in f.values:
+            errors.append(f"fact {f.name}: default {f.default!r}")
+        for g, vs in f.groups.items():
+            for v in vs:
+                if v not in f.values:
+                    errors.append(f"fact {f.name}: group {g} 값 {v!r}")
+        for v in f.phrases:
+            if v not in f.values:
+                errors.append(f"fact {f.name}: phrase 값 {v!r}")
+        for v, implied in f.implies.items():
+            for f2, v2 in implied.items():
+                if v not in f.values or f2 not in t.facts or v2 not in t.facts[f2].values:
+                    errors.append(f"fact {f.name}: implies {v}→{f2}={v2!r}")
+        for v, ruled in f.rules_out.items():
+            for f2, vs in ruled.items():
+                if v not in f.values or f2 not in t.facts or any(x not in t.facts[f2].values for x in vs):
+                    errors.append(f"fact {f.name}: rules_out {v}→{f2}={vs!r}")
+                elif set(t.facts[f2].values) <= set(vs):
+                    errors.append(f"fact {f.name}: rules_out {v}가 {f2}의 값을 모두 막음")
+    for it in t.items:
+        if it.category not in t.categories:
+            errors.append(f"item {it.alias}: 분류 {it.category!r}")
+        for f, v in it.implied.items():
+            if f not in t.facts or v not in t.facts[f].values:
+                errors.append(f"item {it.alias}: implied {f}={v!r}")
+        if it.trap not in ("", "고정", "확인"):
+            errors.append(f"item {it.alias}: trap {it.trap!r}")
+        if it.trap and not it.note:
+            errors.append(f"item {it.alias}: 함정 품목인데 설명이 없음")
+    aliases = [it.alias for it in t.items]
+    for a in sorted({a for a in aliases if aliases.count(a) > 1}):
+        errors.append(f"item 별칭 중복: {a}")
+    for name, c in t.categories.items():
+        for cid in c.get("contacts", []):
+            if cid not in t.contacts:
+                errors.append(f"category {name}: 문의처 {cid}")
+        if c.get("contrast") and c["contrast"] not in t.facts:
+            errors.append(f"category {name}: contrast {c['contrast']}")
+        if not c.get("desc"):
+            errors.append(f"category {name}: desc 없음")
+        for f, v in (c.get("assume") or {}).items():
+            if f not in t.facts or v not in t.facts[f].values:
+                errors.append(f"category {name}: assume {f}={v!r}")
+        for f, v in (c.get("fixed") or {}).items():
+            if f not in t.facts or v not in t.facts[f].values:
+                errors.append(f"category {name}: fixed {f}={v!r}")
+        pg = c.get("processing_group")
+        if pg and pg not in t.facts["processing"].groups:
+            errors.append(f"category {name}: processing_group {pg}")
+    ids = [r.id for r in t.rules]
+    for d in sorted({i for i in ids if ids.count(i) > 1}):
+        errors.append(f"rule id 중복: {d}")
+    for r in t.rules:
+        if r.verdict not in VERDICTS:
+            errors.append(f"rule {r.id}: verdict {r.verdict!r}")
+        for k, vs in r.when.items():
+            if k == "category":
+                allowed = tuple(t.categories)
+            elif k in t.facts:
+                allowed = t.facts[k].values
+            elif k in derived:
+                allowed = tuple(derived[k].groups)
+            else:
+                errors.append(f"rule {r.id}: 모르는 조건 {k}")
+                continue
+            for v in vs:
+                if v not in allowed:
+                    errors.append(f"rule {r.id}: {k}={v!r}")
+        for s in r.sources:
+            if s not in t.sources:
+                errors.append(f"rule {r.id}: 근거 {s}")
+        for s in r.steps:
+            if s not in t.steps:
+                errors.append(f"rule {r.id}: 할 일 {s}")
+        for d in r.docs:
+            if d not in t.docs:
+                errors.append(f"rule {r.id}: 서류 {d}")
+        for c in r.contacts:
+            if c not in t.contacts:
+                errors.append(f"rule {r.id}: 문의처 {c}")
+        if r.verdict in ("팔 수 있음", "팔 수 없음") and not r.sources:
+            errors.append(f"rule {r.id}: {r.verdict}인데 근거가 없음")
+        cond_facts = {_condition_fact(t.facts, k) for k in r.when} - {None}
+        if r.explicit and not cond_facts:
+            errors.append(f"rule {r.id}: explicit인데 사실 조건이 없음")
+        for f in r.explicit:
+            if f not in cond_facts:
+                errors.append(f"rule {r.id}: explicit 사실 {f}가 조건에 없음")
+        if r.verdict != "팔 수 있음" and not r.contacts:
+            errors.append(f"rule {r.id}: {r.verdict}인데 문의처가 없음")
+    for st in t.steps.values():
+        for s in st.sources:
+            if s not in t.sources:
+                errors.append(f"step {st.step_id}: 근거 {s}")
+    for w in t.wording:
+        if w.source_id not in t.sources:
+            errors.append(f"wording {w.phrase}: 근거 {w.source_id}")
+        if w.contact_id not in t.contacts:
+            errors.append(f"wording {w.phrase}: 문의처 {w.contact_id}")
+        if w.unless_cert and w.unless_cert not in t.certs:
+            errors.append(f"wording {w.phrase}: 인증 {w.unless_cert}")
+    for ing, als in t.ingredient_allergens.items():
+        for a in als:
+            if a not in t.allergens:
+                errors.append(f"ingredient {ing}: 알레르기 {a}")
+    return errors
+
+
+@lru_cache(maxsize=1)
+def load() -> Tables:
+    t = _load()
+    errors = check(t)
+    if errors:
+        raise ValueError("규칙표 오류:\n" + "\n".join(errors))
+    return t

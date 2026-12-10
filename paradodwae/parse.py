@@ -1,0 +1,302 @@
+"""사용자 원문과 에이전트가 채운 칸에서 품목과 사실을 뽑는다.
+
+원칙
+- 원문이 먼저다. 에이전트가 채운 칸은 원문에 없는 사실만 메운다.
+- 품목 이름이 함축하는 사실도 쓴다(고춧가루 → 분쇄).
+- "안 빻고", "빻지 않고"처럼 부정된 말은 버린다.
+- 손댄 정도(processing)처럼 combine: max인 사실은 나온 값 중 가장 많이 손댄 값을 쓴다.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from .tables import Fact, Item, Tables, Wording
+
+# 품목 이름 뒤에 붙어도 되는 말(조사·어미). 이것 말고 다른 글자가 붙으면 다른 물건이다.
+# 한국어 합성어는 뒤가 머리라서 "오이소박이"는 오이가 아니라 소박이, "반찬가게"는 가게다.
+_ENDING = re.compile(
+    r"(?:이랑|하고|으로|에서|까지|처럼|이나|이라|이고|이에요|예요|이요|인데|을|를|이|가|은|는|도|만|랑|로|에|의|와|과|나|고|요|들)*"
+)
+_PUNCT = re.compile(r"^[^\w]+|[^\w]+$")
+
+
+def normalize(text: str) -> str:
+    return re.sub(r"\s+", "", text or "").lower()
+
+
+@dataclass(frozen=True)
+class Hit:
+    start: int
+    end: int
+    key: str  # 값 이름, 품목 별칭, 인증 이름 등
+
+
+def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
+    before = norm[max(0, start - 2) : start]
+    after = norm[end : end + 4]
+    return any(before.endswith(n) for n in t.negations_before) or any(
+        after.startswith(n) for n in t.negations_after
+    )
+
+
+def _find(t: Tables, norm: str, pairs: list[tuple[str, str]]) -> list[Hit]:
+    """pairs: (별칭, key). 부정되지 않은 모든 등장을 위치순으로."""
+    hits: list[Hit] = []
+    for alias, key in pairs:
+        if not alias:
+            continue
+        i = norm.find(alias)
+        while i >= 0:
+            if not _negated(t, norm, i, i + len(alias)):
+                hits.append(Hit(i, i + len(alias), key))
+            i = norm.find(alias, i + 1)
+    hits.sort(key=lambda h: (h.start, -(h.end - h.start), h.key))
+    return hits
+
+
+def _token_hits(t: Tables, text: str, pairs: list[tuple[str, str]]) -> list[Hit]:
+    """한 글자 별칭(잼, 꿀, 술 …)은 낱말 전체(조사 허용)로만 찾는다."""
+    hits: list[Hit] = []
+    norm = normalize(text)
+    pos = 0
+    for raw in re.split(r"\s+", (text or "").lower()):
+        if not raw:
+            continue
+        tok = _PUNCT.sub("", raw)
+        offset = pos + raw.find(tok) if tok else pos
+        for alias, key in pairs:
+            if tok.startswith(alias) and _ENDING.fullmatch(tok[len(alias) :]):
+                if not _negated(t, norm, offset, offset + len(alias)):
+                    hits.append(Hit(offset, offset + len(alias), key))
+        pos += len(raw)
+    return hits
+
+
+def _ends_word(text: str, end: int) -> bool:
+    """띄어쓰기를 지운 위치 end(끝)가 원문에서 낱말 끝인지(뒤에 조사·어미만 붙었는지)."""
+    low = (text or "").lower()
+    kept = [i for i, ch in enumerate(low) if not ch.isspace()]
+    j = kept[end - 1] + 1
+    suffix = []
+    while j < len(low) and (low[j].isalnum()):
+        suffix.append(low[j])
+        j += 1
+    return _ENDING.fullmatch("".join(suffix)) is not None
+
+
+def item_hits(t: Tables, text: str) -> tuple[list[Item], list[str]]:
+    """(낱말로 온전히 나온 품목들, 다른 낱말 안에 걸쳐 나온 별칭들)."""
+    items, partial, _ = _item_hits(t, text)
+    return items, partial
+
+
+def mask_items(t: Tables, text: str) -> str:
+    """품목 이름을 지운 정규화 문장. "통조림"의 "조림"을 조리로 읽지 않고,
+    "산에서 고사리 뜯어서"처럼 품목이 끼어든 표현도 "산에서뜯어서"로 이어 읽는다."""
+    norm = list(normalize(text))
+    for h in _item_hits(t, text)[2]:
+        for i in range(h.start, h.end):
+            norm[i] = ""
+    return "".join(norm)
+
+
+def _item_hits(t: Tables, text: str) -> tuple[list[Item], list[str], list[Hit]]:
+    norm = normalize(text)
+    long_pairs = [(it.alias, it.alias) for it in t.items if len(it.alias) > 1]
+    short_pairs = [(it.alias, it.alias) for it in t.items if len(it.alias) == 1]
+    raw = _find(t, norm, long_pairs)
+    partial = [h.key for h in raw if not _ends_word(text, h.end)]
+    hits = [h for h in raw if _ends_word(text, h.end)] + _token_hits(t, text, short_pairs)
+    hits.sort(key=lambda h: (h.start, -(h.end - h.start), h.key))
+    kept: list[Hit] = []
+    for h in hits:  # 겹치면 긴 쪽만(고추가루 안의 고추 등)
+        if not any(k.start <= h.start and h.end <= k.end for k in kept):
+            kept.append(h)
+    by_alias = {it.alias: it for it in t.items}
+    return [by_alias[h.key] for h in kept], partial, kept
+
+
+def find_item(t: Tables, text: str) -> Item | None:
+    items, _ = item_hits(t, text)
+    if not items:
+        return None
+    # "고추로 고춧가루 만들어" → 같은 분류면 더 많이 손댄 품목이 실제로 파는 물건이다
+    levels = t.facts["processing"].values
+
+    def level(it: Item) -> int:
+        p = it.implied.get("processing")
+        return levels.index(p) if p else -1
+
+    first = best = items[0]
+    for it in items[1:]:
+        if it.category == first.category and level(it) > level(best):
+            best = it
+    return best
+
+
+def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
+    """원문에서 이 사실의 값들을 위치순(중복 없이)으로."""
+    norm = normalize(text)
+    pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
+    out: list[str] = []
+    for h in _find(t, norm, pairs):
+        if h.key not in out:
+            out.append(h.key)
+    return out
+
+
+def _param_values(t: Tables, fact: Fact, value: str) -> list[str]:
+    value = (value or "").strip()
+    if not value:
+        return []
+    if value in fact.values:
+        return [value]
+    return fact_values(t, fact, value)
+
+
+def _combine(fact: Fact, values: list[str]) -> str | None:
+    if not values:
+        return None
+    if fact.combine == "max":
+        return max(values, key=fact.values.index)
+    for v in fact.prefer:
+        if v in values:
+            return v
+    return values[0]
+
+
+def _as_text(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, (list, tuple)):
+        return ", ".join(str(x) for x in v)
+    return str(v)
+
+
+@dataclass
+class Parsed:
+    message: str
+    item: Item | None
+    category: str | None  # 판정에 쓸 분류
+    name: str  # 출력에 쓸 물건 이름
+    confirm: tuple[str, ...]  # 분류가 엇갈려 되물어야 하면 (표 분류, 에이전트 분류)
+    facts: dict[str, str]  # 원문·칸·품목에서 확인된 사실
+    assumed: dict[str, str]  # 기본값으로 둔 사실
+    certs: tuple[str, ...]
+    claims: tuple[Wording, ...]
+    notes: list[str] = field(default_factory=list)
+
+
+def find_certs(t: Tables, text: str) -> list[str]:
+    norm = normalize(text)
+    pairs = [(normalize(a), c) for c, aliases in t.certs.items() for a in aliases]
+    out: list[str] = []
+    for h in _find(t, norm, pairs):
+        if h.key not in out:
+            out.append(h.key)
+    return [c for c in t.certs if c in out]
+
+
+def find_claims(t: Tables, text: str, certs: tuple[str, ...]) -> tuple[Wording, ...]:
+    norm = normalize(text)
+    hits = _find(t, norm, [(w.phrase, w.phrase) for w in t.wording])
+    # 긴 표현에 포함된 짧은 표현은 따로 세지 않는다(유기재배 안의 유기 등)
+    kept: list[Hit] = []
+    for h in sorted(hits, key=lambda h: (h.start, -(h.end - h.start))):
+        if any(k.start <= h.start and h.end <= k.end for k in kept):
+            continue
+        kept.append(h)
+    found = {h.key for h in kept}
+    return tuple(w for w in t.wording if w.phrase in found and w.unless_cert not in certs)
+
+
+def resolve_category(t: Tables, value: str) -> str | None:
+    v = normalize(value).replace("·", "")
+    for name in t.categories:
+        if normalize(name).replace("·", "") == v:
+            return name
+    return None
+
+
+def parse(
+    t: Tables, message: str = "", item: str = "", category: str = "", claims=None, certs=None, **fields: str
+) -> Parsed:
+    notes: list[str] = []
+    it = find_item(t, message) or (find_item(t, item) if item else None)
+    if it is None:
+        # "홍삼청"처럼 확인이 필요한 함정 품목이 다른 낱말 안에 있으면 그것도 본다
+        by_alias = {x.alias: x for x in t.items}
+        for alias in item_hits(t, message)[1] + (item_hits(t, item)[1] if item else []):
+            if by_alias[alias].trap == "확인":
+                it = by_alias[alias]
+                break
+
+    agent_cat = resolve_category(t, category) if category else None
+    if category and not agent_cat:
+        notes.append(f"분류 '{category}'은(는) 없는 분류라 뺐어요")
+    confirm: tuple[str, ...] = ()
+    if it is None:
+        cat = agent_cat
+    elif agent_cat is None or agent_cat == it.category:
+        cat = it.category
+        if it.trap:
+            notes.append(it.note)
+    elif it.trap == "고정":
+        cat = it.category
+        notes.append(f"{it.note}. 그래서 {agent_cat} 대신 {it.category} 분류로 봤어요")
+    elif it.trap == "확인":
+        cat = None
+        confirm = (it.category, agent_cat)
+        notes.append(it.note)
+    else:
+        cat = agent_cat  # 품목표는 힌트일 뿐, 대화를 본 에이전트의 분류를 따른다
+    name = (item or "").strip() or (it.name if it else "")
+    if it and cat == it.category and not item:
+        name = it.name
+
+    facts: dict[str, str] = {}
+    masked = mask_items(t, message)
+    # 에이전트가 준 물건 이름을 지운 문장도 읽는다("산에서 고사리 뜯어서" → 산에서뜯어서).
+    # 이름 안의 사실("블루투스 이어폰", "화장품 샘플")을 잃지 않게 두 문장 결과를 합친다.
+    joined = masked.replace(normalize(item), "") if normalize(item) else masked
+    for fname in t.fact_order:
+        fact = t.facts[fname]
+        from_msg = fact_values(t, fact, masked)
+        from_msg += [v for v in fact_values(t, fact, joined) if v not in from_msg]
+        from_param = _param_values(t, fact, _as_text(fields.get(fname)))
+        if fields.get(fname) and not from_param:
+            notes.append(f"{fact.label} '{_as_text(fields.get(fname))}'은(는) 알아듣지 못해 뺐어요")
+        implied = [it.implied[fname]] if it and fname in it.implied else []
+        if fact.combine == "max":
+            value = _combine(fact, from_msg + from_param + implied)
+        else:
+            value = _combine(fact, from_msg) or _combine(fact, from_param) or _combine(fact, implied)
+        if value:
+            facts[fname] = value
+
+    # 한 사실이 다른 사실을 함축하면 채운다(KC 표시가 있으면 KC 대상 제품이다)
+    for fname, value in list(facts.items()):
+        for f2, v2 in t.facts[fname].implies.get(value, {}).items():
+            facts.setdefault(f2, v2)
+
+    # 분류가 값을 정해 둔 사실(어린이제품은 모두 KC 대상)은 말과 달라도 그 값으로 본다
+    for f2, v2 in ((t.categories[cat].get("fixed") or {}).items() if cat else ()):
+        if facts.get(f2) not in (None, v2):
+            notes.append(f"{cat}은(는) 모두 {t.facts[f2].shown(v2)}이라 그렇게 봤어요")
+        facts[f2] = v2
+
+    defaults = {f: t.facts[f].default for f in t.fact_order if t.facts[f].default}
+    if cat:
+        defaults.update(t.categories[cat].get("assume") or {})
+    assumed = {f: v for f, v in defaults.items() if f not in facts}
+
+    cert_list = find_certs(t, message)
+    for c in find_certs(t, _as_text(certs)) + [c for c in _as_text(certs).split(",") if c.strip() in t.certs]:
+        c = c.strip()
+        if c not in cert_list:
+            cert_list.append(c)
+    cert_tuple = tuple(c for c in t.certs if c in cert_list)
+    claim_tuple = find_claims(t, message + "\n" + _as_text(claims), cert_tuple)
+    return Parsed(message, it, cat, name, confirm, facts, assumed, cert_tuple, claim_tuple, notes)

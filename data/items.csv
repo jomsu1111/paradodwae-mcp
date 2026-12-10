@@ -1,0 +1,94 @@
+alias,item_id,name,category,implied,trap,note
+건고추,PEPPER_DRY,건고추,농산물,processing=건조,,
+태양초,PEPPER_DRY,건고추,농산물,processing=건조,,
+고춧가루,PEPPER_POWDER,고춧가루,농산물,processing=분쇄,,
+고추가루,PEPPER_POWDER,고춧가루,농산물,processing=분쇄,,
+곶감,PERSIMMON_DRY,곶감,농산물,processing=건조,,
+감말랭이,PERSIMMON_DRY,감말랭이,농산물,processing=건조,,
+고구마말랭이,SWEET_POTATO_DRY,고구마말랭이,농산물,processing=건조,,
+절임배추,CABBAGE_SALTED,절임배추,농산물,processing=절임,,
+깐마늘,GARLIC_PEELED,깐마늘,농산물,processing=껍질벗김,,
+시래기,SIRAEGI,시래기,농산물,processing=건조,,
+들기름,PERILLA_OIL,들기름,수제가공식품,processing=착즙,,
+참기름,SESAME_OIL,참기름,수제가공식품,processing=착즙,,
+반찬,SIDE_DISH,반찬,조리식품,source=직접 제조;processing=조리,,
+밑반찬,SIDE_DISH,반찬,조리식품,source=직접 제조;processing=조리,,
+멸치볶음,ANCHOVY_STIRFRY,멸치볶음,조리식품,source=직접 제조;processing=조리,,
+장조림,BRAISED_BEEF,장조림,조리식품,source=직접 제조;processing=조리,,
+나물무침,NAMUL,나물무침,조리식품,source=직접 제조;processing=조리,,
+도시락,LUNCHBOX,도시락,조리식품,source=직접 제조;processing=조리,,
+김치,KIMCHI,김치,수제가공식품,source=직접 제조;processing=혼합양념,,
+장아찌,JANGAJJI,장아찌,수제가공식품,source=직접 제조;processing=혼합양념,,
+잼,JAM,잼,수제가공식품,source=직접 제조;processing=혼합양념,,
+과일청,SYRUP,과일청,수제가공식품,source=직접 제조;processing=혼합양념,,
+수제청,SYRUP,과일청,수제가공식품,source=직접 제조;processing=혼합양념,,
+매실청,SYRUP,매실청,수제가공식품,source=직접 제조;processing=혼합양념,,
+레몬청,SYRUP,레몬청,수제가공식품,source=직접 제조;processing=혼합양념,,
+고추장,GOCHUJANG,장류,수제가공식품,source=직접 제조;processing=혼합양념,,
+된장,GOCHUJANG,장류,수제가공식품,source=직접 제조;processing=혼합양념,,
+비누,SOAP,비누,화장품,,고정,비누는 화장품법상 화장품으로 관리돼요
+수제비누,SOAP,비누,화장품,source=직접 제조,고정,비누는 화장품법상 화장품으로 관리돼요
+꿀,HONEY,꿀,축산물,,고정,꿀은 농산물이 아니라 축산물 규정을 따로 봐야 해요
+벌꿀,HONEY,꿀,축산물,,고정,꿀은 농산물이 아니라 축산물 규정을 따로 봐야 해요
+계란,EGG,계란,축산물,,고정,계란은 농산물이 아니라 축산물 규정을 따로 봐야 해요
+달걀,EGG,계란,축산물,,고정,계란은 농산물이 아니라 축산물 규정을 따로 봐야 해요
+육포,JERKY,육포,축산물,source=직접 제조;processing=건조,고정,육포는 축산물 가공품이라 식품 규칙과 따로 봐야 해요
+건멸치,ANCHOVY,멸치,수산물,processing=건조,고정,건어물은 농산물이 아니라 수산물로 봐요
+굴비,FISH_DRY,굴비,수산물,processing=건조,고정,건어물은 농산물이 아니라 수산물로 봐요
+젓갈,JEOTGAL,젓갈,수산물,source=직접 제조;processing=절임,고정,젓갈은 수산물 가공품으로 봐요
+홍삼,RED_GINSENG,홍삼,건강기능식품,,확인,홍삼 제품은 건강기능식품일 수도 일반 식품일 수도 있어요
+콜라겐,COLLAGEN,콜라겐,건강기능식품,,확인,콜라겐 제품은 건강기능식품일 수도 일반 식품일 수도 있어요
+술,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+막걸리,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+담금주,LIQUOR,술,판매 제한 품목,source=직접 제조;restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+와인,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+담배,TOBACCO,담배,판매 제한 품목,restricted=담배,고정,담배는 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+전자담배,TOBACCO,담배,판매 제한 품목,restricted=담배,고정,담배는 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+의약품,MEDICINE,의약품,판매 제한 품목,restricted=의약품,고정,의약품은 판매할 수 있는 곳을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+감기약,MEDICINE,의약품,판매 제한 품목,restricted=의약품,고정,의약품은 판매할 수 있는 곳을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+콘택트렌즈,LENS,콘택트렌즈,판매 제한 품목,restricted=콘택트렌즈·안경,고정,콘택트렌즈는 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+향초,CANDLE,향초,생활화학제품,,고정,향초는 생활화학제품(초)으로 따로 관리돼요
+캔들,CANDLE,향초,생활화학제품,,고정,향초는 생활화학제품(초)으로 따로 관리돼요
+보조배터리,POWER_BANK,보조배터리,전기·생활용품,kc_target=대상;agency_ok=불가,,
+충전기,CHARGER,충전기,전기·생활용품,kc_target=대상,,
+휴대폰충전기,CHARGER,충전기,전기·생활용품,kc_target=대상;agency_ok=불가,,
+전기장판,HEAT_PAD,전기매트,전기·생활용품,kc_target=대상;agency_ok=가능,,
+전기매트,HEAT_PAD,전기매트,전기·생활용품,kc_target=대상;agency_ok=가능,,
+전기담요,HEAT_PAD,전기매트,전기·생활용품,kc_target=대상;agency_ok=가능,,
+가습기,HUMIDIFIER,가습기,전기·생활용품,kc_target=대상;agency_ok=가능,,
+드라이기,HAIR_DRYER,헤어드라이어,전기·생활용품,kc_target=대상;agency_ok=가능,,
+헤어드라이어,HAIR_DRYER,헤어드라이어,전기·생활용품,kc_target=대상;agency_ok=가능,,
+고데기,HAIR_IRON,고데기,전기·생활용품,kc_target=대상;agency_ok=가능,,
+블루투스스피커,SPEAKER,무선 스피커,전기·생활용품,kc_target=대상;agency_ok=가능,,
+무선스피커,SPEAKER,무선 스피커,전기·생활용품,kc_target=대상;agency_ok=가능,,
+통조림,CANNED,통조림,가공식품 유통,sobun_ban=해당,,
+참치캔,CANNED,통조림,가공식품 유통,sobun_ban=해당,,
+레토르트,RETORT,레토르트식품,가공식품 유통,sobun_ban=해당,,
+어묵,FISH_CAKE,어묵,가공식품 유통,sobun_ban=해당,,
+전분,STARCH,전분,가공식품 유통,sobun_ban=해당,,
+식초,VINEGAR,식초,가공식품 유통,sobun_ban=해당,,
+원두,COFFEE_BEAN,원두,가공식품 유통,sobun_ban=해당 없음,,
+볶은견과,ROASTED_NUTS,볶은 견과,가공식품 유통,sobun_ban=해당 없음,,
+소주,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+맥주,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+위스키,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+양주,LIQUOR,술,판매 제한 품목,restricted=술,고정,술은 판매 방법을 따로 정한 법이 있어 판매 제한 품목으로 봐요
+티켓,TICKET,표,입장권·승차권,,,
+입장권,TICKET,입장권,입장권·승차권,,,
+콘서트티켓,TICKET_SHOW,공연 표,입장권·승차권,ticket_kind=공연·스포츠,,
+공연티켓,TICKET_SHOW,공연 표,입장권·승차권,ticket_kind=공연·스포츠,,
+뮤지컬티켓,TICKET_SHOW,공연 표,입장권·승차권,ticket_kind=공연·스포츠,,
+야구티켓,TICKET_SPORTS,경기 표,입장권·승차권,ticket_kind=공연·스포츠,,
+기차표,TICKET_RAIL,기차표,입장권·승차권,ticket_kind=기차표,,
+ktx표,TICKET_RAIL,기차표,입장권·승차권,ticket_kind=기차표,,
+승차권,TICKET_RAIL,기차표,입장권·승차권,ticket_kind=기차표,,
+디퓨저,DIFFUSER,디퓨저,생활화학제품,,고정,디퓨저는 생활화학제품(방향제)으로 따로 관리돼요
+방향제,DIFFUSER,방향제,생활화학제품,,고정,방향제는 생활화학제품으로 따로 관리돼요
+귀걸이,EARRING,귀걸이,전기·생활용품,kc_target=대상 아님;std_item=해당,,
+목걸이,NECKLACE,목걸이,전기·생활용품,kc_target=대상 아님;std_item=해당,,
+팔찌,BRACELET,팔찌,전기·생활용품,kc_target=대상 아님;std_item=해당,,
+가죽지갑,LEATHER,가죽지갑,전기·생활용품,kc_target=대상 아님;std_item=해당,,
+키링,KEYRING,키링,굿즈·디지털 창작물,,,
+엽서,POSTCARD,엽서,굿즈·디지털 창작물,,,
+이모티콘,EMOTICON,이모티콘,굿즈·디지털 창작물,,,
+굿즈,GOODS,굿즈,굿즈·디지털 창작물,,,

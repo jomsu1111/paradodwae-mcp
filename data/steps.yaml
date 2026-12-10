@@ -1,0 +1,173 @@
+# 할 일과 서류. 규칙이 id로 가리킨다. title은 짧게, detail은 한 문장.
+steps:
+  HYG_EDU:
+    title: 식품위생교육 받기
+    detail: 영업신고·등록 전에 받아요. 수료증이 신고 서류예요.
+    sources: [FSA_HYGIENE]
+  HEALTH_CHECK:
+    title: 건강진단(보건증) 받기
+    detail: 식품을 만드는 사람은 미리 받아야 해요. 보건소에서 받을 수 있어요.
+    sources: [FSA_HYGIENE]
+  FACILITY_SHARED_OR_SHOP:
+    title: 만들 곳 마련하기
+    detail: 집과 분리된 영업장이 필요해요. 공유주방을 빌리거나, 건축물 용도가 근린생활시설인 점포를 얻어요.
+    sources: [FSA_RULE_B14, GWANGJIN_JUKSEOK]
+  REPORT_JUKSEOK:
+    title: 구청 위생과에 즉석판매제조·가공업 신고
+    detail: 만든 곳에서 먹을 사람에게 직접 팔거나 택배로 보내는 업종이에요. 서류가 갖춰지면 바로 신고증이 나와요.
+    sources: [FSA_ENF21, FSA_ENF25, GWANGJIN_JUKSEOK]
+  REGISTER_MANUF:
+    title: 구청에 식품제조·가공업 등록, 제품마다 품목제조보고
+    detail: 가게·식당 등 다시 파는 곳에 넘기려면 이 업종이어야 해요.
+    sources: [FSA_ENF21, FSA_ENF26_2]
+  REPORT_MEAL_SALE:
+    title: 구청 위생과에 집단급식소 식품판매업 신고
+    detail: 급식소에 식품을 대는 영업이에요. 직접 농사지은 농산물을 파는 경우는 빼요.
+    sources: [FSA_ENF21_5]
+  FACILITY_SOBUN:
+    title: 나눠 담을 곳 마련하기
+    detail: 집과 분리된 작업장이 필요해요. 소분실은 식품 제조 작업장 기준을 따라요.
+    sources: [FSA_RULE_B14_5]
+  REPORT_SOBUN:
+    title: 구청 위생과에 식품소분업 신고
+    detail: 공장에서 만든 식품을 나눠 담아 파는 업종이에요.
+    sources: [FSA_ENF21_5, FSA_RULE38]
+  LABEL_SOBUN:
+    title: 나눈 포장마다 표시사항 붙이기
+    detail: 제조연월일 등은 원래 제품 것을 그대로 옮겨 적어요.
+    sources: [LABEL_STD]
+  REPORT_HFOOD_SALE:
+    title: 구청에 건강기능식품판매업 신고
+    detail: 온라인만 해도 영업소별로 신고해요. 약국은 빼요.
+    sources: [HFA_6]
+  REPORT_CUSTOM_COSMETIC:
+    title: 식약처에 맞춤형화장품판매업 신고
+    detail: 시설을 갖추고 맞춤형화장품조제관리사(일부 제품은 소분 교육 받은 종업원)를 둬야 해요.
+    sources: [COS_3_2, COS_16]
+  KC_LOOKUP:
+    title: KC 인증번호 진짜인지 조회
+    detail: 제품안전정보센터(safetykorea.kr)에서 번호로 찾아봐요. 공급처가 준 번호도 꼭 확인해요.
+    sources: []
+  KC_POST:
+    title: 상품 페이지에 KC 인증 정보 올리기
+    detail: 인터넷으로 팔면 인증번호 등 인증 정보를 페이지에 게시해야 해요.
+    sources: [JEONAN_9]
+  AGENCY_NOTICE:
+    title: 상품 페이지에 구매대행 고지 올리기
+    detail: 구매대행 제품이라는 점, 안전관리대상 제품이라는 점, KC 표시 여부를 적어요.
+    sources: [JEONAN_36]
+  KC_IMPORT:
+    title: 수입업자로서 KC 인증·확인 받기
+    detail: 직접 들여와 팔면 수입업자가 받아야 해요. 같은 모델이 이미 인증된 정품이면 병행수입 확인을 받고 '병행수입' 표시를 해요.
+    sources: [JEONAN_10, JEONAN_38]
+  KC_MAKE:
+    title: 제조업자로서 KC 인증·확인 받기
+    detail: 모델마다 안전인증(인증기관), 안전확인(시험기관 시험 후 신고), 공급자적합성확인(직접 시험해 확인) 중 해당하는 것을 하고 KC 표시를 해요.
+    sources: [JEONAN_5_23]
+  STD_COMPLY:
+    title: 안전기준에 맞게 만들고 표시하기
+    detail: 장신구의 납·카드뮴처럼 품목별 안전기준(국가기술표준원 고시)에 맞는 재료를 쓰고, 제품이나 포장에 기준이 정한 표시(제조자·재질 등)를 해요.
+    sources: [JEONAN_28]
+  KIDS_KC_MAKE:
+    title: 제조업자로서 어린이제품 KC 받기
+    detail: 모든 어린이제품은 최소한 공급자적합성확인(직접 또는 시험기관 시험)을 하고 KC 표시와 주의·경고 표시를 해야 해요.
+    sources: [KIDS_25]
+  KIDS_KC_IMPORT:
+    title: 수입업자로서 어린이제품 KC 인증·확인 받기
+    detail: 직접 들여와 팔면 수입업자가 안전인증·확인을 받고 KC 표시를 해야 해요.
+    sources: [KIDS_20]
+  REGISTER_FOOD_AGENCY:
+    title: 식약처(지방청)에 수입식품등 인터넷 구매대행업 등록
+    detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
+    sources: [IMPFOOD_15, IMPFOOD_ENF2]
+  REGISTER_FOOD_IMPORT:
+    title: 식약처(지방청)에 수입식품등 수입·판매업 등록
+    detail: 시설기준을 갖춰 등록해요. 건강기능식품도 여기에 들어가요.
+    sources: [IMPFOOD_15, IMPFOOD_ENF2]
+  FOOD_AGENCY_DECLARE:
+    title: 주문마다 통관 전에 구매대행 수입신고
+    detail: 지방식약청에 구매대행 수입신고서를 내요. 한글 표시사항은 생략할 수 있어요.
+    sources: [IMPFOOD_20]
+  FOOD_IMPORT_DECLARE:
+    title: 들여올 때마다 식약처 수입신고
+    detail: 한글 표시가 된 포장지(또는 스티커)를 갖춰 신고하고, 검사에 맞아야 팔 수 있어요.
+    sources: [IMPFOOD_20]
+  REGISTER_COSMETIC_MANUF:
+    title: 식약처(지방청)에 화장품제조업 등록
+    detail: 작업소·보관소를 갖추고, 품질검사는 시험·검사기관에 맡기면 시험실이 없어도 돼요. 등록한 제조업체에 맡겨 만들면 이 단계는 빼요.
+    sources: [COS_3, COS_RULE6]
+  REGISTER_COSMETIC_RESP:
+    title: 식약처(지방청)에 화장품책임판매업 등록
+    detail: 품질·안전관리 기준을 갖추고 책임판매관리자를 둬요.
+    sources: [COS_3, COS_ENF2_IMPORT]
+  CUSTOMS_IMPORT:
+    title: 판매용으로 정식 수입신고
+    detail: 팔 물건은 자가사용 면세(150달러 이하)나 목록통관으로 들여오면 안 돼요. 관세·부가세를 내고 세관에 신고해요.
+    sources: [CUSTOMS_241]
+  CHEM_TEST:
+    title: 지정 시험·검사기관에서 안전기준 확인받기
+    detail: 초·방향제 등 품목별 안전기준(함유금지·함량제한 물질 등)에 맞는지 시험받아요. 확인은 3년간 유효해요.
+    sources: [CHEM_10]
+  CHEM_REPORT:
+    title: 제품 정보·성분 신고해 신고번호 받기
+    detail: 확인받은 뒤 제품정보·성분·함량을 신고하면 신고번호가 나와요. 신고 전에는 팔거나 나눠 줄 수 없어요.
+    sources: [CHEM_10, CHEM_35]
+  CHEM_LABEL:
+    title: 제품마다 한글 표시 붙이기
+    detail: 제품 이름, 만든 사람 이름·연락처, 화학물질, 용량, 주의사항, 신고번호를 겉면이나 포장에 적어요.
+    sources: [CHEM_10]
+  CHEM_LOOKUP:
+    title: 생활화학제품 신고번호 조회
+    detail: 초록누리(ecolife.me.go.kr)에서 신고번호로 찾아봐요. 공급처가 준 번호도 꼭 확인해요.
+    sources: [CHEM_35]
+  TICKET_TRANSFER:
+    title: 예매처 양도 규정 확인
+    detail: 예매처가 양도를 막거나 입장할 때 실명·신분증을 확인하면 산 사람이 못 들어갈 수 있어요. 공식 양도 방법이 있으면 그걸로 넘겨요.
+    sources: []
+  LIQUOR_SALE_LICENSE:
+    title: 세무서에서 주류 판매업면허 받기
+    detail: 판매장마다 시설기준을 갖춰 받아요. 면허가 있어도 온라인·앱으로는 팔 수 없어요.
+    sources: [LIQUOR_5, LIQUOR_MAIL]
+  PET_BREED_LICENSE:
+    title: 구청에서 동물생산업 허가 받기
+    detail: 반려동물을 번식시켜 팔려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
+    sources: [ANIMAL_69, ANIMAL_RULE38]
+  PET_SALE_LICENSE:
+    title: 구청에서 동물판매업 허가 받기
+    detail: 반려동물을 사서 되팔거나 분양을 중개하려면 시설·인력 기준을 갖춰 허가를 받아야 해요.
+    sources: [ANIMAL_69, ANIMAL_RULE38]
+  BIZ_REG:
+    title: 사업자등록
+    detail: 세무서나 홈택스에서 해요.
+    sources: []
+  BIZ_REG_FARM:
+    title: 사업자등록(면세)
+    detail: 가공하지 않은 농산물은 부가세가 면제돼 면세사업자로 등록할 수 있어요.
+    sources: [VAT_26]
+  ECOM_REPORT:
+    title: 통신판매업 신고
+    detail: 온라인·SNS로 팔면 해요. 직전 해 거래가 50회 미만이거나 간이과세자면 하지 않아도 돼요.
+    sources: [ECOM_EXEMPT]
+  PRODUCT_INFO:
+    title: 상품 페이지에 품목별 정보 적기
+    detail: 공정위 고시가 품목마다 정한 항목(제조자·제조국·소비기한 등)과 거래조건을 적어요.
+    sources: [ECOM_INFO]
+  LABEL_FOOD:
+    title: 제품마다 표시사항 붙이기
+    detail: 택배로 보내는 즉석판매 식품은 표시를 생략할 수 없어요. make_food_label로 문안을 만들 수 있어요.
+    sources: [LABEL_STD, FOOD_AD4]
+  DELIVERY_RULE:
+    title: 택배는 식약처 고시 기준에 맞춰 보내기
+    detail: 즉석판매 식품은 고시 기준에 따른 우편·택배로만 영업장 밖 소비자에게 보낼 수 있어요.
+    sources: [FSA_RULE_B17]
+  ORIGIN_LABEL:
+    title: 원산지 표시
+    detail: 상품 페이지(통신판매 포함)와 포장에 원산지를 적어요.
+    sources: [ORIGIN_ACT5]
+
+docs:
+  DOC_HYG_CERT: 위생교육 수료증
+  DOC_HEALTH: 건강진단결과서
+  DOC_METHOD: 제조방법설명서
+  DOC_LEASE: 임대차계약서(공유주방 이용 계약 포함)
+  DOC_ID: 신분증
