@@ -367,7 +367,7 @@ scenarios:
   - id: B4
     title: KC 대상 여부 모름 → 질문
     tool: make_product_label
-    args: {message: "직접 만든 나무 도마", item: "나무 도마", category: "전기·생활용품"}
+    args: {message: "직접 만든 나무 액자", item: "나무 액자", category: "전기·생활용품"}
     expect: ["KC 대상인지에 따라 달라요", "KC: 대상 / 안전기준준수 품목: 해당"]
   - id: B5
     title: 직접 만든 은 귀걸이(안전기준준수) → 도안 없이 안전기준 표시
@@ -911,3 +911,42 @@ scenarios:
     tool: check_before_upload
     args: {message: "도매로 떼온 무선 이어폰", item: "무선 이어폰", category: "전기·생활용품", platform: "쿠팡"}
     expect: ["답이 더 필요해요", "소형전자"]
+
+  # ---- 무선기기 상세페이지(전파 적합성평가 표시) ----
+  - id: RW1
+    title: 사입 블루투스 이어폰 + 스마트스토어 + KC 있음 → 팔 수 있음 + 전파 적합성평가 표시 할 일
+    tool: check_sale
+    args: {message: "도매로 떼온 블루투스 이어폰을 스마트스토어에서 팔래요. KC 마크 있어요", item: "블루투스 이어폰", category: "전기·생활용품", kc_target: "대상"}
+    expect: ["✅ 판정: 팔 수 있음", "상품 페이지에 전파 적합성평가 표시 올리기", "국립전파연구원"]
+  - id: RW2
+    title: 수제 귀걸이 → 무선을 말하지 않으면 전파 안내가 붙지 않음
+    tool: check_sale
+    args: {message: "직접 만든 은 귀걸이 스마트스토어에서 팔래요", item: "귀걸이", category: "전기·생활용품"}
+    expect: ["판정"]
+
+  # ---- 식품용 기구·용기 ----
+  - id: GG1
+    title: 사입 나무 도마, 식품용 표시 있음 → 팔 수 있음(판매업 신고 없음) + 표시 확인
+    tool: check_sale
+    args: {message: "도매로 떼온 나무 도마 스마트스토어에서 팔래요. 식품용 표시 있어요", item: "나무 도마"}
+    expect: ["✅ 판정: 팔 수 있음", "식품용 기구·용기", "식품용 표시·영업소 표시가 있는지 확인하기"]
+  - id: GG2
+    title: 사입 접시, 식품용 표시 없음 → 팔 수 없음
+    tool: check_sale
+    args: {message: "도매로 떼온 접시 팔래요. 식품용 표시가 없어요", item: "접시"}
+    expect: ["❌ 판정: 팔 수 없음", "파는 사람도 표시의무자예요"]
+  - id: GG3
+    title: 직접 만든 뚝배기 → 조건부(용기·포장류제조업 신고 + 위생교육)
+    tool: check_sale
+    args: {message: "공방에서 직접 만든 뚝배기 인스타로 팔래요", item: "뚝배기"}
+    expect: ["⚠️ 판정: 조건부", "용기·포장류제조업 영업신고", "위생교육"]
+  - id: GG4
+    title: 직접 만든 나무 수저 → 판정 불가 + 구청 확인 할 일
+    tool: check_sale
+    args: {message: "직접 만든 나무 수저 팔고 싶어요", item: "나무 수저"}
+    expect: ["판정 불가", "구청이나 식약처에 먼저 확인"]
+  - id: GG5
+    title: 사입 텀블러, 표시 모름 → 식품용 표시를 되물음
+    tool: check_sale
+    args: {message: "텀블러 사입해서 팔래요", item: "텀블러"}
+    expect: ["아직 정할 수 없어요", "식품용 표시"]

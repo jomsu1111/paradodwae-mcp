@@ -323,10 +323,9 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
             else:
                 extra = _stuck_block(t, plan, norm, found)
             plan = plan_for(t, it, shop.progress)
-            if act in ("done", "undo"):
-                st.set_keep_until(shop, rm.keep_until(t, shop), day)
         if act != "done" and act != "undo":
             st.touch(shop, day)
+        rm.refresh_keep(t, shop, day)
         notes = rm.reminder_block(t, shop, day, item=it.name, orders=rm.ECOM_STEP in plan.steps)
         return render_plan(t, plan, norm, head=head, extra=extra, notes=notes)
     except st.Locked:

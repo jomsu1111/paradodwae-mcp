@@ -132,6 +132,16 @@ rules:
     sources: [ECOM_EXEMPT, ECOM_INFO]
     contacts: []
 
+  - id: RADIO_POST
+    axis: 판매방식
+    explicit: [wireless]  # 무선이라고 말했을 때만(모르면 '경우에 따라 더'에 띄우지 않는다: 귀걸이·보조배터리에 무선 안내가 붙지 않게)
+    when: {category: 전기·생활용품, wireless: 있음, channel: [온라인몰, SNS], source: [직접 생산, 직접 제조, 위탁판매, 사입, 브랜드 공식 판매, 해외 직접 수입]}
+    verdict: 팔 수 있음
+    reason: 블루투스·와이파이 같은 무선 기능이 있는 제품을 인터넷으로 팔면 상품 페이지에 전파 적합성평가 표시(인증번호·모델명 등)를 올려야 해요
+    steps: [RADIO_POST]
+    sources: [RADIO_58_2, RADIO_GOSI_B5]
+    contacts: [RRA]
+
   - id: L_MADE_DELIVERY
     axis: 표시
     when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: 최종 소비자, channel: [온라인몰, SNS]}
@@ -397,7 +407,7 @@ rules:
   # ── 해외형: 직구한 물건 되팔기(유통 분류 공통) ──────────────────────────
   - id: J_RESELL
     axis: 영업
-    when: {category: [가공식품 유통, 건강기능식품, 화장품, 전기·생활용품, 어린이제품, 생활화학제품], source: 직구한 물건, bought_for: 처음부터 판매용}
+    when: {category: [가공식품 유통, 건강기능식품, 화장품, 전기·생활용품, 어린이제품, 생활화학제품, 식품용 기구·용기], source: 직구한 물건, bought_for: 처음부터 판매용}
     verdict: 팔 수 없음
     reason: 자가사용으로 들여오는 직구로 처음부터 팔 물건을 사면 신고와 다른 수입이에요. 팔 물건은 정식 수입신고를 해야 해요
     sources: [CUSTOMS_RULE45, CUSTOMS_241]
@@ -1310,7 +1320,7 @@ rules:
   # ── 모든 분류: 권리 ─────────────────────────────────────────────────────
   - id: R_FAKE
     axis: 권리
-    when: {category: [조리식품, 수제가공식품, 가공식품 유통, 건강기능식품, 전기·생활용품, 어린이제품, 화장품, 생활화학제품, 굿즈·디지털 창작물], rights: 허락 없음}
+    when: {category: [조리식품, 수제가공식품, 가공식품 유통, 건강기능식품, 전기·생활용품, 어린이제품, 화장품, 생활화학제품, 굿즈·디지털 창작물, 식품용 기구·용기], rights: 허락 없음}
     explicit: true
     verdict: 팔 수 없음
     reason: 남의 등록상표가 붙은 가품을 팔거나 팔려고 갖고 있으면 상표권 침해예요
@@ -1324,4 +1334,103 @@ rules:
     verdict: 팔 수 없음
     reason: 화장품 샘플·테스터 같은 견본품은 팔 수 없어요
     sources: [COS_16]
+    contacts: [MFDS]
+
+  # ---- 식품용 기구·용기 ----
+  - id: GG_J_USED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source: 직구한 물건, bought_for: 쓰려다 남은 것}
+    verdict: 판정 불가
+    reason: 쓰려고 직구했다가 남은 식기·용기를 되파는 경우는 막는 조문도 허용하는 조문도 규칙표에 넣지 못했어요
+    sources: []
+    contacts: [MFDS, KCS]
+
+  - id: GG_USED_MARKED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source: 내가 쓰던 물건, food_mark: 있음}
+    verdict: 팔 수 있음
+    reason: 식품용 표시가 있는 쓰던 식기·용기는 따로 신고 없이 중고로 팔 수 있어요. 다만 유독·유해물질이 묻어 있거나 음식에 해로울 우려가 있는 건 팔 수 없어요
+    steps: [GG_USED_CHECK]
+    sources: [GG_FSA8, GG_ENF21_7]
+    contacts: [MFDS, GU_HYGIENE]
+
+  - id: GG_USED_UNMARKED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source: 내가 쓰던 물건, food_mark: 없음}
+    verdict: 판정 불가
+    reason: 표시가 없는 기구를 파는 건 표시광고법이 막는데(제4조제3항), 쓰던 물건을 한두 번 넘기는 개인까지 표시의무자로 보는지는 조문만으로 정하지 못했어요. 시행규칙은 표시의무자를 '기구를 생산, 유통 또는 판매하는 자'라고만 적어요
+    steps: [GG_USED_CHECK]
+    sources: [GG_AD4_2, GG_ARULE4_7]
+    contacts: [MFDS, GU_HYGIENE]
+
+  - id: GG_ABROAD_AGENT
+    axis: 영업
+    when: {category: 식품용 기구·용기, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 해외 식기·용기를 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요. 구매대행 제품은 식품용 표시 같은 한글 표시를 생략할 수 있지만, 광고에 위해정보 안내 문구를 넣고 위해식품 의심 제품은 정밀검사를 받을 수 있어요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, GG_AGENCY_NOTICE, BIZ_REG]
+    sources: [IMPFOOD_2, IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20, GG_IMP_RULE27_3, IMPFOOD_RULE_B8_3, GG_IMP_B9_D4]
+    contacts: [MFDS, KCS]
+
+  - id: GG_ABROAD_IMPORT
+    axis: 영업
+    when: {category: 식품용 기구·용기, source: 해외 직접 수입}
+    verdict: 조건부
+    reason: 해외 식기·용기를 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 들여올 때마다 수입신고가 필요해요. 한글 표시가 된 포장지를 내고, 국내 기준·규격에 맞아야 팔 수 있어요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, FOOD_IMPORT_KEEP, BIZ_REG]
+    sources: [IMPFOOD_2, IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20, IMPFOOD_RULE27, GG_FSA9, GG_IMP_B9_A, GG_IMP_B8_2KA]
+    contacts: [MFDS, KCS]
+
+  - id: GG_MAKE_LICENSED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source_group: 직접, gigu_kind: [옹기류, 용기·포장지]}
+    verdict: 조건부
+    reason: 뚝배기·항아리 같은 옹기류나 식품에 닿는 용기·포장지를 만들어 팔려면 용기·포장류제조업 신고가 필요해요(자기 제품을 포장하려고 만드는 경우는 빼요)
+    steps: [GG_EDU, REPORT_GG_MFG, BIZ_REG]
+    sources: [GG_ENF21_7, GG_ENF25_7, GG_RULE_B14_7, GG_FSA36]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: GG_MAKE_OTHER
+    axis: 영업
+    when: {category: 식품용 기구·용기, source_group: 직접, gigu_kind: 그 밖의 기구}
+    verdict: 판정 불가
+    reason: 도마·식기·수저를 만드는 업종은 영업 종류 목록에 없어요. 한편 영업자가 아닌 사람이 만든 식품등의 판매는 식품위생법 제4조제7호가 막고 있어서, 신고 없이 만들어 팔 수 있는지 조문만으로는 정하지 못했어요. 구청이나 식약처에 먼저 확인해 주세요
+    steps: [GG_ASK_OFFICE, BIZ_REG]
+    sources: [GG_FSA2_9, GG_ENF21_7, FSA_4_7, GG_FSA3_3]
+    contacts: [GU_HYGIENE, MFDS]
+
+  - id: GG_DOMESTIC_MARKED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source_group: 국내 유통, food_mark: 있음}
+    verdict: 팔 수 있음
+    reason: 식기·용기를 받아 팔 때는 따로 영업신고가 없어요(영업 종류에 기구 판매업이 없어요). '식품용' 표시와 영업소 표시가 제품에 있는지만 확인하면 돼요
+    steps: [GG_MARK_CHECK, BIZ_REG]
+    sources: [GG_AD4_2, GG_ARULE4_7, GG_ENF21_7]
+    contacts: [MFDS]
+
+  - id: GG_DOMESTIC_UNMARKED
+    axis: 영업
+    when: {category: 식품용 기구·용기, source_group: 국내 유통, food_mark: 없음}
+    verdict: 팔 수 없음
+    reason: 식품용 표시나 영업소 표시가 없는 기구는 판매할 수 없어요. 파는 사람도 표시의무자예요
+    steps: [GG_MARK_CHECK]
+    sources: [GG_AD4_2, GG_ARULE4_7, GG_ARULE3_2, GG_AD28_1]
+    contacts: [MFDS]
+
+  - id: GG_L_STD
+    axis: 표시
+    when: {category: 식품용 기구·용기, source: [직접 생산, 직접 제조, 위탁판매, 사입, 브랜드 공식 판매, 해외 직접 수입]}
+    verdict: 팔 수 있음
+    reason: 기구·용기는 식약처 고시의 기준·규격에 맞아야 팔 수 있어요
+    steps: [GG_STD_CHECK]
+    sources: [GG_FSA2, GG_FSA9, GG_FSA8]
+    contacts: [MFDS]
+
+  - id: GG_L_LABEL
+    axis: 표시
+    when: {category: 식품용 기구·용기, source: [직접 생산, 직접 제조, 해외 직접 수입]}
+    verdict: 팔 수 있음
+    reason: 만들거나 들여오는 사람은 제품에 식품용 표시·영업소·재질을 직접 적어야 해요
+    steps: [GG_LABEL]
+    sources: [GG_AD4_2, GG_AD2_3, GG_LABEL_STD_4A, GG_LABEL_STD_4B]
     contacts: [MFDS]

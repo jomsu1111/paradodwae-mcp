@@ -7,7 +7,7 @@ from __future__ import annotations
 from . import market
 from .adcopy import check_ad_copy
 from .formatting import RULE, _footer
-from .parse import parse
+from .parse import parse, resolve_category
 from .tables import Tables
 
 
@@ -26,6 +26,9 @@ def check_listing(t: Tables, platform: str = "", copy: str = "", message: str = 
         p = parse(t, message=message or item, item=item, category=category, certs=certs)
         parts.append(market.render(p, platform))
     if copy:
+        app_words = market.render_wording(platform, copy, resolve_category(t, category) if category else None) if platform else ""
+        if app_words:
+            parts.append(app_words)
         parts.append(check_ad_copy(t, copy=copy, category=category, item=item, certs=certs))
     else:
         parts.append(f"{RULE}\n\n법으로 팔 수 있는지는 따로 물어 보세요(예: \"{item or '이 물건'} 팔아도 돼?\"). 앱 정책은 바뀔 수 있어요.\n\n{_footer(t)}")

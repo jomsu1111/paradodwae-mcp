@@ -482,6 +482,9 @@ def check(t: Tables) -> list[str]:
     from .market import check as _check_market
 
     errors += _check_market(t)
+    from .reminders import check as _check_calendar
+
+    errors += _check_calendar(t)
     from .supplier import check as _check_supplier
 
     errors += _check_supplier(t)
@@ -532,7 +535,7 @@ def _check_after_cycles(t: Tables) -> list[str]:
     return []
 
 
-NOT_LAW = ("관세청", "광진구청", "국립농산물품질관리원", "대법원", "법제처", "서울지방식품의약품안전청", "식품안전나라", "식품의약품안전처 법령해석", "식품의약품안전처 시험·검사기관", "정부24", "제품안전정보센터", "한국식품산업협회")  # 지자체 안내 페이지·판결은 법령이 아니라 시행일을 따지지 않는다
+NOT_LAW = ("관세청", "광진구청", "국립농산물품질관리원", "국립전파연구원", "대법원", "법제처", "서울지방식품의약품안전청", "식품안전나라", "식품의약품안전처 법령해석", "식품의약품안전처 시험·검사기관", "정부24", "제품안전정보센터", "한국식품산업협회")  # 지자체 안내 페이지·판결은 법령이 아니라 시행일을 따지지 않는다
 
 
 def _check_laws(t: Tables) -> list[str]:

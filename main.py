@@ -57,6 +57,8 @@ async def check_sale(
     category: str = "",
     meat_kind: str = "",
     source: str = "",
+    gigu_kind: str = "",
+    food_mark: str = "",
     egg_farm: str = "",
     bought_for: str = "",
     fisher: str = "",

@@ -79,17 +79,19 @@ def _platform(p: Parsed, platform: str) -> tuple[str, str]:
     return (STOP if worst == "금지" else FIX), f"{name} {worst}: " + " / ".join(r.policy for r in hits)
 
 
-def _copy(t: Tables, copy: str, category: str, item: str, certs: str) -> tuple[str, str]:
+def _copy(t: Tables, copy: str, category: str, item: str, certs: str, platform: str = "") -> tuple[str, str]:
     copy = _as_text(copy)
     if not copy.strip():
         return SKIP, "상품 페이지 문구를 보내 주면 법으로 못 쓰는 표현을 찾아요"
     cat, _ = _category(t, category, item)
     found = find_certs(t, _as_text(certs) + "\n" + copy)
     cert_tuple = tuple(c for c in t.certs if c in found)
-    hits = find_claims(t, copy, cert_tuple, cat)
-    if not hits:
+    words = [f'"{w.display}"' for w in find_claims(t, copy, cert_tuple, cat)]
+    name, _ = market.find_platform(platform) if platform.strip() else (None, "")
+    app = [f'"{w.display}"({name} 정책)' for w in market.wording_hits(name, copy, cat)] if name else []
+    if not words and not app:
         return OK, "규칙표의 금지 표현이 없어요"
-    return FIX, f"고칠 표현 {len(hits)}개: " + ", ".join(f'"{w.display}"' for w in hits[:5])
+    return FIX, f"고칠 표현 {len(words) + len(app)}개: " + ", ".join((words + app)[:6])
 
 
 def _notice(p: Parsed, name: str) -> tuple[str, str]:
@@ -136,7 +138,7 @@ def check_before_upload(t: Tables, message: str = "", item: str = "", category: 
     rows = [
         ("법으로 팔 수 있나", law_mark, law_line),
         ("앱 정책", *_platform(p, platform)),
-        ("상품 페이지 문구", *_copy(t, copy, p.category or category, item or name, certs)),
+        ("상품 페이지 문구", *_copy(t, copy, p.category or category, item or name, certs, platform)),
         ("상품정보제공고시", *(blocked if law_mark == STOP else _notice(p, name))),
         ("표시(라벨)", *(blocked if law_mark == STOP else _label(t, p, res))),
     ]

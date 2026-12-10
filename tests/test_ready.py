@@ -73,3 +73,32 @@ def test_penalty_lines_for_left_steps():
     t2 = dataclasses.replace(t, steps={**t.steps, "REPORT_JUKSEOK": step})
     out = ready.check_before_upload(t2, message="공유주방에서 만든 반찬을 스마트스토어로 택배 판매", item="반찬", category="조리식품")
     assert "**⚖️ 안 하고 팔면**\n- 구청 위생과에 즉석판매제조·가공업 신고: 신고 없이 팔면 벌칙을 받아요(시험용)" in out
+
+
+def test_platform_wording_in_listing_and_ready(monkeypatch):
+    from paradodwae import market
+    from paradodwae.listing import check_listing
+    w = market.PlatformWording("스마트스토어", "a급", "A급", "지식재산권침해상품(시험)", "판매금지될 수 있어요(시험)", "https://example.test/p", "2026-12-10")
+    monkeypatch.setattr(market, "wordings", lambda: (w,))
+    out = check_listing(load(), platform="스마트스토어", copy="명품 A급 가방", item="가방", category="전기·생활용품")
+    assert "### 🚫 스마트스토어 정책상 쓰면 안 되는 표현 1개" in out
+    assert "**\"A급\"** — 지식재산권침해상품(시험)" in out
+    assert "정책상 쓰면 안 되는 표현" not in check_listing(load(), platform="당근", copy="명품 A급 가방")
+    r = _c(message="가방 팔래요", item="가방", category="전기·생활용품", platform="스마트스토어", copy="명품 A급 가방")
+    assert '"A급"(스마트스토어 정책)' in r
+
+
+def test_platform_wording_longest_and_category(monkeypatch):
+    from paradodwae import market
+    mk = lambda ph, disp, cats=(): market.PlatformWording("스마트스토어", ph, disp, "p", "w", "https://example.test/p", "2026-12-10", cats)
+    monkeypatch.setattr(market, "wordings", lambda: (mk("a급", "A급", ("전기·생활용품",)), mk("특a급", "특A급", ("전기·생활용품",))))
+    assert [w.display for w in market.wording_hits("스마트스토어", "특A급 가방", "전기·생활용품")] == ["특A급"]
+    assert market.wording_hits("스마트스토어", "A급 감귤", "농산물") == []
+
+
+def test_real_platform_wording_rows():
+    from paradodwae import market
+    from paradodwae.listing import check_listing
+    out = check_listing(load(), platform="스마트스토어", copy="건선에도 순한 비누", item="수제 비누", category="화장품")
+    assert "🚫 스마트스토어 정책상 쓰면 안 되는 표현 1개" in out and "\"건선\"" in out
+    assert "정책상 쓰면 안 되는 표현" not in check_listing(load(), platform="스마트스토어", copy="건선", item="반찬", category="조리식품")

@@ -56,9 +56,17 @@ categories:
     processing_group: 유통
     axes: [영업, 판매방식, 권리, 광고]
     contrast: kc
-    desc: 전기를 쓰는 제품(선풍기·충전기·이어폰 등)과 생활용품(장신구·가죽공예·옷·텀블러 등) 중 어린이용이 아닌 것. 직접 만든 공예품·옷도 여기
+    desc: 전기를 쓰는 제품(선풍기·충전기·이어폰 등)과 생활용품(장신구·가죽공예·옷 등) 중 어린이용이 아닌 것. 직접 만든 공예품·옷도 여기. 식품에 닿는 그릇·텀블러는 식품용 기구·용기
     implemented: true
     contacts: [KATS]
+  식품용 기구·용기:
+    processing_group: 유통
+    axes: [영업, 판매방식, 표시, 권리, 광고]
+    contrast: source
+    assume: {processing: 그대로}
+    desc: 식품에 직접 닿는 도마·식기·수저·그릇·도자기·뚝배기·냄비·텀블러·밀폐용기·종이컵·조리도구 등 식품용 기구와 용기·포장(전기를 쓰는 조리가전은 전기·생활용품도 함께 봐요)
+    implemented: true
+    contacts: [MFDS, GU_HYGIENE]
   어린이제품:
     processing_group: 유통
     axes: [영업, 판매방식, 권리, 광고]

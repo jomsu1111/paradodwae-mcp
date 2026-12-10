@@ -4,7 +4,7 @@
 # - groups: 규칙 조건에서 값 묶음 이름으로 쓸 수 있다(processing_group 같은 파생 사실).
 # 별칭은 짧은 낱말이 엉뚱한 곳에 걸리지 않도록 되도록 구체적으로 적는다.
 
-order: [meat_kind, source, egg_farm, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, liquor_kind, meddev_kind, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y, supplier_docs]
+order: [meat_kind, source, gigu_kind, food_mark, egg_farm, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, liquor_kind, meddev_kind, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y, supplier_docs]
 
 negations:
   before: ["안"]
@@ -465,6 +465,29 @@ facts:
     example_value: 해당 없음
 
 # 사용자가 가졌다고 말한 인증·신고(여러 개 가능)
+
+  gigu_kind:
+    show_label: true
+    label: 기구 종류
+    values:
+      옹기류: [옹기, 뚝배기, 항아리, 장독]
+      용기·포장지: [포장지, 포장재, 일회용기, 일회용컵, 종이컵, 배달용기, 도시락용기, 포장용랩]
+      그 밖의 기구: [도마, 식기, 그릇, 접시, 수저, 숟가락, 젓가락, 냄비, 프라이팬, 조리도구, 주걱, 국자, 도자기]
+    question: 만들거나 파는 물건이 옹기(뚝배기·항아리), 식품을 담는 일회용 용기·포장지, 그 밖의 도마·식기·수저·조리도구 중 어느 쪽인가요?
+    example_value: 그 밖의 기구
+
+  food_mark:
+    show_label: true
+    label: 식품용 표시
+    values:
+      있음: [식품용표시, 식품용마크, 식품용도안, 식품용글자, 컵과포크도안]
+      없음: [식품용표시없, 식품용표시가없, 식품용마크없, 식품용없]
+    question: 제품이나 포장에 '식품용'이라는 글자(또는 식품용 기구 도안)와 만든 곳 이름·소재지가 찍혀 있나요?
+    example_value: 있음
+    phrases:
+      있음: 식품용 표시가 있는 제품을 받아 팔면
+      없음: 식품용 표시가 없으면
+
 certs:
   친환경 인증: [친환경인증, 무농약인증, 유기인증, 유기농인증, 인증받은무농약]
   영업신고: [영업신고했, 영업신고증, 신고증있, 즉석판매제조가공업신고]

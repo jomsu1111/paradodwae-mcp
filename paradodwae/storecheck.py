@@ -355,6 +355,14 @@ def _unknown_note(unknown: list[str]) -> list[str]:
     return [f"알아듣지 못해 뺀 줄: {', '.join(unknown)} — 물건 이름과 분류를 함께 적어 주세요"] if unknown else []
 
 
+def _reminders(t: Tables, shop: st.Store, day) -> str:
+    try:
+        rm.refresh_keep(t, shop, day)
+    except st.StoreError:
+        pass
+    return rm.reminder_block(t, shop, day)
+
+
 def check_store(t: Tables, code: str = "", items: str = "") -> str:
     day = _today()
     lines, _ = split_items(items)
@@ -382,7 +390,7 @@ def check_store(t: Tables, code: str = "", items: str = "") -> str:
     if extra:
         notes = ["이번에 함께 보낸 물건은 저장하지 않았어요. 저장하려면 \"가게에 저장해 줘\"라고 해 주세요"] + notes
     return render_check(t, entries + extra, day, code=norm, baseline=baseline, extra_notes=notes,
-                        reminders=rm.reminder_block(t, shop, day))
+                        reminders=_reminders(t, shop, day))
 
 
 def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> str:
@@ -430,7 +438,7 @@ def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> 
         top = [f"### 🏪 가게 {norm}에 저장했어요 — {names}"]
     all_entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     return render_check(t, all_entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
-                        reminders=rm.reminder_block(t, shop, day))
+                        reminders=_reminders(t, shop, day))
 
 
 def _save_orders(t: Tables, code: str, said: tuple[int, int], day, notes: list[str]) -> str:
@@ -451,7 +459,7 @@ def _save_orders(t: Tables, code: str, said: tuple[int, int], day, notes: list[s
     top = [f"### 🏪 가게 {norm}에 {said[0]}년 거래 횟수 {said[1]}회를 적었어요"]
     entries = [(it.name, *analyze_stored(t, it)) for it in shop.items]
     return render_check(t, entries, day, code=norm, baseline=baseline, top=top, extra_notes=notes,
-                        reminders=rm.reminder_block(t, shop, day))
+                        reminders=_reminders(t, shop, day))
 
 
 def delete_store(t: Tables, code: str = "", item: str = "") -> str:

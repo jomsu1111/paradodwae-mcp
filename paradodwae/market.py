@@ -74,7 +74,7 @@ def tables() -> tuple[dict[str, Platform], tuple[PlatformRule, ...]]:
 def check(t: Tables) -> list[str]:
     """앱 정책 표의 앱 이름·조건 사실·값이 규칙표와 맞는지."""
     platforms, rules = tables()
-    errors: list[str] = []
+    errors: list[str] = check_wordings(t)
     for p in platforms.values():
         if not p.url.startswith("https://") or len(p.checked) != 10:
             errors.append(f"platform {p.name}: 주소·확인일")
@@ -92,6 +92,64 @@ def check(t: Tables) -> list[str]:
                 if v not in allowed:
                     errors.append(f"platform rule {r.platform}: {k}={v!r}")
     return errors
+
+
+@dataclass(frozen=True)
+class PlatformWording:
+    """앱 정책이 막는 상품명·상세페이지 표현(법 문구 검사 wording.csv와 따로). 예: 스마트스토어의 'A급·이미테이션'."""
+    platform: str
+    phrase: str  # 정규화한 글자
+    display: str
+    policy: str
+    why: str
+    url: str
+    checked: str
+    categories: tuple[str, ...] = ()  # 비면 모든 분류. 'A급 감귤'처럼 다른 뜻으로 쓰이는 분류를 빼려고 둔다
+
+
+@lru_cache(maxsize=1)
+def wordings() -> tuple[PlatformWording, ...]:
+    if not (DATA_DIR / "platform_wording.csv").exists():
+        return ()
+    return tuple(PlatformWording(r["platform"], normalize(r["phrase"]), r["display"], r["policy"], r["why"], r["url"], r["checked"],
+                                 tuple(c for c in r.get("categories", "").split("|") if c))
+                 for r in _read("platform_wording.csv"))
+
+
+def check_wordings(t: Tables | None = None) -> list[str]:
+    platforms, _ = tables()
+    errors = []
+    for w in wordings():
+        if t is not None:
+            errors += [f"platform wording {w.display}: 분류 {c}" for c in w.categories if c not in t.categories]
+        if w.platform not in platforms:
+            errors.append(f"platform wording: 모르는 앱 {w.platform}")
+        if not w.phrase or not w.url.startswith("https://") or len(w.checked) != 10:
+            errors.append(f"platform wording {w.platform} {w.display}: 글자·주소·확인일")
+    return errors
+
+
+def wording_hits(platform: str, copy: str, category: str | None = None) -> list[PlatformWording]:
+    """분류가 정해져 있으면 그 분류에 걸리는 표현만. '특A급'처럼 긴 표현이 걸리면 그 안의 'A급'은 따로 세지 않는다."""
+    norm = normalize(copy or "")
+    cands = [w for w in wordings() if w.platform == platform and w.phrase in norm
+             and (not w.categories or category is None or category in w.categories)]
+    cands.sort(key=lambda w: -len(w.phrase))
+    out: list[PlatformWording] = []
+    for w in cands:
+        if all(w.phrase not in o.phrase for o in out) and w.phrase not in {o.phrase for o in out}:
+            out.append(w)
+    return sorted(out, key=lambda w: norm.index(w.phrase))
+
+
+def render_wording(platform_text: str, copy: str, category: str | None = None) -> str:
+    """앱 정책 문구 문단. 앱이 표에 없거나 걸린 표현이 없으면 빈 문자열."""
+    name, _ = find_platform(platform_text or "")
+    hits = wording_hits(name, copy, category) if name else []
+    if not hits:
+        return ""
+    lines = [f"- **\"{w.display}\"** — {w.policy} · {w.why} · 📚 [정책]({w.url}) (확인 {w.checked})" for w in hits]
+    return f"### 🚫 {name} 정책상 쓰면 안 되는 표현 {len(hits)}개\n법과 따로 {name}가 막는 표현이에요. 빼고 올려 주세요.\n" + "\n".join(lines)
 
 
 def find_platform(text: str) -> tuple[str | None, str]:

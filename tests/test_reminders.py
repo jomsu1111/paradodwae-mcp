@@ -137,3 +137,46 @@ def test_orders_deleted_with_store():
     sc.delete_store(t, code)
     con = sqlite3.connect(st._db_path())
     assert con.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 0
+
+
+# ---- 매년 돌아오는 신고 기한(calendar.yaml) ----
+
+def _fake_yearly(monkeypatch):
+    ys = (rm.Yearly("T1", "BIZ_REG", 1, 25, "시험 1월 기한", "시험 문장", ("ECOM_EXEMPT",)),
+          rm.Yearly("T2", "BIZ_REG", 7, 25, "시험 7월 기한", "시험 문장", ("ECOM_EXEMPT",)))
+    monkeypatch.setattr(rm, "yearly", lambda: ys)
+    monkeypatch.setattr(rm, "calendar_note", lambda: ("시험 공통 안내", ("ECOM_EXEMPT",)))
+
+
+def test_yearly_only_after_step_done(monkeypatch):
+    _fake_yearly(monkeypatch)
+    t = load()
+    code = _save()
+    assert "시험 1월 기한" not in sc.check_store(t, code)  # 사업자등록 전
+    g.guide_step(t, code, "반찬", "done", "사업자등록")
+    out = sc.check_store(t, code)
+    assert "⚠️ 곧 시험 1월 기한 — 2027-01-25까지" not in out  # 46일 뒤라 '곧'이 아니다
+    assert "📅 시험 1월 기한 — 2027-01-25까지. 시험 문장" in out
+    assert "시험 7월 기한" not in out  # 30일 밖은 가장 가까운 하나만
+    assert "- 시험 공통 안내" in out
+
+
+def test_yearly_soon_and_rollover(monkeypatch):
+    _fake_yearly(monkeypatch)
+    t = load()
+    code = _save()
+    g.guide_step(t, code, "반찬", "done", "사업자등록")
+    _at(monkeypatch, "2027-02-01")  # 매년 기한이 있는 가게는 다음 기한 + 30일까지 남는다(들를 때마다 다시 잡음)
+    sc.check_store(t, code)
+    _at(monkeypatch, "2027-07-01")
+    assert "⚠️ 곧 시험 7월 기한 — 2027-07-26까지(7월 25일이 주말이라 미뤄짐)" in sc.check_store(t, code)  # 2027-07-25는 일요일
+    _at(monkeypatch, "2027-07-26")
+    assert "📅 시험 1월 기한 — 2028-01-25까지" in sc.check_store(t, code)
+
+
+def test_calendar_check_catches_unsourced_day(monkeypatch):
+    t = load()
+    monkeypatch.setattr(rm, "yearly", lambda: (rm.Yearly("T", "BIZ_REG", 5, 31, "5월 31일 기한", "", ("ECOM_EXEMPT",)),))
+    monkeypatch.setattr(rm, "calendar_note", lambda: ("", ()))
+    errs = rm.check(t)
+    assert any("31일" in e for e in errs)
