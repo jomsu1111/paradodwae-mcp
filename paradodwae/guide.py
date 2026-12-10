@@ -312,7 +312,7 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
         it = _pick_item(shop, item)
         if it is None:
             names = ", ".join(i.name for i in shop.items) or "(없음)"
-            what = f"'{item.strip()}'은(는) 이 가게에 없어요" if item.strip() else "어느 물건을 안내할까요?"
+            what = f"{josa(item.strip(), '은', '는')} 이 가게에 없어요" if item.strip() else "어느 물건을 안내할까요?"
             return _simple(t, f"🧭 {what}", f"저장된 물건: {names}. 물건 이름을 함께 알려 주세요.")
         plan = plan_for(t, it, shop.progress)
         if not plan.steps:
@@ -355,7 +355,7 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
                     st.set_progress(shop, key[0], found, day, False)
                     head = f"↩️ {_title(t, found, plan)} — 완료를 되돌렸어요{shared}"
                 else:
-                    head = f"{_title(t, found, plan)}은(는) 아직 끝낸 단계가 아니에요"
+                    head = f"{josa(_title(t, found, plan), '은', '는')} 아직 끝낸 단계가 아니에요"
             else:
                 extra = _stuck_block(t, plan, norm, found)
             plan = plan_for(t, it, shop.progress)
