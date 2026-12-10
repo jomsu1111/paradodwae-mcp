@@ -180,3 +180,18 @@ def test_calendar_check_catches_unsourced_day(monkeypatch):
     monkeypatch.setattr(rm, "calendar_note", lambda: ("", ()))
     errs = rm.check(t)
     assert any("31일" in e for e in errs)
+
+
+def test_real_calendar_has_site_report_and_confirmed_income_deadlines(monkeypatch):
+    """매년 기한: 면제사업자 사업장 현황신고(2월 10일, 소득세법 제78조), 성실신고확인대상자 종합소득세(6월 30일, 제70조의2)."""
+    t = load()
+    ys = {y.did: y for y in rm.yearly()}
+    assert (ys["BIZ_SITE_REPORT"].month, ys["BIZ_SITE_REPORT"].day) == (2, 10)
+    assert (ys["INCOME_TAX_FINAL_CONFIRMED"].month, ys["INCOME_TAX_FINAL_CONFIRMED"].day) == (6, 30)
+    assert rm.check(t) == []
+    code = _save()
+    g.guide_step(t, code, "반찬", "done", "사업자등록")
+    _at(monkeypatch, "2027-01-26")  # 1월 25일(부가가치세) 지난 뒤, 2월 10일이 15일 남음
+    assert "⚠️ 곧 사업장 현황신고(면세사업자) — 2027-02-10까지" in sc.check_store(t, code)
+    _at(monkeypatch, "2027-06-10")  # 5월 31일 지난 뒤, 6월 30일이 20일 남음
+    assert "⚠️ 곧 종합소득세 확정신고·납부(성실신고확인대상사업자) — 2027-06-30까지" in sc.check_store(t, code)

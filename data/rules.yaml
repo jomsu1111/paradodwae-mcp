@@ -144,11 +144,41 @@ rules:
   - id: RADIO_POST
     axis: 판매방식
     explicit: [wireless]  # 무선이라고 말했을 때만(모르면 '경우에 따라 더'에 띄우지 않는다: 귀걸이·보조배터리에 무선 안내가 붙지 않게)
-    when: {category: 전기·생활용품, wireless: 있음, channel: [온라인몰, SNS], source: [직접 생산, 직접 제조, 위탁판매, 사입, 브랜드 공식 판매, 해외 직접 수입]}
+    when: {category: 전기·생활용품, wireless: 있음, channel: [온라인몰, SNS], source: [직접 생산, 직접 제조, 해외 직접 수입]}
     verdict: 팔 수 있음
-    reason: 블루투스·와이파이 같은 무선 기능이 있는 제품을 인터넷으로 팔면 상품 페이지에 전파 적합성평가 표시(인증번호·모델명 등)를 올려야 해요
+    reason: 블루투스·와이파이 같은 무선 기능이 있는 제품을 직접 만들거나 들여와 인터넷으로 팔면, 적합성평가를 받은 사람으로서 상품 페이지에 전파 적합성평가 표시(인증번호·모델명 등)를 올려야 해요
     steps: [RADIO_POST]
-    sources: [RADIO_58_2, RADIO_GOSI_B5]
+    sources: [RADIO_58_2, RADIO_GOSI_B5, RADIO_GOSI_26]
+    contacts: [RRA]
+
+  - id: RADIO_RESELL
+    axis: 판매방식
+    explicit: [wireless]
+    when: {category: 전기·생활용품, wireless: 있음, source: [위탁판매, 사입, 브랜드 공식 판매]}
+    verdict: 팔 수 있음
+    reason: 블루투스·와이파이 같은 무선 기능이 있는 제품을 받아서 팔 때 상품 페이지 표시를 직접 정한 조문은 없어요. 표시는 적합성평가를 받은 사람(만든 사람·들여온 사람)이 하는 거예요. 다만 적합성평가를 받지 않은 기자재는 팔 수 없어서, 공급처가 준 번호가 맞는지는 확인해야 해요
+    steps: [RADIO_RESELL_CHECK]
+    sources: [RADIO_58_2, RADIO_GOSI_B5_1, RADIOC_RRA_FAQ_RESELL, RADIO_84]
+    contacts: [RRA]
+
+  - id: RADIO_USED
+    axis: 판매방식
+    explicit: [wireless]
+    when: {category: 전기·생활용품, wireless: 있음, source: 내가 쓰던 물건}
+    verdict: 팔 수 있음
+    reason: 쓰던 블루투스·와이파이 기기를 개인이 중고로 넘길 때 적합성평가를 받거나 표시를 올리라는 조문은 없어요. 표시는 적합성평가를 받은 사람(만든 사람·들여온 사람)이 하는 거예요. 다만 해외에서 직접 들여온 제품이라면 반입 1년 안에는 팔 수 없어요(개인 사용 면제가 빠져요)
+    steps: [RADIO_USED_CHECK]
+    sources: [RADIO_58_2, RADIO_GOSI_B5_1, RADIOC_RRA_FAQ_RESELL, RADIO_EXEMPT]
+    contacts: [RRA]
+
+  - id: RADIO_AGENCY
+    axis: 판매방식
+    explicit: [wireless]
+    when: {category: 전기·생활용품, wireless: 있음, source: 해외 구매대행}
+    verdict: 조건부
+    reason: 구매대행으로 파는 무선기기가 '개인이 사용할 목적으로 반입하는 기자재 1대' 적합성평가 면제에 드는지 법령에 적혀 있지 않아요. 판매 전에 국립전파연구원에 확인하세요
+    steps: [RADIO_AGENCY_ASK]
+    sources: [RADIOC_B6_2_JA, RADIOC_58_2_1, RADIOC_RRA_FAQ_EXEMPT]
     contacts: [RRA]
 
   - id: RADIO_MAKE
@@ -1546,9 +1576,9 @@ rules:
     axis: 영업
     when: {category: 식품용 기구·용기, source_group: 직접, gigu_kind: 그 밖의 기구}
     verdict: 판정 불가
-    reason: 도마·식기·수저를 만드는 업종은 영업 종류 목록에 없어요. 한편 영업자가 아닌 사람이 만든 식품등의 판매는 식품위생법 제4조제7호가 막고 있어서, 신고 없이 만들어 팔 수 있는지 조문만으로는 정하지 못했어요. 구청이나 식약처에 먼저 확인해 주세요
+    reason: 도마·수저 같은 기구를 만드는 영업은 영업신고 대상 목록에 없어요(영업 종류에는 용기·포장지와 옹기를 만드는 업만 있고, 신고하는 영업은 시행령이 나열한 것뿐이에요). 다만 영업자가 아닌 사람이 만든 식품등의 판매를 막는 식품위생법 제4조제7호의 '식품등'에 기구가 들어가서, 신고할 길이 없는 기구 제조에 이 조문을 적용하는지 조문만으로는 정하지 못했어요. 식기·텀블러·밀폐용기처럼 식품을 담는 물건은 용기·포장류제조업이 말하는 '용기'에 드는지도 갈려요. 구청이나 식약처에 먼저 확인해 주세요
     steps: [GG_ASK_OFFICE, BIZ_REG]
-    sources: [GG_FSA2_9, GG_ENF21_7, FSA_4_7, GG_FSA3_3]
+    sources: [GG_ENF25_7, FSA_4_7, GG_FSA37_4, GG_ENF21_7, GG_FSA36_3, GG_FSA2_10, GG_FSA3_3, GG_FSA2_9]
     contacts: [GU_HYGIENE, MFDS]
 
   - id: GG_DOMESTIC_MARKED
