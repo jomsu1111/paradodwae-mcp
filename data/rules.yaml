@@ -1186,6 +1186,25 @@ rules:
     contacts: [KATS]
 
   # ── 제조형·유통형: 생활화학제품(향초·디퓨저·방향제·세제) ───────────
+  # 살생물제품(살균·소독·살충)은 안전확인대상 신고가 아니라 제품승인 대상이다. 승인 절차 안내는 표에 없어 판정 불가로 둔다.
+  - id: CH_BIOCIDE_MAKE
+    axis: 영업
+    when: {category: 생활화학제품, chem_kind: 살생물제품, source_group: 직접}
+    explicit: [chem_kind]
+    verdict: 판정 불가
+    reason: 살균·소독·살충제 같은 살생물제품을 만들거나 들여와 팔려면 기후에너지환경부 제품승인을 받아야 해요. 몸에 바르는 모기 기피제·손소독제는 의약외품이라 식약처 허가·신고 대상이에요. 둘 다 향초·디퓨저처럼 시험·신고만으로 되는 제품이 아니고, 승인 절차는 이 표가 안내하지 않아요
+    sources: [CHEM_BIOCIDE_20, QUASI_SCOPE]
+    contacts: [ME_CHEM]
+
+  - id: CH_BIOCIDE_IMPORT
+    axis: 영업
+    when: {category: 생활화학제품, chem_kind: 살생물제품, source: 해외 직접 수입}
+    explicit: [chem_kind]
+    verdict: 판정 불가
+    reason: 살균·소독·살충제 같은 살생물제품을 만들거나 들여와 팔려면 기후에너지환경부 제품승인을 받아야 해요. 몸에 바르는 모기 기피제·손소독제는 의약외품이라 식약처 허가·신고 대상이에요. 둘 다 향초·디퓨저처럼 시험·신고만으로 되는 제품이 아니고, 승인 절차는 이 표가 안내하지 않아요
+    sources: [CHEM_BIOCIDE_20, QUASI_SCOPE]
+    contacts: [ME_CHEM]
+
   - id: CH_MAKE
     axis: 영업
     when: {category: 생활화학제품, source_group: 직접}
@@ -1439,9 +1458,9 @@ rules:
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의약외품, source_group: 직접}
     verdict: 조건부
-    reason: 생리대·보건용 마스크 같은 의약외품을 직접 만들어 팔려면 식약처에 제조업 신고를 하고 품목마다 허가를 받거나 신고해야 해요
+    reason: 생리대·보건용 마스크·손소독제 같은 의약외품을 직접 만들어 팔려면 식약처에 제조업 신고를 하고 품목마다 허가를 받거나 신고해야 해요
     steps: [QUASI_MFG_REPORT, BIZ_REG]
-    sources: [PHARM_2_7, PHARM_31_42]
+    sources: [PHARM_2_7, PHARM_31_42, QUASI_SCOPE]
     contacts: [MFDS]
 
   - id: X_QUASI_IMPORT

@@ -4,7 +4,7 @@
 # - groups: 규칙 조건에서 값 묶음 이름으로 쓸 수 있다(processing_group 같은 파생 사실).
 # 별칭은 짧은 낱말이 엉뚱한 곳에 걸리지 않도록 되도록 구체적으로 적는다.
 
-order: [meat_kind, source, gigu_kind, food_mark, egg_farm, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, liquor_kind, meddev_kind, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y, supplier_docs]
+order: [meat_kind, source, gigu_kind, food_mark, egg_farm, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_kind, chem_no, restricted, liquor_kind, meddev_kind, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y, supplier_docs]
 
 # 별칭을 찾기 전에 지우는 말: 다른 뜻으로 별칭 글자를 품은 말("직접 만나서"의 직접만, "나이키"·"아이 키운"의 키운)
 # "택배업체에 맡겨"의 업체에 맡겨는 제조를 맡기는 말이 아니다
@@ -360,7 +360,7 @@ facts:
       술: [막걸리, 소주, 와인, 맥주, 담금주, 위스키, 전통주, 주류, 양주, 사케, 고량주, 매실주, 과실주, 약술, 인삼주, 복분자주, 청주, 약주]
       반려동물: [분양, 반려동물, 강아지판매, 고양이판매, 강아지, 고양이, 햄스터, 토끼]
       의료기기: [의료기기, 체온계, 혈압계, 혈당측정기, 혈당시험지, 혈당검사지, 혈당스트립, 콘돔, 보청기, 저주파치료기, 체외진단, 진단키트, 자가검사키트, 임신테스트, 임테기, 배란테스트, 배테기, 코로나키트]
-      의약외품: [의약외품, 생리대, 탐폰, 생리컵, 보건용마스크, kf94, kf80]
+      의약외품: [의약외품, 생리대, 탐폰, 생리컵, 보건용마스크, kf94, kf80, 손소독제, 외용소독제]
       그 밖의 제한 품목: []
     question: 콘택트렌즈·안경, 담배, 의약품, 술, 반려동물, 의료기기(임신테스트기 같은 체외진단의료기기 포함), 의약외품 중 무엇인가요?
     example_value: 의약품
@@ -506,6 +506,15 @@ facts:
       그 밖의 기구: [도마, 식기, 그릇, 접시, 수저, 숟가락, 젓가락, 냄비, 프라이팬, 조리도구, 주걱, 국자, 도자기, 텀블러, 밀폐용기]
     question: 만들거나 파는 물건이 옹기(뚝배기·항아리), 식품을 담는 일회용 용기·포장지, 그 밖의 도마·식기·수저·조리도구·텀블러·밀폐용기 중 어느 쪽인가요?
     example_value: 그 밖의 기구
+
+  chem_kind:
+    show_label: true
+    label: 생활화학제품 종류
+    values:
+      살생물제품: [살균제, 살균스프레이, 살균소독, 소독스프레이, 항균스프레이, 살충제, 살충스프레이, 모기향, 살서제, 쥐약, 기피제]
+      그 밖의 생활화학제품: []
+    question: 살균·소독·살충처럼 해로운 생물을 없애는 게 주된 목적인 제품인가요, 향초·디퓨저·세제 같은 그 밖의 생활화학제품인가요?
+    example_value: 그 밖의 생활화학제품
 
   food_mark:
     show_label: true

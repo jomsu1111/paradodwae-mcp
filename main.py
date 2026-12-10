@@ -76,6 +76,7 @@ async def check_sale(
     kc_target: str = "",
     std_item: str = "",
     agency_ok: str = "",
+    chem_kind: str = "",
     chem_no: str = "",
     restricted: str = "",
     liquor_kind: str = "",
