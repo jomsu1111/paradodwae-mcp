@@ -131,6 +131,12 @@ def _contact_line(t: Tables, plan: Plan, sid: str) -> str:
     return "문의: " + " · ".join(parts) if parts else ""
 
 
+def _not_for_item(step, parsed) -> bool:
+    """품목별 문장이 '대상이 아니에요'면 그 물건에는 주기 안내를 붙이지 않는다(예: 김치는 즉석판매 자가품질검사 대상 아님)."""
+    item = getattr(parsed, "item", None)
+    return bool(item) and "대상이 아니에요" in step.by_item.get(item.item_id, "")
+
+
 def _step_block(t: Tables, plan: Plan, sid: str, short: bool) -> str:
     n = plan.steps.index(sid) + 1
     step = t.steps[sid]
@@ -143,7 +149,7 @@ def _step_block(t: Tables, plan: Plan, sid: str, short: bool) -> str:
     for d in step.gives:
         tail = " → " + " · ".join(f"{plan.steps.index(u) + 1}. {t.steps[u].title}" for u in users) + " 때 써요" if users else ""
         lines.append(f"   - 끝나면: {t.docs[d]}{tail}")
-    if step.renew:
+    if step.renew and not _not_for_item(step, plan.parsed):
         lines.append(f"   - 다시: {step.renew}")
     if step.penalty:
         lines.append(f"   - 안 하면: {step.penalty}")

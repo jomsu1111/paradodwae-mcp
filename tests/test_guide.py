@@ -277,3 +277,14 @@ def test_penalty_and_renew_lines_show_in_step_block():
     bad = dataclasses.replace(hyg, penalty="300만원 이하 과태료")  # 발췌에 없는 숫자
     errs = check(dataclasses.replace(t, steps={**t.steps, "HYG_EDU": bad}))
     assert any("penalty의 '300만원'" in e for e in errs)
+
+
+def test_renew_line_hidden_when_item_is_not_subject():
+    """김치는 즉석판매 자가품질검사 대상이 아니라 '9개월마다 다시' 안내를 붙이지 않는다. 도시락은 붙인다."""
+    from types import SimpleNamespace as NS
+    from paradodwae.tables import load
+    step = load().steps["SELF_QUALITY_JUKSEOK"]
+    assert step.renew
+    assert g._not_for_item(step, NS(item=NS(item_id="KIMCHI")))
+    assert not g._not_for_item(step, NS(item=NS(item_id="LUNCHBOX")))
+    assert not g._not_for_item(step, NS(item=None))
