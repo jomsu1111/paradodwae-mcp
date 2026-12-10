@@ -184,7 +184,7 @@ rules:
     axis: 표시
     when: {category: 농산물}
     verdict: 팔 수 있음
-    reason: 농산물은 원산지를 표시해요
+    reason: 법령이 정한 농산물이면 원산지를 표시해요(품목은 시행령·고시로 정해져 있어요)
     steps: [ORIGIN_LABEL]
     sources: [ORIGIN_ACT5]
     contacts: [NAQS]
@@ -193,7 +193,7 @@ rules:
     axis: 표시
     when: {category: 수산물}
     verdict: 팔 수 있음
-    reason: 수산물은 원산지를 표시해요
+    reason: 법령이 정한 수산물이면 원산지를 표시해요(품목은 시행령·고시로 정해져 있어요)
     steps: [ORIGIN_LABEL]
     sources: [ORIGIN_ACT5]
     contacts: [NFQS]
