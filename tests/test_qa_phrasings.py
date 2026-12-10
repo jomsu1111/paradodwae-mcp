@@ -40,3 +40,8 @@ def test_understood_line(msg, item, cat, has, hasnt):
 def test_drug_names_are_refused_without_questions():
     out = check_sale("비아그라 직구해서 번개장터에서 팔래요", item="비아그라", category="판매 제한 품목")
     assert "판정: 팔 수 없음" in out.splitlines()[0]
+
+
+def test_denied_phrase_in_message_is_not_flagged():
+    out = check_sale("가습기 살균제 아니고 일반 가습기 도매 사입 쿠팡", item="가습기", category="전기·생활용품")
+    assert "\"살균\"" not in out
