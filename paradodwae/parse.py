@@ -158,13 +158,16 @@ def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
     return False
 
 
+_SELF_MADE = ("직접", "집에서", "혼자", "손수", "제가만", "제가구", "내가만", "내가구")  # 이런 말이 있으면 약한 별칭(우리 브랜드)을 맡겨 만든 것으로 보지 않는다
+
+
 def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     """원문에서 이 사실의 값들을 위치순(중복 없이)으로."""
     norm = normalize(text)
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
     hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
     hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) for k in hits)]
-    if not hits and fact.weak:  # 다른 별칭이 하나도 없고 곁말(맡긴다는 뜻의 말)이 있을 때만 약한 별칭을 본다
+    if not hits and fact.weak and not any(w in norm for w in _SELF_MADE):  # 다른 별칭이 하나도 없고 곁말(맡긴다는 뜻의 말)이 있을 때만 약한 별칭을 본다
         weak = [
             (normalize(a), v)
             for v, aliases in fact.weak.items()
@@ -193,23 +196,29 @@ def labeled_answers(t: Tables, message: str) -> tuple[dict[str, str], str]:
             continue
         raw = normalize(m.group(2))
         exact = [v for v in fact.values if normalize(v) == raw]
-        vals = exact or fact_values(t, fact, m.group(2)) or _loose_value(fact, raw)
+        vals = exact or fact_values(t, fact, m.group(2)) or _loose_value(fact, raw, m.group(2))
         if vals:
             found[fact.name] = _combine(fact, vals)
-        else:
-            rest.append(seg)
+        else:  # 못 읽은 답은 값만 남긴다(칸 이름 "산 주인 허락"을 '허락 받음'으로 읽지 않게)
+            rest.append(m.group(2))
     return found, "/".join(rest)
 
 
-_YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "ㅇㅇ", "붙어있")
-_NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "안붙", "아니")
+_YES = ("있어요", "있음", "있습니다", "있어", "네", "예", "응", "ㅇㅇ", "붙어있어요", "붙어있음")
+_NO = ("없어요", "없음", "없습니다", "없어", "아니요", "아뇨", "아니", "아니오", "안붙어있어요")
 
 
-def _loose_value(fact: Fact, raw: str) -> list[str]:
+_UNSURE = ("모르", "모름", "몰라", "못했", "못함", "같은데", "같아", "듯", "확실", "아마", "글쎄")
+
+
+def _loose_value(fact: Fact, raw: str, raw_text: str = "") -> list[str]:
     """되물음 답이 값 이름과 딱 맞지 않을 때: "있어요"/"없어요", 또는 값 이름 한 개에만 들어 있는 말("직구")."""
     names = list(fact.values)
+    if any(u in raw for u in _UNSURE):
+        return []
+    first = normalize((raw_text or "").split()[0]) if (raw_text or "").split() else raw
     for words, key in ((_YES, "있음"), (_NO, "없음")):
-        if raw.startswith(words):
+        if first.rstrip(".!~") in words:
             hit = [v for v in names if normalize(v).endswith(key)]
             if len(hit) == 1:
                 return hit

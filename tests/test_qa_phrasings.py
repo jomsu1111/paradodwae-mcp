@@ -141,3 +141,30 @@ def test_processed_farm_goods_use_processed_food_notice():
     assert pick("축산물", {"meat_kind": "육가공품"}, "육포")["group"].startswith("(21)")
     assert pick("축산물", {"meat_kind": "소·돼지 등 고기"}, "한우")["group"].startswith("(20)")
     assert pick("농산물", {"processing": "분쇄"}, "고춧가루")["group"].startswith("(21)")
+
+
+QA4 = [  # (문장, 물건, 분류, 판정 첫 줄에 있어야 할 것, 이해 줄에 없어야 할 것)
+    ("고사리 산에서 캔 거예요 / 산 주인 허락: 못 받았어요 / 얼마나 손댔나: 그대로", "고사리", "농산물", "❌", "허락 받음"),
+    ("도매업체에 위탁해서 파는 위탁판매 셀러예요 무선 이어폰", "무선 이어폰", "전기·생활용품", "", "OEM"),
+    ("중국 OEM 공장 제품을 도매로 사입해서 팔아요", "수건", "전기·생활용품", "", "OEM"),
+    ("Good Mood 에코백 도매로 사입", "에코백", "전기·생활용품", "", "OEM"),
+    ("OEM 안 맡기고 제가 만들어요", "쿠키", "수제가공식품", "", "OEM"),
+    ("우리 브랜드 쿠키 공장은 아니고 집에서 구워요 인스타", "쿠키", "수제가공식품", "❌", "OEM"),
+    ("미국직구 대행 사업 하려고요 영양제", "영양제", "건강기능식품", "⚠️", "직구한 물건"),
+    ("선풍기 사입해서 팔아요 / KC 표시: 예전 제품이라 모르겠어요", "선풍기", "전기·생활용품", "❓", "KC 표시 있음"),
+    ("제가 써보고 너무 좋아서 도매로 사입해서 팔아요 크림", "크림", "화장품", "✅", "쓰던"),
+    ("정품 아니면 안 팔아요 나이키 키링 사입", "키링", "굿즈·디지털 창작물", "", "허락 없음"),
+    ("국유림이 아니라 우리 밭에서 키운 고사리", "고사리", "농산물", "", "허락 없음"),
+    ("공방에서 비누 만들고 있어요 팔고 싶어요", "비누", "화장품", "⚠️", ""),
+    ("샘플 사이즈로 소분해서 팔아요 향수", "향수", "화장품", "", "견본품"),
+    ("국내산에서 수확한 사과 팔아요", "사과", "농산물", "", "허락 받음"),
+]
+
+
+@pytest.mark.parametrize("msg,item,cat,head,not_in", QA4)
+def test_qa4_regressions(msg, item, cat, head, not_in):
+    out = check_sale(msg, item=item, category=cat)
+    understood = next(l for l in out.splitlines() if "이해했어요" in l)
+    assert head in out.splitlines()[0]
+    if not_in:
+        assert not_in not in understood
