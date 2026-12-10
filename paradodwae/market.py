@@ -1,0 +1,123 @@
+"""판매 앱의 자체 정책(법과 별개). 앱 공식 정책 페이지에서 옮긴 data/platforms.csv · platform_rules.csv만 쓴다.
+
+법으로는 팔 수 있어도 앱 정책으로 글이 내려갈 수 있는 경우를 판정과 따로 보인다(판정 결과는 바꾸지 않는다).
+표에 없는 앱은 짐작하지 않고 "확인하지 못한 앱"이라고 말한다."""
+
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+from functools import lru_cache
+
+from .formatting import josa
+from .parse import Parsed, normalize
+from .tables import DATA_DIR, Tables
+
+VERDICTS = ("제한", "금지")  # 뒤로 갈수록 무거움
+ICON = {"금지": "⛔", "제한": "⚠️"}
+
+
+@dataclass(frozen=True)
+class Platform:
+    name: str
+    aliases: tuple[str, ...]
+    url: str
+    checked: str
+    title: str
+
+
+@dataclass(frozen=True)
+class PlatformRule:
+    platform: str
+    when: dict[str, tuple[str, ...]]
+    verdict: str
+    policy: str
+    why: str
+
+
+def _read(name: str) -> list[dict[str, str]]:
+    with open(DATA_DIR / name, encoding="utf-8", newline="") as f:
+        return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+@lru_cache(maxsize=1)
+def tables() -> tuple[dict[str, Platform], tuple[PlatformRule, ...]]:
+    platforms = {
+        r["platform"]: Platform(r["platform"], tuple(normalize(a) for a in r["aliases"].split("|") if a), r["url"], r["checked"], r["title"])
+        for r in _read("platforms.csv")
+    }
+    rules = tuple(
+        PlatformRule(
+            r["platform"],
+            {k: tuple(v.split("|")) for k, v in (kv.split("=", 1) for kv in r["when"].split(";") if kv)},
+            r["verdict"],
+            r["policy"],
+            r["why"],
+        )
+        for r in _read("platform_rules.csv")
+    )
+    return platforms, rules
+
+
+def check(t: Tables) -> list[str]:
+    """앱 정책 표의 앱 이름·조건 사실·값이 규칙표와 맞는지."""
+    platforms, rules = tables()
+    errors: list[str] = []
+    for p in platforms.values():
+        if not p.url.startswith("https://") or len(p.checked) != 10:
+            errors.append(f"platform {p.name}: 주소·확인일")
+    for r in rules:
+        if r.platform not in platforms:
+            errors.append(f"platform rule: 모르는 앱 {r.platform}")
+        if r.verdict not in VERDICTS:
+            errors.append(f"platform rule {r.platform}: verdict {r.verdict!r}")
+        for k, vs in r.when.items():
+            allowed = tuple(t.categories) if k == "category" else (t.facts[k].values if k in t.facts else None)
+            if allowed is None:
+                errors.append(f"platform rule {r.platform}: 모르는 조건 {k}")
+                continue
+            for v in vs:
+                if v not in allowed:
+                    errors.append(f"platform rule {r.platform}: {k}={v!r}")
+    return errors
+
+
+def find_platform(text: str) -> tuple[str | None, str]:
+    """(표에 있는 앱 이름, 사용자가 적은 앱 이름). 표에 없으면 (None, 적은 이름)."""
+    platforms, _ = tables()
+    norm = normalize(text)
+    for p in platforms.values():
+        if any(a and a in norm for a in p.aliases):
+            return p.name, p.name
+    return None, (text or "").strip()
+
+
+def matches(p: Parsed, platform: str) -> list[PlatformRule]:
+    _, rules = tables()
+    facts = {**p.facts, **({"category": p.category} if p.category else {})}
+    out = []
+    for r in rules:
+        if r.platform == platform and all(facts.get(k) in vs for k, vs in r.when.items()):
+            out.append(r)
+    return out
+
+
+def render(p: Parsed, platform_text: str) -> str:
+    """앱 정책 문단(마크다운). platform_text가 비면 빈 문자열."""
+    if not (platform_text or "").strip():
+        return ""
+    name, said = find_platform(platform_text)
+    if name is None:
+        known = "·".join(tables()[0])
+        return (f"### ❔ {said} 판매 정책: 규칙표에 없어요\n"
+                f"앱 자체 판매 금지 품목은 {known}만 공식 정책 페이지에서 옮겨 두었어요. {josa(said, '은', '는')} 앱 고객센터의 판매 금지 품목 안내를 확인해 주세요.")
+    plat = tables()[0][name]
+    hits = matches(p, name)
+    source = f"📚 [{plat.title}]({plat.url}) (확인 {plat.checked})"
+    if not hits:
+        return (f"### ✅ {name} 판매 정책: 걸리는 항목이 없어요\n"
+                f"{name} 공식 정책의 판매 금지·제한 목록에서 이 물건에 걸리는 항목을 찾지 못했어요. 법으로 팔 수 있는지는 판정을 따로 확인하세요.\n\n{source}")
+    worst = max(hits, key=lambda r: VERDICTS.index(r.verdict)).verdict
+    head = f"### {ICON[worst]} {name} 판매 정책: " + ("올릴 수 없어요" if worst == "금지" else "제한될 수 있어요")
+    lines = [f"- {ICON[r.verdict]} **{r.policy}** — {r.why}" for r in hits]
+    return f"{head}\n" + "\n".join(lines) + f"\n\n{source}"

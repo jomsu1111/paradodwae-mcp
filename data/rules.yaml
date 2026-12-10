@@ -40,7 +40,7 @@ rules:
     when: {category: [조리식품, 수제가공식품, 농산물, 수산물], processing_group: 제조, buyer: [업체 납품, 집단급식소]}
     verdict: 조건부
     reason: 가게·식당·급식소에 넘기려면 식품제조·가공업 등록이 필요해요. 즉석판매제조·가공업으로는 다시 파는 곳에 못 넘겨요
-    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, SELF_QUALITY, BIZ_REG]
     docs: [DOC_HYG_CERT, DOC_HEALTH, DOC_LEASE, DOC_ID]
     sources: [FSA_ENF26_2, FSA_RULE_B17]
     contacts: [GU_HYGIENE]
@@ -77,7 +77,7 @@ rules:
     when: {category: 농산물, processing_group: 단순처리, buyer: 집단급식소}
     verdict: 조건부
     reason: 급식소에 팔려고 자르거나 말리는 등 손질하면 신고 면제가 안 돼 식품제조·가공업 등록이 필요해요
-    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, SELF_QUALITY, BIZ_REG]
     sources: [FSA_ENF25, FSA_ENF26_2]
     contacts: [GU_HYGIENE]
 
@@ -111,7 +111,7 @@ rules:
     when: {category: 수산물, processing_group: 단순처리, buyer: 집단급식소}
     verdict: 조건부
     reason: 급식소에 팔려고 자르거나 말리는 등 손질하면 신고 면제가 안 돼 식품제조·가공업 등록이 필요해요
-    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, BIZ_REG]
+    steps: [HYG_EDU, HEALTH_CHECK, FACILITY_SHARED_OR_SHOP, REGISTER_MANUF, SELF_QUALITY, BIZ_REG]
     sources: [FSA_ENF25, FSA_ENF26_2]
     contacts: [GU_HYGIENE]
 
@@ -168,7 +168,7 @@ rules:
     sources: [FOREST_36]
     contacts: [GU_FOREST]
 
-  # ── 축산물(일부): 직접 만든 육가공품, 받아서 파는 고기. 계란·꿀 등은 규칙 없음 → 판정 불가 ──
+  # ── 축산물(일부): 직접 만든 육가공품, 받아서 파는 고기·달걀. 직접 생산 계란·꿀 등은 규칙 없음 → 판정 불가 ──
   - id: L_MEAT_PROC_MAKE
     axis: 영업
     when: {category: 축산물, meat_kind: 육가공품, source: 직접 제조}
@@ -196,11 +196,73 @@ rules:
     sources: [LPA_ENF21_SALE, LPA_22_24]
     contacts: [GU_HYGIENE]
 
+  - id: L_MEAT_OWN
+    axis: 영업
+    when: {category: 축산물, meat_kind: [소·돼지 등 고기, 닭·오리 고기], source: 직접 생산}
+    verdict: 조건부
+    reason: 직접 기른 가축이라도 허가받은 도축장에서 도축해야 하고, 그 고기를 보관하며 직접 팔려면 식육판매업 신고가 필요해요
+    steps: [SLAUGHTER_HOUSE, MEAT_SALE_REPORT, BIZ_REG]
+    sources: [LPA_7, LPA_ENF21_SALE]
+    contacts: [GU_HYGIENE]
+
+  - id: L_PROC_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 육가공품, source_group: 국내 유통}
+    verdict: 팔 수 있음
+    reason: 허가받은 곳에서 만들어 포장된 햄·소시지 같은 식육가공품을 그대로 받아 파는 것은 축산물판매업 신고 대상이 아니에요(식육판매업은 생고기·포장육만). 내 상표를 붙여 맡겨 만들면 축산물유통전문판매업이에요
+    steps: [BIZ_REG]
+    sources: [LPA_ENF21_TYPES]
+    contacts: [GU_HYGIENE]
+
+  - id: L_DAIRY_MAKE
+    axis: 영업
+    when: {category: 축산물, meat_kind: 유가공품, source: [직접 생산, 직접 제조]}
+    verdict: 조건부
+    reason: 우유·치즈·요거트 같은 유가공품을 만들어 팔려면 시설을 갖춘 작업장마다 시·도의 유가공업 허가가 필요해요
+    steps: [DAIRY_PROC_PERMIT, BIZ_REG]
+    sources: [LPA_ENF21_TYPES, LPA_22_24]
+    contacts: [GU_HYGIENE]
+
+  - id: L_DAIRY_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 유가공품, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 포장된 유가공품을 받아 팔 수 있어요. 다만 우유처럼 바로 마시는 유가공품을 전문으로 팔면 우유류판매업 신고 대상이에요
+    steps: [MILK_SALE_REPORT, BIZ_REG]
+    sources: [LPA_ENF21_TYPES]
+    contacts: [GU_HYGIENE]
+
+  - id: L_EGG_CONSIGN
+    axis: 영업
+    when: {category: 축산물, meat_kind: 계란, source: 위탁판매}
+    verdict: 팔 수 있음
+    reason: 포장된 달걀을 통신판매하면서 보관·배송을 식용란선별포장업·식용란수집판매업 영업자에게 맡기면 식용란수집판매업 신고를 하지 않아도 돼요
+    steps: [BIZ_REG]
+    sources: [LPA_ENF21_EGG]
+    contacts: [GU_HYGIENE]
+
+  - id: L_EGG_RESELL
+    axis: 영업
+    when: {category: 축산물, meat_kind: 계란, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 달걀을 사서 직접 보관·배송하며 파는 것은 식용란수집판매업이라, 법이 정한 시설을 갖추고 구청에 신고해야 해요
+    steps: [EGG_SALE_REPORT, BIZ_REG]
+    sources: [LPA_ENF21_EGG, LPA_22_24]
+    contacts: [GU_HYGIENE]
+
+  - id: L_HONEY
+    axis: 영업
+    when: {category: 축산물, meat_kind: 꿀}
+    verdict: 판정 불가
+    reason: 꿀은 축산물위생관리법의 축산물(고기·우유·알과 그 가공품)이 아니라 식품이에요. 직접 친 꿀을 신고 없이 팔 수 있는지 정한 조항을 찾지 못해 판정하지 않을게요. 꿀벌을 길러 꿀을 파는 양봉농가는 시·군·구에 등록해야 해요
+    sources: [LPA_2, BEE_13]
+    contacts: [GU_HYGIENE, MFDS]
+
   - id: L_NOT_YET
     axis: 영업
     when: {category: 축산물}
     verdict: 판정 불가
-    reason: 계란·꿀·우유, 직접 기른 가축의 고기, 받아서 파는 육가공품은 규모·방식별 예외가 많아 아직 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요
+    reason: 직접 기른 닭의 계란, 메추리알, 꿀, 해외에서 들여오는 축산물은 규모·방식별 예외가 많아 아직 규칙표에 넣지 못했어요. 아래 문의처에 확인하세요
     sources: []
     contacts: [GU_HYGIENE]
 
@@ -490,7 +552,7 @@ rules:
     when: {category: 어린이제품, source_group: 직접}
     verdict: 조건부
     reason: 직접 만든 어린이제품도 만든 사람이 제조업자라서 최소한 공급자적합성확인을 하고 KC 표시를 해야 팔 수 있어요
-    steps: [KIDS_KC_MAKE, BIZ_REG]
+    steps: [KIDS_KC_MAKE, BIZ_REG, KIDS_AGE]
     sources: [KIDS_25, KIDS_20]
     contacts: [KATS]
 
@@ -561,7 +623,7 @@ rules:
     when: {category: 어린이제품, source_group: 국내 유통, kc: 있음}
     verdict: 팔 수 있음
     reason: KC 표시가 있는 어린이제품은 팔 수 있어요
-    steps: [KC_LOOKUP, BIZ_REG]
+    steps: [KC_LOOKUP, BIZ_REG, KIDS_AGE]
     sources: [KIDS_20]
     contacts: [KATS]
 
@@ -631,7 +693,7 @@ rules:
     when: {category: 어린이제품, source: 해외 구매대행, kc: 있음}
     verdict: 팔 수 있음
     reason: KC 표시가 있는 어린이제품은 구매대행할 수 있어요
-    steps: [KC_LOOKUP, BIZ_REG]
+    steps: [KC_LOOKUP, BIZ_REG, KIDS_AGE]
     sources: [KIDS_30]
     contacts: [KATS]
 
@@ -648,7 +710,7 @@ rules:
     when: {category: 어린이제품, source: 해외 직접 수입, kc_target: 대상}
     verdict: 조건부
     reason: KC 대상 어린이제품을 직접 들여와 팔려면 수입업자로서 KC 인증·확인을 받고 표시해야 해요
-    steps: [KIDS_KC_IMPORT, CUSTOMS_IMPORT, BIZ_REG]
+    steps: [KIDS_KC_IMPORT, CUSTOMS_IMPORT, BIZ_REG, KIDS_AGE]
     sources: [KIDS_20]
     contacts: [KATS, KCS]
 

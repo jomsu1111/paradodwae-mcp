@@ -4,7 +4,7 @@
 # - groups: 규칙 조건에서 값 묶음 이름으로 쓸 수 있다(processing_group 같은 파생 사실).
 # 별칭은 짧은 낱말이 엉뚱한 곳에 걸리지 않도록 되도록 구체적으로 적는다.
 
-order: [meat_kind, source, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y]
+order: [meat_kind, source, bought_for, fisher, wild, permit, opened, processing, workplace, buyer, price, repeat, channel, sobun_ban, kc, kc_target, std_item, agency_ok, chem_no, restricted, pet_kind, pet_origin, ticket_kind, macro, sample, rights, for_children, power, wireless, held_1y, supplier_docs]
 
 negations:
   before: ["안"]
@@ -282,6 +282,17 @@ facts:
       1년 지남: 들여온 지 1년이 지난 뒤 팔면
       1년 안 됨: 들여온 지 1년 안에 팔면
 
+  # 판정 규칙은 이 사실을 보지 않는다(되묻지 않음). 말했을 때만 출력에 공급처 서류 블록을 붙인다(supplier.py).
+  supplier_docs:
+    show_label: true
+    label: 공급처 서류
+    values:
+      받음: [서류받았, 서류다받았, 서류를받았, 서류도받았, 서류있, 서류가있, 서류는있, 서류도있, 서류챙겼, 인증서받았, 인증서있, 증명서받았, 확인서받았, 신고필증받았]
+      못 받음: [서류못받, 서류를못받, 서류는못받, 서류안받, 서류를안받, 서류안줘, 서류를안줘, 서류안준, 서류를안준, 서류없, 서류가없, 서류는없, 서류도없, 서류못구, 인증서없, 인증서가없, 서류를못구]
+      모름: [무슨서류, 어떤서류, 서류있어야, 서류가있어야, 서류가있나, 서류있나, 서류뭐, 서류가뭐, 서류는뭐, 서류필요, 서류가필요, 서류받아야, 서류를받아야, 서류챙겨야, 증빙서류, 어떤증빙, 무슨증빙, 증빙뭐, 서류모르, 서류를모르]
+    question: 공급처에서 인증서·신고증 같은 서류를 받았나요, 못 받았나요, 무엇을 받아야 하는지 모르나요?
+    example_value: 받음
+
   chem_no:
     show_label: true
     label: 생활화학제품 신고번호
@@ -337,16 +348,20 @@ facts:
       소·돼지 등 고기: [소고기, 돼지고기, 한우, 한돈, 삼겹살, 목살, 갈비, 등심, 안심, 정육, 양고기, 염소고기]
       닭·오리 고기: [닭고기, 생닭, 닭가슴살, 닭다리, 오리고기, 생오리]
       육가공품: [육포, 소시지, 햄, 베이컨, 떡갈비, 양념육, 훈제고기]
-      계란: [계란, 달걀, 유정란, 메추리알]
-      그 외: [꿀, 벌꿀, 우유, 치즈, 버터, 요거트]
-    question: 생고기(소·돼지 등)인가요, 닭·오리 고기인가요, 육포·소시지 같은 육가공품인가요, 계란인가요, 꿀·우유 같은 그 외 것인가요?
+      계란: [계란, 달걀, 유정란]  # 메추리알은 식용란수집판매업의 "달걀"이 아니라 그 외로 둔다
+      유가공품: [우유, 치즈, 버터, 요거트, 요구르트, 생크림, 연유, 분유]
+      꿀: [꿀, 벌꿀, 아카시아꿀, 밤꿀, 야생화꿀, 로열젤리, 프로폴리스]
+      그 외: [메추리알]
+    question: 생고기(소·돼지 등)인가요, 닭·오리 고기인가요, 육포·소시지 같은 육가공품인가요, 계란인가요, 우유·치즈 같은 유가공품인가요, 꿀인가요, 그 밖의 것인가요?
     example_value: 육가공품
     phrases:
       소·돼지 등 고기: 소·돼지 고기면
       닭·오리 고기: 닭·오리 고기면
       육가공품: 육가공품이면
       계란: 계란이면
-      그 외: 꿀·우유 등이면
+      유가공품: 우유·치즈 등이면
+      꿀: 꿀이면
+      그 외: 그 밖의 것이면
 
   ticket_kind:
     label: 표 종류

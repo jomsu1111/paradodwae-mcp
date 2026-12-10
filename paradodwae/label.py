@@ -11,6 +11,23 @@ from .tables import Tables
 BLANK = "[직접 적어 주세요]"
 
 
+
+# 원산지 순위에서 빼는 원료(원산지법 시행령 제3조제2항 단서: 물·식품첨가물·주정·당류). 이름으로 알 수 있는 것만 뺀다
+_ORIGIN_SKIP = ("물", "정제수", "주정", "설탕", "물엿", "올리고당", "포도당", "과당", "백설탕", "흑설탕", "황설탕", "조청")
+
+
+def _origin(ing_list: list[str], name: str) -> str:
+    """원산지 표시 대상: 많이 넣은 순서 3순위까지(물·당류 빼고), 제품명에 쓴 원료는 순위 밖이어도."""
+    ranked = [i for i in ing_list if i not in _ORIGIN_SKIP]
+    top = ranked[:3]
+    named = [i for i in ranked[3:] if name and i in name]
+    shown = ", ".join(f"{i}(＿＿)" for i in top + named)
+    return (
+        f"많이 넣은 순서로 3가지까지 적어요(물·당류·식품첨가물은 순위에서 빼요): {shown}. "
+        "한 가지가 98% 이상이면 그 원료만, 두 가지 합이 98% 이상이면 2가지만. "
+        "제품명에 쓴 원료도 적고, 김치·절임류는 고춧가루·소금을 따로 적어요"
+    )
+
 def split_ingredients(text: str) -> list[str]:
     parts = re.split(r"[,，、·/\n]+|\s+(?:와|과|랑|하고|및)\s+", text or "")
     out: list[str] = []
@@ -90,7 +107,7 @@ def make_label(
         ("영업소 명칭 및 소재지", BLANK),
         ("내용량", weight.strip() or BLANK),
         ("원재료명", f"{', '.join(ing_list)} (많이 넣은 순서)"),
-        ("원산지", f"원재료마다 적어요. 예: {ing_list[0]}(국산)"),
+        ("원산지", _origin(ing_list, name)),
         ("소비기한", f"{BLANK} (제조일 기준으로 직접 정해요)"),
         ("보관방법", storage.strip() or BLANK),
         ("알레르기 유발물질", ", ".join(allergens) + " 함유" if allergens else "표에 걸리는 재료 없음"),
@@ -104,7 +121,7 @@ def make_label(
         blocks.append("**🚫 쓰면 안 되는 표현**\n" + "\n".join(f'- "{w.display}" — {w.reason}' for w in hits))
     if is_jukseok:
         blocks.append("**📦 택배:** 즉석판매 식품도 택배로 보내면 제품마다 표시를 붙여야 해요")
-    src = [t.sources["FOOD_AD4"], t.sources["ALLERGEN_LIST"]]
+    src = [t.sources["FOOD_AD4"], t.sources["ALLERGEN_LIST"], t.sources["ORIGIN_ENF3"]]
     blocks.append("**📚 근거:** " + " · ".join(_link(s) for s in src))
     blocks.append(f"{RULE}\n\n이렇게 이해했어요: {name or BLANK} · 재료 {len(ing_list)}가지 — 다르면 고쳐서 다시 물어 주세요\n\n{_footer(t)}")
     text = "\n\n".join(blocks)

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from scripts.run_scenarios import run_one
+from scripts.run_scenarios import _expects, _within, run_one
 
 ROOT = Path(__file__).resolve().parent
 SCENARIOS = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))["scenarios"]
@@ -14,9 +14,18 @@ SCENARIOS = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8")
 @pytest.mark.parametrize("sc", SCENARIOS, ids=[s["id"] for s in SCENARIOS])
 def test_scenario(sc):
     out = run_one(sc)
-    for e in sc["expect"]:
+    for e in _expects(sc):
         assert e in out, f"{sc['id']}: {e!r} 없음\n{out}"
-    assert len(out) <= 1900
+    assert _within(sc, out)
     golden = ROOT / "golden" / f"{sc['id']}.txt"
     assert golden.exists(), f"골든 없음: scripts/run_scenarios.py --update"
     assert out == golden.read_text(encoding="utf-8")
+
+
+def test_scenario_ids_are_unique():
+    """id가 겹치면 --update가 다른 시나리오의 골든을 덮어쓴다(12/11에 기존 P1~P7을 덮을 뻔함)."""
+    import yaml
+    from pathlib import Path
+
+    ids = [s["id"] for s in yaml.safe_load((Path(__file__).parent / "scenarios.yaml").read_text(encoding="utf-8"))["scenarios"]]
+    assert len(ids) == len(set(ids))

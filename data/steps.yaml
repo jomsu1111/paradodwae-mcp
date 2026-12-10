@@ -20,6 +20,10 @@ steps:
     title: 구청에 식품제조·가공업 등록, 제품마다 품목제조보고
     detail: 가게·식당 등 다시 파는 곳에 넘기려면 이 업종이어야 해요.
     sources: [FSA_ENF21, FSA_ENF26_2]
+  SELF_QUALITY:
+    title: 자가품질검사 하기
+    detail: 만든 제품이 기준·규격에 맞는지 정해진 주기로 검사해요(시행규칙 별표 12). 검사기관에 맡길 수 있고, 기록은 2년 보관해요.
+    sources: [FSA_31, FSA_RULE31]
   REPORT_MEAL_SALE:
     title: 구청 위생과에 집단급식소 식품판매업 신고
     detail: 급식소에 식품을 대는 영업이에요. 직접 농사지은 농산물을 파는 경우는 빼요.
@@ -47,7 +51,7 @@ steps:
   KC_LOOKUP:
     title: KC 인증번호 진짜인지 조회
     detail: 제품안전정보센터(safetykorea.kr)에서 번호로 찾아봐요. 공급처가 준 번호도 꼭 확인해요.
-    sources: []
+    sources: [JEONAN_10, KIDS_20]
   KC_POST:
     title: 상품 페이지에 KC 인증 정보 올리기
     detail: 인터넷으로 팔면 인증번호 등 인증 정보를 페이지에 게시해야 해요.
@@ -127,7 +131,7 @@ steps:
   TICKET_TRANSFER:
     title: 예매처 양도 규정 확인
     detail: 예매처가 양도를 막거나 입장할 때 실명·신분증을 확인하면 산 사람이 못 들어갈 수 있어요. 공식 양도 방법이 있으면 그걸로 넘겨요.
-    sources: []
+    sources: [PERF_4_2, SPORTS_6_2]
   LIQUOR_SALE_LICENSE:
     title: 세무서에서 주류 판매업면허 받기
     detail: 판매장마다 시설기준을 갖춰 받아요. 면허가 있어도 온라인·앱으로는 팔 수 없어요.
@@ -144,18 +148,42 @@ steps:
     title: 식육가공업 허가 또는 식육즉석판매가공업 신고
     detail: 택배·도매로 널리 팔려면 작업장 시설을 갖춰 시·도에 식육가공업 허가를, 정육점처럼 고기를 팔며 손님에게 직접 팔려면 구청에 식육즉석판매가공업 신고를 해요.
     sources: [LPA_22_24]
+  SLAUGHTER_HOUSE:
+    title: 허가받은 도축장에서 도축하기
+    detail: 직접 기른 가축도 집이나 농장에서 잡아 팔 수 없어요. 도축장에 맡겨 도축·검사를 받아요.
+    sources: [LPA_7]
+  DAIRY_PROC_PERMIT:
+    title: 시·도에 유가공업 허가
+    detail: 우유·치즈·요거트 같은 유가공품을 만들려면 작업장 시설을 갖춰 작업장마다 허가를 받아요.
+    sources: [LPA_ENF21_TYPES, LPA_22_24]
+  MILK_SALE_REPORT:
+    title: 우유류판매업 신고(마시는 우유류를 전문으로 팔 때)
+    detail: 우유처럼 바로 마시는 유가공품을 전문으로 팔면 구청에 신고해요. 치즈·버터만 팔면 해당하지 않아요.
+    sources: [LPA_ENF21_TYPES, LPA_22_24]
   MEAT_SALE_REPORT:
     title: 구청에 식육판매업 신고
     detail: 고기를 보관할 냉장·냉동 시설 등 법이 정한 시설을 갖추고 신고해요.
     sources: [LPA_22_24]
+  EGG_SALE_REPORT:
+    title: 구청에 식용란수집판매업 신고
+    detail: 달걀을 사서 파는 영업이에요. 법이 정한 시설을 갖추고 신고해요.
+    sources: [LPA_ENF21_EGG, LPA_22_24]
+  KIDS_AGE:
+    title: 사용연령에 맞는 어린이에게만 팔기
+    detail: 안전기준이 사용연령을 정한 어린이제품은 그 연령에 맞지 않는 어린이에게 팔면 안 돼요. 상품 페이지에 사용연령을 적어요.
+    sources: [KIDS_29]
   BIZ_REG:
     title: 사업자등록
     detail: 세무서나 홈택스에서 해요.
-    sources: []
+    sources: [VAT_8]
   BIZ_REG_FARM:
     title: 사업자등록(면세)
     detail: 가공하지 않은 농산물은 부가세가 면제돼 면세사업자로 등록할 수 있어요.
     sources: [VAT_26]
+  ESCROW_CERT:
+    title: 판매할 곳에 가입하고 구매안전서비스 이용 확인증 받기
+    detail: 통신판매업 신고서에 붙이는 서류예요. 결제대금예치(에스크로)를 제공하는 곳(입점한 판매처나 결제대행사)에서 받아요.
+    sources: [ECOM_ENF13, ECOM_RULE8]
   ECOM_REPORT:
     title: 통신판매업 신고
     detail: 온라인·SNS로 팔면 해요. 직전 해 거래가 50회 미만이거나 간이과세자면 하지 않아도 돼요.

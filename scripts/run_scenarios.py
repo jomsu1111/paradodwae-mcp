@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -22,16 +24,84 @@ GOLDEN = ROOT / "tests" / "golden"
 SEEDS = ("0", "1", "42", "9999")
 
 
-def run_one(sc: dict) -> str:
-    from paradodwae import check_sale
+LIMIT = {"check_store": 4000, "save_store": 4000}
+CODE = re.compile(r"가게 코드 \*\*([A-Z2-9]{6})\*\*")
+
+
+def limit(sc: dict) -> int:
+    tools = [s["tool"] for s in sc.get("steps", [sc])]
+    return max(LIMIT.get(tool, 1900) for tool in tools)
+
+
+def _call(tool: str, args: dict) -> str:
+    from paradodwae import check_sale, storecheck
+    from paradodwae.listing import check_listing
     from paradodwae.label import make_label
     from paradodwae.tables import load
 
-    if sc["tool"] == "check_sale":
-        return check_sale(**sc["args"])
-    if sc["tool"] == "make_food_label":
-        return make_label(load(), **sc["args"])
-    raise ValueError(sc["tool"])
+    if tool == "check_sale":
+        return check_sale(**args)
+    if tool == "make_food_label":
+        return make_label(load(), **args)
+    if tool == "check_listing":
+        return check_listing(load(), **args)
+    if tool == "make_product_notice":
+        from paradodwae.notice import make_notice
+
+        return make_notice(load(), **args)
+    if tool == "make_product_label":
+        from paradodwae.pkglabel import make_product_label
+
+        return make_product_label(load(), **args)
+    if tool in ("save_store", "check_store", "delete_store"):
+        return getattr(storecheck, tool)(load(), **args)
+    raise ValueError(tool)
+
+
+def run_one(sc: dict) -> str:
+    """steps가 있으면 새 DB에서 단계를 차례로 부르고, 앞 단계가 준 가게 코드를 {code}에 넣는다.
+    단계 출력은 '<<< 단계 N: 도구 >>>'로 이어 한 글로 만든다."""
+    from paradodwae import store
+
+    keys = ("PARADODWAE_DB", "PARADODWAE_TODAY", "PARADODWAE_CODE_SEED")
+    saved = {k: os.environ.get(k) for k in keys}
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["PARADODWAE_DB"] = str(Path(tmp) / "store.db")
+        os.environ["PARADODWAE_CODE_SEED"] = "7"
+        store.reset_guard()
+        try:
+            if "steps" not in sc:
+                os.environ["PARADODWAE_TODAY"] = str(sc.get("today", "2026-12-11"))
+                return _call(sc["tool"], sc["args"])
+            outs, code = [], ""
+            for i, step in enumerate(sc["steps"], 1):
+                os.environ["PARADODWAE_TODAY"] = str(step.get("today", "2026-12-11"))
+                args = {k: str(v).replace("{code}", code) for k, v in step["args"].items()}
+                out = _call(step["tool"], args)
+                m = CODE.search(out)
+                code = m.group(1) if m and not code else code
+                outs.append(f"<<< 단계 {i}: {step['tool']} >>>\n\n{out}")
+            return "\n\n".join(outs)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
+def _expects(sc: dict) -> list[str]:
+    if "steps" in sc:
+        return [e for step in sc["steps"] for e in step.get("expect", [])]
+    return sc["expect"]
+
+
+def _within(sc: dict, out: str) -> bool:
+    """단계마다 도구 한도 이하."""
+    if "steps" not in sc:
+        return len(out) <= limit(sc)
+    parts = re.split(r"<<< 단계 \d+: \w+ >>>\n\n", out)[1:]
+    return all(len(p.rstrip("\n")) <= LIMIT.get(s["tool"], 1900) for p, s in zip(parts, sc["steps"]))
 
 
 def _all() -> list[dict]:
@@ -56,10 +126,10 @@ def main() -> int:
     bad = 0
     for sc in _all():
         out = run_one(sc)
-        missing = [e for e in sc["expect"] if e not in out]
+        missing = [e for e in _expects(sc) if e not in out]
         golden = GOLDEN / f"{sc['id']}.txt"
         same = golden.exists() and golden.read_text(encoding="utf-8") == out
-        ok = not missing and same and len(out) <= 1900
+        ok = not missing and same and _within(sc, out)
         bad += not ok
         print(f"{'OK ' if ok else 'BAD'} {sc['id']} {sc['title']} ({len(out)}자)"
               + (f" 빠진 문구 {missing}" if missing else "") + ("" if same else " 골든과 다름"))

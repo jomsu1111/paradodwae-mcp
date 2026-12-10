@@ -13,6 +13,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 import main
 
+TOOLS = ["check_sale", "make_food_label", "check_listing", "make_product_notice", "make_product_label", "save_store", "check_store", "delete_store"]
 S1 = {"message": "엄마가 집에서 만든 반찬을 스마트스토어에서 팔고 싶어요"}
 
 
@@ -59,7 +60,7 @@ def test_health(base_url):
 
 def test_tools_listed_without_output_schema(base_url):
     tools, _ = asyncio.run(_session_run(base_url, []))
-    assert sorted(t.name for t in tools) == ["check_sale", "make_food_label"]
+    assert sorted(t.name for t in tools) == sorted(TOOLS)
     for t in tools:
         assert not (getattr(t, "output_schema", None) or getattr(t, "outputSchema", None))
 
@@ -80,3 +81,15 @@ def test_plain_json_client_with_foreign_host(base_url):
     )
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
     assert "판정: 팔 수 없음" in r.json()["result"]["content"][0]["text"]
+
+
+def test_save_then_check_over_http(base_url):
+    items = "반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매"
+    _, results = asyncio.run(_session_run(base_url, [("save_store", {"items": items})]))
+    saved = _text(results[0])
+    import re
+
+    code = re.search(r"가게 코드 \*\*([A-Z2-9]{6})\*\*", saved).group(1)
+    _, results = asyncio.run(_session_run(base_url, [("check_store", {"code": code}), ("delete_store", {"code": code})]))
+    assert "가게 점검 — 물건 1개" in _text(results[0])
+    assert "지웠어요" in _text(results[1])

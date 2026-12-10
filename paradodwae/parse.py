@@ -277,7 +277,11 @@ def parse(
             notes.append(f"{fact.label} '{_as_text(fields.get(fname))}'은(는) 알아듣지 못해 뺐어요")
         implied = [it.implied[fname]] if it and fname in it.implied else []
         if fact.combine == "max":
-            value = _combine(fact, from_msg + from_param + implied)
+            cands = from_msg + from_param + implied
+            # 분류가 가질 수 없는 값(가공식품 유통의 "장조림"→조리)이 말한 값("그대로")을 덮지 않게 한다
+            pg = (t.categories[cat].get("processing_group") if cat else None) if fname == "processing" else None
+            allowed = [v for v in cands if v in fact.groups.get(pg, ())] if pg else cands
+            value = _combine(fact, allowed or cands)
         else:
             value = _combine(fact, from_msg) or _combine(fact, from_param) or _combine(fact, implied)
         if value:

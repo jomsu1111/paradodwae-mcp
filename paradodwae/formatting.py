@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from . import supplier
 from .engine import Outcome, Result, _wording_rules, domain, evaluate
 from .tables import Rule, Tables
 
@@ -58,6 +59,9 @@ def _understood(t: Tables, res: Result) -> str:
                 parts.append(t.facts[f].shown(p.facts[f]))
         elif f in p.assumed and f in res.facts:
             parts.append(f"{t.facts[f].shown(p.assumed[f])}(추정)")
+    state = supplier.stated(p)
+    if state and supplier.FACT not in order:  # 판정이 보지 않는 사실이라 relevant에 없다
+        parts.append(t.facts[supplier.FACT].shown(state))
     if p.certs:
         parts.append("보유: " + "·".join(p.certs))
     return "이렇게 이해했어요: " + " · ".join(parts) + " — 다르면 고쳐서 다시 물어 주세요"
@@ -164,6 +168,20 @@ def render(t: Tables, res: Result) -> str:
 
     if res.kind == "no_item":
         menu = ", ".join(t.categories)
+        heard = [f for f in t.fact_order if f in p.facts and f not in p.inferred]
+        if heard and not p.name:
+            # 물건 없이 답만 온 경우("공유주방에서 만들어요"): 앞 질문의 답으로 보고 다시 묻는 법을 알려 준다
+            said = " · ".join(t.facts[h].shown(p.facts[h]) for h in heard)
+            example = "(파는 물건) 팔래요" + "".join(f" / {t.facts[h].label}: {p.facts[h]}" for h in heard)
+            blocks += [
+                ("verdict", _headline(wait, f"답({said})은 알아들었는데, 무엇을 파는지 몰라요.")),
+                ("example", f'**다시 물을 때:** 앞에서 물은 물건과 이번 답을 한 문장으로 보내 주세요. 예: "{example}"\n'
+                 f'가게 코드를 받았다면 코드도 함께 보내 주세요. 예: "가게 코드 (영문·숫자 6자), {example}" — 저장된 물건에 이어 붙여요.'),
+                ("notes", notes),
+                ("contacts", _contacts(t, ["MFDS", "KATS"])),
+                ("footer", _bottom(t, res)),
+            ]
+            return _fit(blocks)
         blocks += [
             ("verdict", _headline(wait, "무엇을 파는지 모르겠어요.")),
             ("ask", f"**질문**\n1. 무엇을 파나요? 물건 이름과 함께 분류를 하나 골라 주세요: {menu}"),
@@ -223,7 +241,13 @@ def render(t: Tables, res: Result) -> str:
     o = res.outcome
     assert o is not None
     rules = o.fired
+    state = supplier.stated(p)
+    sdocs = supplier.matching(p, res.facts) if state and o.verdict in ("팔 수 있음", "조건부") else ()
     blocks.append(("verdict", _headline(o.verdict, o.deciding.reason)))
+    # 법은 '표시 없는 제품'을 금지하지 서류 자체를 요구하지 않는다. 그래서 서류를 못 받아도 판정은 그대로 두고 경고를 맨 앞에 둔다
+    warn_first = state == "못 받음" and bool(sdocs)
+    if warn_first:
+        blocks.append(("supplier", supplier.block(t, state, sdocs)))
     if o.verdict in ("팔 수 있음", "조건부"):
         steps = _steps(t, rules)
         if steps:
@@ -232,6 +256,8 @@ def render(t: Tables, res: Result) -> str:
         docs = _docs(t, rules)
         if docs:
             blocks.append(("docs", "**📄 서류:** " + ", ".join(docs)))
+    if state and o.verdict in ("팔 수 있음", "조건부") and not warn_first:
+        blocks.append(("supplier", supplier.block(t, state, sdocs)))
     claims = _claims_line(t, rules)
     if claims:
         blocks.append(("claims", claims))

@@ -161,3 +161,267 @@ scenarios:
     tool: check_sale
     args: {message: "산에서 캔 고사리 말려서 팔래요", item: "고사리", category: "농산물"}
     expect: ["1. 그 산이 내 산이거나", "없음:** ❌ 팔 수 없음"]
+  - id: S9
+    title: 물건 없이 짧은 답만 → 다시 묻는 법 안내
+    tool: check_sale
+    args: {message: "공유주방에서 만들어요"}
+    expect: ["판정: 아직 정할 수 없어요", "/ 어디서 만드나: 공유주방", "가게 코드"]
+  - id: C1
+    title: 수제 비누 상세페이지 문구 → 의약품 오인·기능성·전문가 추천
+    tool: check_listing
+    args: {copy: "아토피 피부에도 순한 수제 비누! 피부과 추천 성분으로 만들었어요.\n미백 효과까지 최고예요", item: "수제 비누", category: "화장품"}
+    expect: ["고칠 표현 4개", "\"아토피\"", "기능성화장품이 없으면 빼세요", "화장품법 시행규칙 별표 5"]
+  - id: C2
+    title: 레몬청 문구, 친환경 인증 있음 → 무농약은 통과, 면역력·당뇨만
+    tool: check_listing
+    args: {copy: "면역력에 좋은 무농약 레몬청이에요. 당뇨 걱정 없이 드세요", category: "수제가공식품", certs: "친환경 인증"}
+    expect: ["고칠 표현 2개", "가진 인증: 친환경 인증", "식품 등의 표시ㆍ광고에 관한 법률 제8조"]
+  - id: G1
+    title: 가게 점검(저장 없이) 물건 4개 → 묶음·공통 할 일·곧 바뀌는 법
+    tool: check_store
+    args:
+      items: |
+        반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매
+        고춧가루 | 농산물 | 직접 키운 고추로 만든 고춧가루 당근에서 팔래요
+        블루투스 이어폰 | 전기·생활용품 | 아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇달 전에 받았어요 당근에 팔래요
+        수제 비누 | 화장품 | 직접 만든 비누 스마트스토어에서 팔래요
+    expect: ["가게 점검 — 물건 4개 (2026-12-11)", "**❌ 지금 방식으로는 못 팔아요**\n- **블루투스 이어폰**", "**❓ 답이 더 필요해요**\n- **고춧가루**", "**🧾 판매자 준비 순서**", "구매안전서비스 이용 확인증", "- 팔 수 있는 물건 모두: 상품 페이지에 품목별 정보 적기", "곧 바뀌는 법", "저장하려면"]
+  - id: G2
+    title: 저장 → 답 보태기 → 같은 날 재점검 → 다음 해 점검(바뀐 법) → 삭제 → 못 찾음
+    steps:
+      - tool: save_store
+        today: "2026-12-11"
+        args:
+          items: |
+            반찬 | 조리식품 | 공유주방에서 만든 반찬을 스마트스토어로 택배 판매
+            고춧가루 | 농산물 | 직접 키운 고추로 만든 고춧가루 당근에서 팔래요
+            블루투스 이어폰 | 전기·생활용품 | 아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇달 전에 받았어요 당근에 팔래요
+            수제 비누 | 화장품 | 직접 만든 비누 스마트스토어에서 팔래요
+        expect: ["가게를 저장했어요 — 가게 코드 **", "원래 문장은 저장 안 함"]
+      - tool: save_store
+        today: "2026-12-11"
+        args: {code: "{code}", items: "고춧가루 | 농산물 | 고춧가루는 공유주방에서 만들어요"}
+        expect: ["에 저장했어요 — 고춧가루", "❓ 0"]
+      - tool: check_store
+        today: "2026-12-11"
+        args: {code: "{code}"}
+        expect: ["❓ 0"]
+      - tool: check_store
+        today: "2027-01-05"
+        args: {code: "{code}"}
+        expect: ["지난 점검(2026-12-11) 뒤 바뀐 법", "새로 시행된 개정은 없어요"]
+      - tool: check_store
+        today: "2027-02-03"
+        args: {code: "{code}"}
+        expect: ["지난 점검(2027-01-05) 뒤 바뀐 법"]
+      - tool: check_store
+        today: "2027-03-04"
+        args: {code: "{code}"}
+        expect: ["지난 점검(2027-02-03) 뒤 바뀐 법"]
+      - tool: check_store
+        today: "2027-04-02"
+        args: {code: "{code}"}
+        expect: ["지난 점검(2027-03-04) 뒤 바뀐 법"]
+      - tool: check_store
+        today: "2027-04-30"
+        args: {code: "{code}"}
+        expect: ["지난 점검(2027-04-02) 뒤 바뀐 법", "2027-04-29 [식품위생법]", "2027-04-29 [화장품법]", "규칙표(2026-12-11판)는 이 개정 전 기준이에요"]
+      - tool: delete_store
+        today: "2027-04-30"
+        args: {code: "{code}"}
+        expect: ["를 지웠어요"]
+      - tool: check_store
+        today: "2027-04-30"
+        args: {code: "{code}"}
+        expect: ["찾지 못했어요"]
+  - id: G3
+    title: 가게 코드 모양이 다름
+    tool: check_store
+    args: {code: "12"}
+    expect: ["가게 코드 모양이 달라요"]
+  - id: L1
+    title: 도매로 떼온 이어폰 당근에 → 앱 정책상 제한(전문판매)
+    tool: check_listing
+    args: {platform: "당근", message: "도매로 떼온 무선 이어폰 KC 인증 있어요", item: "무선 이어폰", category: "전기·생활용품"}
+    expect: ["당근 판매 정책: 제한될 수 있어요", "전문판매 자격을 갖춘 경우라도", "daangn.com/wv/faqs/12992"]
+  - id: L2
+    title: 막걸리 쿠팡에 → 앱 정책상 판매 불가
+    tool: check_listing
+    args: {platform: "쿠팡", message: "막걸리 팔래요", item: "막걸리"}
+    expect: ["쿠팡 판매 정책: 올릴 수 없어요", "주류(전통주 제외)"]
+  - id: L3
+    title: 표에 없는 앱 + 문구 → 앱은 모름, 문구는 검사
+    tool: check_listing
+    args: {platform: "스마트스토어", message: "쓰던 선풍기", item: "선풍기", category: "전기·생활용품", copy: "살균 기능 있는 선풍기"}
+    expect: ["스마트스토어 판매 정책: 규칙표에 없어요", "고칠 표현 1개", "\"살균\""]
+  - id: L4
+    title: 직구 이어폰 몇 달 만에 번개장터 → 앱 정책상 판매 불가(1년)
+    tool: check_listing
+    args: {platform: "번개장터", message: "아마존에서 직구한 블루투스 이어폰 몇달 전에 받았어요", item: "블루투스 이어폰", category: "전기·생활용품"}
+    expect: ["번개장터 판매 정책: 올릴 수 없어요", "반입일로부터 1년", "help.bunjang.co.kr/faq/2/220"]
+  - id: L5
+    title: 반찬 번개장터 → 신고증 제출 필요(제한)
+    tool: check_listing
+    args: {platform: "번개장터", message: "공유주방에서 만든 반찬", item: "반찬", category: "조리식품"}
+    expect: ["번개장터 판매 정책: 제한될 수 있어요", "신고증(허가증) 제출 필요 상품: 제조 식품"]
+  - id: L6
+    title: 쿠팡 KC 없는 충전기 사입 → 취급 주의 품목(올릴 수 없음)
+    tool: check_listing
+    args: {platform: "쿠팡", message: "도매로 사입한 충전기 KC 마크 없어요", item: "충전기", category: "전기·생활용품"}
+    expect: ["쿠팡 판매 정책: 올릴 수 없어요", "법정의무인증(KC 등) 미인증 제품"]
+  - id: L7
+    title: 쿠팡 건강기능식품 해외 구매대행 → 구매대행 제한
+    tool: check_listing
+    args: {platform: "쿠팡", message: "아이허브 유산균 영양제 해외 구매대행으로 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["쿠팡 판매 정책: 올릴 수 없어요", "사전 심의가 필요한 식품(건강기능식품 등)"]
+  - id: I1
+    title: 무선 이어폰 위탁, 공급처 서류 모름 → 판정 그대로 + 받을 서류 목록(KC·전파)
+    tool: check_sale
+    args: {message: "위탁판매로 무선 이어폰 팔래요. KC 마크 있어요. 공급처에서 무슨 서류 받아야 해?", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 있음", "📦 공급처에서 받을 서류", "safetykorea.kr", "적합성평가현황검색(rra.go.kr)", "확인하지 못하면 팔면 안 돼요", "공급처 서류 모름"]
+  - id: I2
+    title: 무선 이어폰 위탁, 서류 받음 → 판정 그대로, 진짜인지 대조
+    tool: check_sale
+    args: {message: "위탁판매로 무선 이어폰 팔래요. KC 마크 있어요. 공급처 서류 다 받았어요", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 있음", "받았다고 하셨어요 — 진짜인지 대조하세요", "공급처 서류 받음"]
+  - id: I3
+    title: 무선 이어폰 위탁, 서류 못 받음 → 판정 그대로 + 직접 확인 경고
+    tool: check_sale
+    args: {message: "위탁판매로 무선 이어폰 팔래요. KC 마크 있는데 공급처가 서류를 안 줘요", category: "전기·생활용품"}
+    expect: ["판정: 팔 수 있음", "⚠️ 공급처 서류를 못 받았어요", "KC 인증 정보를 확인하지 못하면", "공급처 서류 못 받음"]
+  - id: I4
+    title: 수입 화장품 사입, 서류 모름 → 책임판매업자 표시·수입신고필증
+    tool: check_sale
+    args: {message: "수입 화장품을 도매로 사입해서 그대로 팔래요. 어떤 서류 챙겨야 해?", item: "수입 화장품", category: "화장품"}
+    expect: ["판정: 팔 수 있음", "화장품책임판매업자 상호·주소", "수입신고필증", "화장품법 제16조제1항제1호"]
+  - id: I5
+    title: 공장 포장 반찬 사입, 서류 모름 → 영업 등록증·품목제조보고번호(식품위생법 제4조제7호)
+    tool: check_sale
+    args: {message: "반찬 공장에서 포장해 나온 반찬을 도매로 사입해서 뜯지 않고 그대로 팔래요. 서류 뭐 받아야 해?", item: "포장 반찬", category: "가공식품 유통"}
+    expect: ["판정: 팔 수 있음", "품목제조보고번호", "식품안전나라", "식품위생법 제4조제7호"]
+  - id: I6
+    title: 공장 포장 반찬 사입, 서류 못 받음 → 판정 그대로 + 직접 확인 경고
+    tool: check_sale
+    args: {message: "반찬 공장에서 포장해 나온 반찬을 도매로 사입해서 뜯지 않고 그대로 팔래요. 공급처가 서류를 안 줘요", item: "포장 반찬", category: "가공식품 유통"}
+    expect: ["⚠️ 공급처 서류를 못 받았어요", "식품안전나라", "영업자가 아닌 사람이 만든 식품"]
+  - id: I7
+    title: 고등어 사입, 서류 모름 → 사업자등록증·원산지 거래명세서
+    tool: check_sale
+    args: {message: "도매로 사입한 고등어 그대로 팔래요. 무슨 서류 필요해?", category: "수산물"}
+    expect: ["판정: 팔 수 있음", "원산지가 적힌 거래명세서", "수산자원관리법 제17조"]
+  - id: I8
+    title: 서류 표에 없는 경로(직접 만든 비누)에서 서류를 물으면 → 지어내지 않음
+    tool: check_sale
+    args: {message: "공방에서 직접 만든 수제 비누 팔래요. 화장품책임판매업 등록했어요. 무슨 서류 받아야 해?", item: "수제 비누", category: "화장품"}
+    expect: ["아직 규칙표에 없어요"]
+  - id: N1
+    title: 무선 이어폰 상품정보제공고시 → (12) 소형전자, KC 인증정보는 글자로
+    tool: make_product_notice
+    args: {message: "위탁판매로 무선 이어폰 팔래요", item: "무선 이어폰", category: "전기·생활용품"}
+    expect: ["**판매자 신원정보**", "통신판매업 신고번호", "(12) 소형전자", "품명 및 모델명:** 무선 이어폰 / 모델명 ＿＿", "사진이 아닌 글자로", "admRulSeq=2100000213455"]
+  - id: N2
+    title: 반찬 상품정보제공고시 → (21) 가공식품, 소비기한 대체 표시
+    tool: make_product_notice
+    args: {message: "공유주방에서 만든 반찬", item: "반찬", category: "조리식품"}
+    expect: ["(21) 가공식품", "제품명:** 반찬", "식품의 유형", "Ⅱ.4"]
+  - id: N3
+    title: 수입 화장품 상품정보제공고시 → (18) 화장품, 전성분·책임판매업자
+    tool: make_product_notice
+    args: {message: "수입 화장품 사입", item: "수입 화장품", category: "화장품"}
+    expect: ["(18) 화장품", "모든 성분", "화장품책임판매업자"]
+  - id: N4
+    title: 판매 제한 품목 → 칸을 만들지 않음
+    tool: make_product_notice
+    args: {message: "담배 팔래요", category: "판매 제한 품목"}
+    expect: ["칸을 만들지 않았어요"]
+  - id: N5
+    title: 물건을 모르면 → 분류를 물음
+    tool: make_product_notice
+    args: {message: "상품정보제공고시 뭐 적어야 해?"}
+    expect: ["무엇을 파는지 알려 주세요"]
+  - id: B1
+    title: 직접 만든 수제 비누(기능성) 포장 표시 → 화장품법 제10조 항목, 기능성 강조
+    tool: make_product_label
+    args: {message: "공방에서 직접 만든 수제 비누 팔래요", item: "수제 비누", category: "화장품", certs: "기능성화장품"}
+    expect: ["화장품 포장 표시: 수제 비누", "화장품의 명칭:** 수제 비누", "모든 성분", "기능성화장품이라고 하셨어요", "화장비누는 제외", "화장품법 시행규칙 제19조"]
+  - id: B2
+    title: 수입 화장품 사입 포장 표시 → 받아 파는 사람은 확인 목록
+    tool: make_product_label
+    args: {message: "도매로 사입한 수입 화장품 그대로", item: "수입 화장품", category: "화장품"}
+    expect: ["받은 제품의 포장에 있어야 할 것", "☐ 포장에 있는지 확인", "빠졌거나 훼손된 화장품은 팔면 안 돼요"]
+  - id: B3
+    title: 무선 이어폰 위탁 KC 표시 → 확인 목록 + 상품 페이지 게시 항목, 세부는 문의
+    tool: make_product_label
+    args: {message: "위탁판매로 무선 이어폰 팔래요 KC 마크 있어요", item: "무선 이어폰", category: "전기·생활용품"}
+    expect: ["KC 대상 제품 표시", "제조업자명 또는 수입업자명", "1381)에 품목 기준을 물어 확인", "별표 9"]
+  - id: B4
+    title: KC 대상 여부 모름 → 질문
+    tool: make_product_label
+    args: {message: "직접 만든 나무 도마", item: "나무 도마", category: "전기·생활용품"}
+    expect: ["KC 대상인지에 따라 달라요", "KC: 대상 / 안전기준준수 품목: 해당"]
+  - id: B5
+    title: 직접 만든 은 귀걸이(안전기준준수) → 도안 없이 안전기준 표시
+    tool: make_product_label
+    args: {message: "직접 만든 은 귀걸이", item: "은 귀걸이", category: "전기·생활용품", kc_target: "대상 아님"}
+    expect: ["안전기준준수 생활용품 표시", "만든 사람이 출고 전에"]
+  - id: B6
+    title: 유아용 턱받이 사입 → 어린이제품 KC·주의경고 확인
+    tool: make_product_label
+    args: {message: "도매로 떼온 유아용 턱받이", item: "턱받이", category: "어린이제품"}
+    expect: ["어린이제품 표시", "주의는 노란색", "어린이제품 안전 특별법 시행규칙"]
+  - id: B7
+    title: 식품은 식품 라벨 도구로 안내
+    tool: make_product_label
+    args: {message: "반찬 포장 표시 뭐 적어?", item: "반찬", category: "조리식품"}
+    expect: ["식품 라벨 도구로 만들어요", "make_food_label"]
+
+  - id: B8
+    title: 건강기능식품 위탁 → 법 제4조①3호 항목 확인 목록
+    tool: make_product_label
+    args: {message: "위탁판매로 유산균 영양제 팔래요", item: "유산균 영양제", category: "건강기능식품"}
+    expect: ["건강기능식품 포장 표시", "의약품이 아니라는 내용의 표현", "건강기능식품이라는 문자"]
+  - id: B9
+    title: 생활화학제품 직접 제조 → 법 제10조⑧ 항목 + 못 쓰는 표현
+    tool: make_product_label
+    args: {message: "직접 만든 섬유탈취제 팔래요", item: "섬유탈취제", category: "생활화학제품"}
+    expect: ["안전확인대상 생활화학제품 표시", "중량 또는 용량", "무독성"]
+  - id: E1
+    title: 포장 달걀 위탁판매(보관·배송 위탁) → 신고 없이 팔 수 있음
+    tool: check_sale
+    args: {message: "포장된 달걀을 위탁판매로 스마트스토어에 올릴래요", item: "달걀", category: "축산물"}
+    expect: ["판정: 팔 수 있음", "식용란수집판매업 신고를 하지 않아도"]
+  - id: E2
+    title: 달걀 사입 → 식용란수집판매업 신고
+    tool: check_sale
+    args: {message: "도매로 달걀을 사입해서 스마트스토어로 팔래요", item: "달걀", category: "축산물"}
+    expect: ["판정: 조건부", "구청에 식용란수집판매업 신고"]
+  - id: E3
+    title: 직접 기른 돼지고기 → 도축장 도축 + 식육판매업 신고
+    tool: check_sale
+    args: {message: "우리 농장에서 직접 키운 돼지고기 스마트스토어에서 팔래요", item: "돼지고기", category: "축산물"}
+    expect: ["판정: 조건부", "허가받은 도축장에서 도축하기", "구청에 식육판매업 신고"]
+  - id: E4
+    title: 포장 소시지 사입 → 축산물판매업 신고 대상 아님
+    tool: check_sale
+    args: {message: "포장된 소시지를 도매로 사입해서 스마트스토어에 팔래요", item: "소시지", category: "축산물"}
+    expect: ["판정: 팔 수 있음", "축산물판매업 신고 대상이 아니에요"]
+  - id: E5
+    title: 직접 만든 치즈 → 유가공업 허가
+    tool: check_sale
+    args: {message: "목장에서 직접 만든 치즈 팔래요", item: "치즈", category: "축산물"}
+    expect: ["판정: 조건부", "시·도에 유가공업 허가"]
+  - id: E6
+    title: 우유 사입 → 우유류판매업 신고(마시는 우유류 전문 판매)
+    tool: check_sale
+    args: {message: "도매로 우유를 사입해서 온라인으로 팔래요", item: "우유", category: "축산물"}
+    expect: ["판정: 조건부", "우유류판매업 신고"]
+  - id: E7
+    title: 직접 친 꿀 → 판정 불가(축산물 아님·양봉농가 등록 안내)
+    tool: check_sale
+    args: {message: "직접 양봉해서 뜬 꿀 팔래요", item: "꿀", category: "축산물"}
+    expect: ["판정 불가", "축산물위생관리법의 축산물", "양봉농가는 시·군·구에 등록"]
+  - id: L8
+    title: 쿠팡 신고번호 없는 방향제 → 취급 주의 품목(6)
+    tool: check_listing
+    args: {platform: "쿠팡", message: "직접 만든 디퓨저인데 신고번호 없어요", item: "디퓨저", category: "생활화학제품"}
+    expect: ["쿠팡 판매 정책: 올릴 수 없어요", "안전확인대상 생활화학제품·살생물제"]

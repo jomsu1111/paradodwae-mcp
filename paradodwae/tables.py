@@ -99,6 +99,17 @@ class Wording:
 
 
 @dataclass(frozen=True)
+class LawDate:
+    law: str
+    status: str  # 현행 | 예정
+    promulgated: str
+    effective: str
+    ref: str
+    touches: str  # 예정 줄만: 바뀜 | 그대로 | 미확인
+    note: str
+
+
+@dataclass(frozen=True)
 class Tables:
     version: str
     fact_order: tuple[str, ...]
@@ -117,6 +128,7 @@ class Tables:
     wording: tuple[Wording, ...]
     allergens: tuple[str, ...]
     ingredient_allergens: dict[str, tuple[str, ...]]
+    laws: tuple[LawDate, ...] = ()
 
     def rule_grade(self, rule: Rule) -> str:
         """규칙 근거 중 가장 약한 확신도. 근거가 없으면 C."""
@@ -266,6 +278,10 @@ def _load() -> Tables:
         ),
         allergens=tuple(r["allergen"] for r in _read_csv("allergens.csv")),
         ingredient_allergens=ia,
+        laws=tuple(
+            LawDate(r["law"], r["status"], r["promulgated"], r["effective"], r["ref"], r["touches"], r["note"])
+            for r in _read_csv("laws.csv")
+        ),
     )
 
 
@@ -386,10 +402,53 @@ def check(t: Tables) -> list[str]:
                 errors.append(f"wording {w.phrase}: 분류 {c}")
         if w.unless_cert and w.unless_cert not in t.certs:
             errors.append(f"wording {w.phrase}: 인증 {w.unless_cert}")
+    errors += _check_laws(t)
+    from .market import check as _check_market
+
+    errors += _check_market(t)
+    from .supplier import check as _check_supplier
+
+    errors += _check_supplier(t)
+    from .notice import check as _check_notice
+
+    errors += _check_notice(t)
+    from .pkglabel import check as _check_label
+
+    errors += _check_label(t)
     for ing, als in t.ingredient_allergens.items():
         for a in als:
             if a not in t.allergens:
                 errors.append(f"ingredient {ing}: 알레르기 {a}")
+    return errors
+
+
+NOT_LAW = ("광진구청",)  # 지자체 안내 페이지는 법령이 아니라 시행일을 따지지 않는다
+
+
+def _check_laws(t: Tables) -> list[str]:
+    """법령 근거마다 현행 줄이 하나, 날짜 모양, 예정 시행일 > 현행 시행일, touches 값."""
+    import re
+
+    errors: list[str] = []
+    day = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+    current: dict[str, str] = {}
+    for d in t.laws:
+        if d.status not in ("현행", "예정"):
+            errors.append(f"laws {d.law}: status {d.status!r}")
+        if not day.match(d.effective) or not day.match(d.promulgated):
+            errors.append(f"laws {d.law}: 날짜 모양 {d.promulgated!r} {d.effective!r}")
+        if d.status == "현행":
+            if d.law in current:
+                errors.append(f"laws {d.law}: 현행 줄이 둘")
+            current[d.law] = d.effective
+        elif d.touches not in ("바뀜", "그대로", "미확인"):
+            errors.append(f"laws {d.law}: touches {d.touches!r}")
+    for d in t.laws:
+        if d.status == "예정" and d.law in current and d.effective <= current[d.law]:
+            errors.append(f"laws {d.law}: 예정 시행일 {d.effective}이 현행보다 빠름")
+    for law in sorted({s.law for s in t.sources.values()}):
+        if not law.startswith(NOT_LAW) and law not in current:
+            errors.append(f"laws: {law}의 현행 줄이 없음")
     return errors
 
 
