@@ -103,7 +103,13 @@ def _ask_contacts(res, cat) -> list[str]:
 
 def _steps(t: Tables, rules: tuple[Rule, ...]) -> list[str]:
     wanted = {s for r in rules for s in r.steps}
-    return [sid for sid in t.steps if sid in wanted]
+    left = [sid for sid in t.steps if sid in wanted]  # 기본은 steps.yaml 순서
+    out: list[str] = []
+    while left:  # after(먼저 할 것)가 목록에 있으면 그 뒤로 미룬다. 순환은 tables.check가 막는다
+        sid = next((s for s in left if all(a in out or a not in wanted for a in t.steps[s].after)), left[0])
+        out.append(sid)
+        left.remove(sid)
+    return out
 
 
 def _docs(t: Tables, rules: tuple[Rule, ...]) -> list[str]:
