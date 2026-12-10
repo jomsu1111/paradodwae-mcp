@@ -265,7 +265,13 @@ def _stuck_block(t: Tables, plan: Plan, code: str, sid: str) -> str:
 def _pick_item(shop: st.Store, item: str) -> st.StoredItem | None:
     if not item.strip():
         return shop.items[0] if len(shop.items) == 1 else None
-    return next((i for i in shop.items if st._same(i.name, item)), None)
+    exact = next((i for i in shop.items if st._same(i.name, item)), None)
+    if exact:
+        return exact
+    # "비누"로 "수제 비누"를 찾는다. 둘 이상 걸리면 고르지 않는다(엉뚱한 물건에 진행을 적지 않게)
+    key = re.sub(r"\s+", "", item)
+    near = [i for i in shop.items if key and (key in re.sub(r"\s+", "", i.name) or re.sub(r"\s+", "", i.name) in key)]
+    return near[0] if len(near) == 1 else None
 
 
 def _usage(t: Tables) -> str:

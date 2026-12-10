@@ -300,3 +300,9 @@ def test_check_store_shows_progress_from_guide():
     out = sc.check_store(t, code)
     assert "모두 끝냈다고 적었어요" in out or "개 끝냄" in out
     assert "1. ✅ **" in out  # 사업자등록(가게 공통)도 끝냄 표시
+
+
+def test_item_found_by_part_of_name():
+    t = load()
+    code = _code(sc.save_store(t, "수제 비누 | 화장품 | 집에서 만든 수제 비누를 스마트스토어에서 팔아요"))
+    assert "이 가게에 없어요" not in g.guide_step(t, code, "비누", "next")
