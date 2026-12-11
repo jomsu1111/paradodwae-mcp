@@ -614,15 +614,33 @@ rules:
     when: {category: [가공식품 유통, 건강기능식품, 화장품, 전기·생활용품, 어린이제품, 생활화학제품, 식품용 기구·용기], source: 직구한 물건, bought_for: 처음부터 판매용}
     verdict: 팔 수 없음
     reason: 자가사용으로 들여오는 직구로 처음부터 팔 물건을 사면 신고와 다른 수입이에요. 팔 물건은 정식 수입신고를 해야 해요
-    sources: [CUSTOMS_RULE45, CUSTOMS_241]
+    sources: [CUSTOMS_RULE45, CUSTOMS_241, CUSTOMS_94, CUSTOMS_270, KCS_RESELL_GUIDE]
     contacts: [KCS]
 
   - id: H_PERSONAL
     axis: 영업
-    when: {category: 건강기능식품, source: [직구한 물건, 내가 쓰던 물건]}
+    when: {category: 건강기능식품, source: 직구한 물건}
     verdict: 팔 수 없음
-    reason: 남은 건강기능식품도 판매업 신고 없이 개인이 팔 수 없어요(식약처가 한시로 허용한 중고거래 시범사업이 있었으니 지금 열려 있는지 확인해 보세요)
-    sources: [HFA_PERSONAL]
+    reason: 직구로 들여온 건강기능식품은 판매업 신고 없이 팔 수 없어요. 식약처의 개인 간 중고거래 시범사업에서도 직구·구매대행 제품은 빠져 있어요
+    sources: [HFA_PERSONAL, HFA_P2P_START]
+    contacts: [MFDS]
+
+  # 남은 건강기능식품을 나눠 담으면 시범사업 조건(뜯지 않은 제품)에도 안 맞고 소분은 판매업 신고 대상이다
+  - id: H_PERSONAL_SOBUN
+    axis: 영업
+    when: {category: 건강기능식품, source: 내가 쓰던 물건, processing: 소분}
+    verdict: 팔 수 없음
+    reason: 남은 건강기능식품을 나눠 담아 파는 건 판매업 신고 없이 할 수 없어요. 식약처 중고거래 시범사업도 뜯지 않은 제품만 허용해요
+    sources: [HFA_PERSONAL, HFA_P2P_STATUS]
+    contacts: [MFDS]
+
+  # 쓰다 남은 국내 구매품: 개인 1회 판매가 '업'인지 법이 직접 답하지 않고, 식약처가 시범사업으로 조건부 허용 중이라 단정하지 않는다
+  - id: H_PERSONAL_USED
+    axis: 영업
+    when: {category: 건강기능식품, source: 내가 쓰던 물건}
+    verdict: 판정 불가
+    reason: 남은 건강기능식품을 개인이 한 번 파는 게 판매업 신고 대상인지는 법이 직접 답하지 않아요. 식약처가 시범사업으로 당근·번개장터에서 국내에서 산 뜯지 않은 소비기한 내 제품만 허용하고 있어요(2026년 7월 보도 기준, 바뀔 수 있어요). 그 조건이 아니면 팔지 마세요
+    sources: [HFA_PERSONAL, HFA_3_5, HFA_P2P_STATUS]
     contacts: [MFDS]
 
   - id: J_USED_ELEC_NEW
@@ -897,7 +915,7 @@ rules:
     when: {category: 화장품, source: 내가 쓰던 물건, opened: 안 뜯음}
     verdict: 팔 수 있음
     reason: 국내에서 산 뜯지 않은 화장품을 개인이 되파는 건 화장품 영업 등록 대상이 아니에요. 포장·표시가 훼손되거나 위조·변조된 건 팔 수 없어요
-    sources: [COS_ENF2, COS_16]
+    sources: [COS_ENF2, COS_16, MFDS_COS_P2P]
     contacts: [MFDS]
 
   - id: C_USED_OPEN
@@ -986,7 +1004,7 @@ rules:
     verdict: 팔 수 있음
     reason: 이미 유통 중인 화장품을 사서 그대로 되파는 건 화장품 영업 등록 대상이 아니에요
     steps: [BIZ_REG]
-    sources: [COS_ENF2]
+    sources: [COS_ENF2, COS_2_11, MFDS_COS_RESELL]
     contacts: [MFDS]
 
   # ── 유통형: 전기·생활용품, 어린이제품(KC) ─────────────────────────────

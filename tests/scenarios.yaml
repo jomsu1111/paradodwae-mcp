@@ -97,10 +97,10 @@ scenarios:
     args: {message: "아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇달 전에 받았어요 당근에 팔래요", item: "블루투스 이어폰", category: "전기·생활용품", power: "충전식"}
     expect: ["판정: 팔 수 없음", "1년 안에", "별표 6의2"]
   - id: P2
-    title: 남은 영양제 중고 판매 → 팔 수 없음
+    title: 남은 영양제 중고 판매 → 판정 불가(법이 직접 답하지 않음, 식약처 시범사업 조건 안내)
     tool: check_sale
     args: {message: "먹다 남은 유산균 영양제 당근에 팔아도 돼요?", item: "유산균 영양제", category: "건강기능식품"}
-    expect: ["판정: 팔 수 없음", "판매업 신고"]
+    expect: ["판정: 판정 불가", "판매업 신고", "시범사업"]
   - id: P3
     title: 콘택트렌즈 중고 판매 → 팔 수 없음
     tool: check_sale
