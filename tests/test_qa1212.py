@@ -335,3 +335,17 @@ ROUND10 = [
 @pytest.mark.parametrize("message,item,category,icon", ROUND10)
 def test_round10_sale(message, item, category, icon):
     test_round5_sale(message, item, category, icon)
+
+
+# 라운드 11(qa-1211/round11.md): 부정 꼬리의 문장 경계는 '요·다' 글자가 아니라 어미로
+@pytest.mark.parametrize(
+    "message,icon",
+    [
+        ("KC 인증 필요한데 받지 않았다 장난감 사입", "❓"),
+        ("KC 인증 다 받지 않았습니다 장난감 사입", "❓"),
+        ("KC 인증 받지 않았습니다 장난감 사입", "❓"),
+        ("KC 마크 있어요 속지 않으셔도 돼요 장난감 사입", "✅"),
+    ],
+)
+def test_round11_da_endings(message, icon):
+    test_round5_sale(message, "장난감", "어린이제품", icon)
