@@ -149,3 +149,15 @@ LAW_AREAS = [
 @pytest.mark.parametrize("message,item,category,head,must,must_not", LAW_AREAS)
 def test_law_areas(message, item, category, head, must, must_not):
     test_qa1212(message, item, category, head, must, must_not)
+
+
+def test_round1_tools_inputs():
+    from paradodwae.storecheck import split_items
+
+    assert split_items("1. 반찬 | 조리식품 | 공유주방\n2) 고춧가루 | 농산물 |")[0][0][0] == "반찬"
+    assert [n for n, _, _ in split_items('["반찬", "고춧가루"]')[0]] == ["반찬", "고춧가루"]
+    from paradodwae.label import split_ingredients
+
+    assert split_ingredients("박력분 200g, 레몬즙 큰술 2") == ["박력분", "레몬즙"]
+    out = check_sale(message="친환경 인증 신청 중인 무농약 사과 팔아요", item="사과", category="농산물")
+    assert "이미 받은 것: 친환경" not in out

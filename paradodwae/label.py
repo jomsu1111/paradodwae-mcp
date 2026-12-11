@@ -59,7 +59,8 @@ def split_ingredients(text: str) -> list[str]:
     out: list[str] = []
     for p in _top_level(text or ""):
         p = _QTY.sub("", p)
-        p = re.sub(r"\s+", "", p).strip(".:[]")
+        p = re.sub(r"(?:큰술|작은술|스푼|컵|티스푼)\s*\d+(?:\.\d+)?\s*$", "", p.strip())  # "레몬즙 큰술 2"
+        p = re.sub(r"\s+", "", p).strip(".:[]\"'")
         if p and p not in out:
             out.append(p)
     return out
@@ -106,7 +107,11 @@ def make_label(
     business_type: str = "",
     claims=None,
 ) -> str:
-    ing_list = split_ingredients(_as_text(ingredients)) or _ingredients_from_message(message)
+    raw_ing = _as_text(ingredients).strip().strip("[]")
+    if raw_ing and not re.search(r"[,，、·/;|\n]|\s(?:와|과|랑|하고|및|그리고)\s", raw_ing) and len(raw_ing.split()) > 1 \
+            and not re.search(r"\d", raw_ing):
+        raw_ing = ",".join(raw_ing.split())  # "밀가루 설탕 계란 버터"처럼 띄어 쓰기로만 나열한 것
+    ing_list = split_ingredients(raw_ing) or _ingredients_from_message(message)
     name = (product_name or "").strip()
     if not name:
         from .parse import find_item

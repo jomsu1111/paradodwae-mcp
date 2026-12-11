@@ -272,10 +272,12 @@ def _answer_example(t: Tables, code: str, name: str, fact: str, value: str) -> s
     return f'"가게 코드 {code}, {name} / {t.facts[fact].label}: {value}"'
 
 
-def _no_steps(t: Tables, plan: Plan, code: str) -> str:
+def _no_steps(t: Tables, plan: Plan, code: str, act: str = "next") -> str:
     """판정이 할 일을 만들지 못할 때: 되묻는 중이면 질문, 팔 수 없으면 다른 길, 판정 불가면 문의처."""
     res, p = plan.res, plan.parsed
     head = f"### 🧭 {plan.item} — 아직 안내를 시작할 수 없어요"
+    if act in ("done", "stuck", "undo"):
+        head += "\n(안내할 단계가 없어 이번 요청은 기록하지 않았어요)"
     if res.kind != "decided" or res.outcome is None:
         lines = _item_lines(t, plan.item, p, res, [], code, 0)
         body = "\n".join(lines)
@@ -374,7 +376,7 @@ def guide_step(t: Tables, code: str = "", item: str = "", action: str = "next", 
         plan = plan_for(t, it, shop.progress)
         if not plan.steps:
             st.touch(shop, day)
-            return _no_steps(t, plan, norm)
+            return _no_steps(t, plan, norm, act)
         head, extra = "", ""
         many = _many(step) if act == "done" else []
         if many:  # "1~3번 끝났어요": 번호를 먼저 다 찾은 뒤 차례로 적는다

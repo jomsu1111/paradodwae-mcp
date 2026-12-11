@@ -46,6 +46,8 @@ def split_items(text: str) -> tuple[list[tuple[str, str, str]], int]:
         lines = re.split(r"[,，、]", filled[0])  # "반찬, 고춧가루, 수제 비누"처럼 한 줄에 쉼표로 나열한 것은 물건 여러 개
     for raw in lines:
         line = raw.strip().lstrip("-•*").strip()
+        line = re.sub(r"^(?:\d{1,2}\s*[.)]|[①-⑳])\s*", "", line)  # "1. 반찬", "2) 고춧가루"
+        line = line.strip(" []\"'")  # '["반찬", "고춧가루"]'처럼 목록 모양으로 보낸 것
         if not line:
             continue
         cells = [c.strip() for c in line[:MAX_LINE].split("|", 2)]
