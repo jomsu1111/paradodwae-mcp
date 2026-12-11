@@ -22,6 +22,56 @@ rules:
     sources: [FSA_44_1_3, FSA_RULE_B17_EXPIRY, FSA_4_1]
     contacts: [GU_HYGIENE, MFDS]
 
+  # ── 돈을 받지 않는 음식 나눔: 판매가 아니라 영업신고 판정(팔 수 있나)의 대상이 아니다 ──────────────
+  - id: E_FREE_SHARE
+    axis: 영업
+    when: {category: [조리식품, 수제가공식품, 농산물, 수산물, 가공식품 유통, 축산물, 건강기능식품], price: 무료 나눔}
+    explicit: [price]
+    verdict: 판정 불가
+    reason: 돈을 받지 않고 나누는 건 판매가 아니라서, 영업신고가 필요한 판매인지를 보는 이 판정의 대상이 아니에요. 돈을 받고 팔게 되면 다시 물어봐 주세요. 나눌 때도 상하지 않게 보관하고, 받는 사람에게 재료(알레르기)와 만든 날을 알려 주세요
+    sources: [GG_FSA2_9]
+    contacts: [GU_HYGIENE]
+
+  # ── 해외에서 들여오는 농산물·수산물: 아래 '단순처리면 신고 없이' 규칙보다 먼저 ──────────────
+  # 농·수산물도 수입식품법의 수입식품등이라 국산 면제(시행령 제25조제2항)가 아니라 수입 영업등록·수입신고를 따른다.
+  - id: FS_ABROAD_AGENT
+    axis: 영업
+    when: {category: [농산물, 수산물], source: 해외 구매대행}
+    explicit: [source]
+    verdict: 조건부
+    reason: 해외 농산물·수산물도 수입식품이에요. 구매대행하려면 수입식품등 인터넷 구매대행업 등록과 주문마다 수입신고가 필요해요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_AGENCY, FOOD_AGENCY_DECLARE, BIZ_REG]
+    sources: [IMPFOOD_2, IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS]
+
+  - id: FS_ABROAD_IMPORT
+    axis: 영업
+    when: {category: [농산물, 수산물], source: 해외 직접 수입}
+    explicit: [source]
+    verdict: 조건부
+    reason: 해외 농산물·수산물도 수입식품이에요. 직접 들여와 팔려면 수입식품등 수입·판매업 등록과 수입신고가 필요하고, 국산 농·수산물의 신고 면제는 적용되지 않아요
+    steps: [FOOD_IMPORT_EDU, REGISTER_FOOD_IMPORT, FOOD_IMPORT_DECLARE, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [IMPFOOD_2, IMPFOOD_15, IMPFOOD_ENF2, IMPFOOD_20]
+    contacts: [MFDS, KCS]
+
+  - id: FS_ABROAD_PERSONAL
+    axis: 영업
+    when: {category: [농산물, 수산물], source: 직구한 물건, bought_for: 처음부터 판매용}
+    explicit: [source]
+    verdict: 팔 수 없음
+    reason: 개인이 먹으려고 사 오는 직구로 처음부터 팔 농산물·수산물을 들여오면 안 돼요. 팔 물건은 수입식품등 수입·판매업 등록을 하고 수입신고를 해야 해요
+    sources: [IMPFOOD_2_7, IMPFOOD_20, CUSTOMS_241]
+    contacts: [MFDS, KCS]
+
+  - id: FS_ABROAD_LEFTOVER
+    axis: 영업
+    when: {category: [농산물, 수산물], source: 직구한 물건}
+    explicit: [source]
+    verdict: 판정 불가
+    reason: 직구한 식품은 자가소비용으로 들여온 거라 남은 걸 되파는 것도 국산 농·수산물의 신고 면제로 볼 수 없어요. 팔기 전에 식약처나 관세청에 물어보세요
+    sources: [IMPFOOD_2_7, CUSTOMS_241]
+    contacts: [MFDS, KCS]
+
   # ── 위탁 제조(OEM): 직접 만들지 않고 공장에 맡겨 내 상표로 파는 식품 ─────────────────────
   # 맨 위에 둔다. 아래 집 주방·납품·즉석판매 규칙은 직접 만드는 사람 얘기라, 먼저 걸리면 엉뚱한 신고를 안내한다.
   # 조리식품·수제가공식품·농산물·수산물은 사용자가 맡겨 만들었다고 말했을 때만 쓴다(말이 없는 보통 문장을 되묻지 않게).
@@ -1636,7 +1686,7 @@ rules:
 
   - id: T_FACE
     axis: 영업
-    when: {category: 입장권·승차권, price: 산 값 이하}
+    when: {category: 입장권·승차권, price: [산 값 이하, 무료 나눔]}
     verdict: 팔 수 있음
     reason: 산 값 이하로 넘기는 표 양도는 부정판매 금지 대상이 아니에요
     steps: [TICKET_TRANSFER]

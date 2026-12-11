@@ -51,3 +51,66 @@ def test_qa1212(message, item, category, head, must, must_not):
 def test_short_value_in_param():
     out = check_sale(message=GO, item="고춧가루", category="농산물", workplace="집")
     assert "판정: 팔 수 없음" in out and "알아듣지 못해" not in out
+
+
+# 라운드 1(qa-1211/round1_sale.md·round1_tools.md): 부정·모름을 있다고 읽지 않고, 수입·가공·나눔을 ✅로 두지 않는다
+ROUND1 = [
+    ("아기가 쓰던 카시트 중고로 팔래요 KC마크는 모르겠어요", "카시트", "어린이제품", "판정: 아직", [], ["- KC 표시: 있음"]),
+    ("헤어드라이어 사입했는데 KC 마크가 안 붙어있어요", "헤어드라이어", "전기·생활용품", "판정:", [], ["- KC 표시: 있음", "✅ 판정"]),
+    ("새 어린이 장난감 사입. KC 인증 받았는지는 모르겠어요", "장난감", "어린이제품", "판정: 아직", [], ["- KC 표시: 있음"]),
+    ("방향제 사입했어요 안전확인 신고번호는 안 받았어요", "방향제", "생활화학제품", "판정:", [], ["- 생활화학제품 신고번호: 있음", "✅ 판정"]),
+    ("밀폐용기 사입 식품용 표시는 모르겠어요", "밀폐용기", "식품용 기구·용기", "판정: 아직", [], ["- 식품용 표시: 있음"]),
+    ("키링 사입했는데 허락받았는지는 모르겠어요", "키링", "굿즈", "판정: 아직", [], ["- 브랜드·캐릭터: 정품·허락"]),
+    ("KC 마크 있어요 새 장난감 사입했어요", "장난감", "어린이제품", "판정:", ["- KC 표시: 있음"], []),
+    ("사입한 소비기한 하루 지난 요거트 팔아요", "요거트", "축산물", "판정: 판정 불가", ["기한: 지남"], []),
+    ("유통기한 3개월 지난 과자 사입한거 팔아요", "과자", "가공식품 유통", "판정: 판정 불가", ["기한: 지남"], ["1년 안 됨"]),
+    ("직접 키운 양파 가루 내서 팔래요", "양파", "농산물", "판정:", ["얼마나 손댔나: 분쇄"], ["✅ 판정"]),
+    ("농사지은 배로 배즙 만들어 팔아요", "배", "농산물", "판정:", ["얼마나 손댔나: 착즙"], ["✅ 판정"]),
+    ("중국에서 수입한 마늘 팔고싶어요 스마트스토어", "마늘", "농산물", "판정: 조건부", ["수입신고"], []),
+    ("베트남에서 들여온 건망고 소분해서 팔게요", "건망고", "농산물", "판정: 조건부", ["어디서 얻나: 해외 직접 수입"], []),
+    ("중국에서 과자 대량으로 사와서 쿠팡에 팔려구요", "과자", "가공식품 유통", "판정: 조건부", ["어디서 얻나: 해외 직접 수입"], []),
+    ("돈 안 받고 나눔하는 건데 집에서 만든 반찬 나눔해도 되나요", "반찬", "조리식품", "판정: 판정 불가", ["판매가 아니라서"], []),
+    ("마트에서 장봐온 재료로 집에서 만든 반찬 팔아요", "반찬", "조리식품", "판정: 팔 수 없음", [], ["업체 납품"]),
+    ("쿠팡에서 산 아기 장난감 안 써서 새거로 당근에 팔게요 KC 있어요", "장난감", "어린이제품", "판정:", ["어디서 파나: 중고거래 앱"], ["온라인몰"]),
+    ("무알콜 맥주 사입해서 쿠팡에 팔래요", "무알콜 맥주", "가공식품 유통", "판정: 팔 수 있음", [], ["제한 품목 종류: 술"]),
+    ("샘플 아닌 정품 화장품 사입해서 팔아요", "화장품", "화장품", "판정: 팔 수 있음", [], ["견본품: 견본품"]),
+]
+
+
+@pytest.mark.parametrize("message,item,category,head,must,must_not", ROUND1)
+def test_round1_sale(message, item, category, head, must, must_not):
+    test_qa1212(message, item, category, head, must, must_not)
+
+
+@pytest.mark.parametrize(
+    "ingredients,want,not_want",
+    [
+        ("카레분말(밀, 우유 함유), 감자", ["밀", "우유"], ["밀함유)"]),
+        ("국산콩, 서리태, 소금", ["대두"], []),
+        ("땅콩가루, 쌀국수", ["땅콩"], ["대두", "밀"]),
+        ("flour, butter, egg", ["밀", "우유", "알류"], []),
+    ],
+)
+def test_round1_allergens(ingredients, want, not_want):
+    from paradodwae.label import allergens_of, split_ingredients
+    from paradodwae.tables import load
+
+    t = load()
+    parts = split_ingredients(ingredients)
+    found = {a for p in parts for a in allergens_of(t, p)}
+    for w in want:
+        assert any(w in a for a in found), (w, found, parts)
+    for n in not_want:
+        assert all(n != a for a in found) and n not in parts, (n, found, parts)
+
+
+@pytest.mark.parametrize(
+    "text,want",
+    [("직전 해 49번", (2025, 49)), ("작년 50회 미만", None), ("작년 49번, 올해 12번", None), ("작년 거래 30번", (2025, 30))],
+)
+def test_round1_orders(text, want):
+    from datetime import date
+
+    from paradodwae import reminders as rm
+
+    assert rm.parse_orders(text, date(2026, 12, 11)) == want

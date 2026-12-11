@@ -28,11 +28,38 @@ def _origin(ing_list: list[str], name: str) -> str:
         "제품명에 쓴 원료도 적고, 김치·절임류는 고춧가루·소금을 따로 적어요"
     )
 
+_SEP = re.compile(r"[,，、·/;|\n]+|\s+(?:와|과|랑|하고|및|그리고)\s+")
+_QTY = re.compile(r"\d+(?:\.\d+)?\s*(?:kg|g|mg|ml|l|리터|그램|개|큰술|작은술|스푼|컵|T|t)(?![가-힣a-z])", re.I)
+
+
+def _top_level(text: str) -> list[str]:
+    """괄호 밖의 구분자로만 나눈다: "카레분말(밀, 우유 함유)"는 재료 하나."""
+    parts, buf, depth = [], "", 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch in "([{（［":
+            depth += 1
+        elif ch in ")]}）］":
+            depth = max(0, depth - 1)
+        if depth == 0:
+            m = _SEP.match(text, i)
+            if m:
+                parts.append(buf)
+                buf = ""
+                i = m.end()
+                continue
+        buf += ch
+        i += 1
+    parts.append(buf)
+    return parts
+
+
 def split_ingredients(text: str) -> list[str]:
-    parts = re.split(r"[,，、·/\n]+|\s+(?:와|과|랑|하고|및)\s+", text or "")
     out: list[str] = []
-    for p in parts:
-        p = re.sub(r"\s+", "", p).strip(".")
+    for p in _top_level(text or ""):
+        p = _QTY.sub("", p)
+        p = re.sub(r"\s+", "", p).strip(".:[]")
         if p and p not in out:
             out.append(p)
     return out
@@ -43,7 +70,7 @@ def _ingredients_from_message(message: str) -> list[str]:
     if not m:
         return []
     tail = re.split(r"(?:이에요|예요|입니다|들어가|넣었|넣어|이고|[.?!])", m.group(1))[0]
-    if "," not in tail and "·" not in tail:
+    if not re.search(r"[,，、·/;|]", tail):
         tail = ",".join(tail.split())
     return split_ingredients(tail)
 
@@ -52,11 +79,20 @@ def allergens_of(t: Tables, ingredient: str) -> tuple[str, ...]:
     """재료 하나의 알레르기 유발물질. 표의 재료명이 들어 있으면(한 글자 재료는 앞부분 일치) 해당."""
     name = normalize(ingredient)
     found: list[str] = []
-    for key, als in t.ingredient_allergens.items():
+    # "카레분말(밀, 우유 함유)": 괄호 안에 적힌 알레르기 이름은 그대로 표시 대상이다
+    for inner in re.findall(r"[(\[（［]([^)\]）］]*)", name):
+        for tok in re.split(r"[,，、·/;|]", inner):
+            tok = re.sub(r"(함유|포함|들어있음|사용)$", "", tok.strip())
+            for a in t.allergens:
+                if tok and (tok == a or tok == re.sub(r"\(.*\)", "", a)):
+                    found.append(a)
+    # 긴 재료명부터 보고, 찾은 자리는 지워 짧은 이름이 다시 걸리지 않게 한다("땅콩가루"는 땅콩이지 콩가루가 아니다)
+    for key in sorted(t.ingredient_allergens, key=lambda k: -len(normalize(k))):
         k = normalize(key)
         hit = name.startswith(k) if len(k) == 1 else k in name
         if hit:
-            found.extend(a for a in als if a not in found)
+            found.extend(a for a in t.ingredient_allergens[key] if a not in found)
+            name = name.replace(k, "·") if len(k) > 1 else "·" + name[1:]
     return tuple(a for a in t.allergens if a in found)
 
 

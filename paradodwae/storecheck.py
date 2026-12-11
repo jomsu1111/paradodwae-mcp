@@ -431,7 +431,7 @@ def save_store(t: Tables, items: str = "", code: str = "", orders: str = "") -> 
     notes = _unknown_note(unknown)
     said_orders = rm.parse_orders(orders, day)
     if orders.strip() and said_orders is None:
-        notes = ['거래 횟수를 알아듣지 못했어요. "작년 거래 30번"처럼 숫자로 알려 주세요'] + notes
+        notes = ['거래 횟수를 알아듣지 못했어요. "작년 거래 30번"처럼 한 해씩 정확한 숫자로 알려 주세요'] + notes
     if not entries and said_orders and code.strip():
         return _save_orders(t, code, said_orders, day, notes)
     if not entries:

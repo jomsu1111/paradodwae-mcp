@@ -39,6 +39,14 @@ class Hit:
 _ITEM_FIRST = ("meat_kind",)
 _NOT_OWN_WORK = ("위탁판매", "사입", "브랜드 공식 판매", "해외 구매대행", "해외 직접 수입", "직구한 물건", "내가 쓰던 물건", "위탁 제조(OEM)")
 _NOT_THAT = re.compile(r"^[가-힣]{1,3}?(?:거|건|게|것은|것이)아니")
+# 표시·인증·허락 단서 바로 뒤의 부정·모름("KC 마크가 안 보여요", "신고번호는 안 받았어요",
+# "허락받았는지는 모르겠어요", "정품 아닐 수도"): 있다고 읽지 않고 되묻게 한다
+_UNSURE_AFTER = re.compile(
+    r"^(?:번호|마크|표시|인증|글자)?(?:은|는|이|가|도|을|를)?"
+    r"(?:안(?:보|붙|찍|적|받|돼있|되어)|못(?:받|봤|찾)|모르|몰라|몰랐|지워|"
+    r"있었나|있었는지|있는지|붙어있는지|받았는지|받았나|았는지|었는지|뭔지|아닐|"
+    r"확인안|확인못|확인은아직|기억이안|기억안)"
+)
 
 
 def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
@@ -49,6 +57,7 @@ def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
         any(before.endswith(n) for n in t.negations_before)
         or any(after.startswith(n) or (after2 and after2.startswith(n)) for n in t.negations_after)
         or bool(_NOT_THAT.match(norm[end : end + 9]))
+        or bool(_UNSURE_AFTER.match(norm[end : end + 12]))
     )
 
 
@@ -193,9 +202,29 @@ def _drops(norm: str, h: Hit, k: Hit) -> bool:
 _SELF_MADE = ("직접", "집에서", "혼자", "손수", "제가만", "제가구", "내가만", "내가구")  # 이런 말이 있으면 약한 별칭(우리 브랜드)을 맡겨 만든 것으로 보지 않는다
 
 
+# "소비기한 이틀 지난", "유통기한 3개월 넘긴", "기한이 어제 끝났어요": 기한과 동사 사이의 기간 말을 지워 별칭에 닿게 한다
+_EXPIRY_GAP = re.compile(
+    r"(기한|날짜)(?:이|가|은|는)?"
+    r"(?:\d+(?:일|주|주일|개월|달|년)|하루|이틀|사흘|나흘|며칠|일주일|보름|한달|두달|석달|반년|일년|어제|좀|조금|살짝|약간|벌써|이미|꽤|한참)+"
+    r"(?:이|가|정도|쯤|넘게)?(?=지|넘|경과|끝)"
+)
+
+
+# "중국에서 과자 사와서", "베트남에서 들여온": 나라 이름+에서 뒤의 사 오기는 국내 사입이 아니라 해외에서 들여오는 것
+_ABROAD_BUY = re.compile(
+    r"(?:중국|일본|베트남|태국|대만|홍콩|미국|캐나다|호주|유럽|독일|프랑스|이탈리아|영국|스페인|필리핀|인도네시아|말레이시아|"
+    r"싱가포르|인도|몽골|러시아|동남아|해외|외국|현지)에서[가-힣a-z0-9]{0,8}?(?:들여|사와|사온|사왔|떼와|떼온|떼왔|떼다|사다가|사서)"
+)
+
+
+def _rewrite(norm: str) -> str:
+    norm = _EXPIRY_GAP.sub(r"\1", norm)
+    return _ABROAD_BUY.sub(lambda m: m.group(0) + "해외에서사입", norm)
+
+
 def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     """원문에서 이 사실의 값들을 위치순(중복 없이)으로."""
-    norm = normalize(text)
+    norm = _rewrite(normalize(text))
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
     hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
     hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) and _drops(norm, h, k) for k in hits)]

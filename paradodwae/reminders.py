@@ -79,16 +79,20 @@ def parse_orders(text: str, today: date) -> tuple[int, int] | None:
     text = text.strip()
     if not text:
         return None
+    if len(_COUNT.findall(text)) > 1:
+        return None  # "작년 49번, 올해 12번"처럼 두 해를 한꺼번에 말하면 하나를 버리지 않고 다시 묻는다
     m = _COUNT.search(text) or re.fullmatch(r"(\d[\d,]*)", text)
     if not m:
         return None
+    if re.match(r"\s*(?:회|번|건)?\s*(?:미만|이하|아래|안\s*(?:돼|되|넘)|못\s*(?:돼|되|넘)|이내)", text[m.end(1):]):
+        return None  # "50회 미만"은 정확한 횟수가 아니다(50으로 적으면 면제가 아니라고 잘못 알린다)
     if text[: m.start(1)].rstrip().endswith(("-", "−", "마이너스")):
         return None  # 음수 횟수는 읽지 않는다
     count = int(m.group(1).replace(",", ""))
     y = _YEAR.search(text)
     if y:
         year = int(y.group(1))
-    elif re.search(r"작년|지난\s*해|전년|지난\s*1년", text):
+    elif re.search(r"작년|지난\s*해|전년|지난\s*1년|직전\s*해|직전\s*연도|직전\s*년도|작년도", text):
         year = today.year - 1
     else:
         year = today.year
