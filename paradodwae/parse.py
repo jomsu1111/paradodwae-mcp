@@ -45,12 +45,23 @@ _UNSURE_AFTER = re.compile(
     r"^(?:번호|마크|표시|인증|글자)?(?:은|는|이|가|도|을|를)?"
     r"(?:안(?:보|붙|찍|적|받|돼있|되어)|못(?:받|봤|찾)|모르|몰라|몰랐|지워|"
     r"있었나|있었는지|있는지|붙어있는지|받았는지|받았나|았는지|었는지|뭔지|아닐|"
-    r"확인안|확인못|확인은아직|기억이안|기억안|확인이안|잘안|미부착|미표시|안달|분실|떨어|닳|해당없|있나|가물|맞나|같긴|확실|건지|"
+    r"확인안|확인못|확인은아직|기억이안|기억안|확인이안|잘안|미부착|미표시|안달|분실|떨어|닳|해당없|있나|가물|맞나|같긴|확실하지|확실치|확실하진|확실히는|건지|붙일|붙이려|진행중|위조|가짜|직접붙|찢어|훼손|흐려|"
     r"(?:인증)?서(?:를|가|는|도)?(?:없|분실|잃)|신청중|신청했|신청해|신청할|만료|기간이지|기간지|취소됐|취소된|준비중|받을예정|예정)"
 )
 
 
-def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
+# 부정·모름 어미(_UNSURE_AFTER)는 표시·인증·허락처럼 '있다/받았다'를 묻는 사실에만 쓴다.
+# 광고 문구·품목·작업장·기한에 쓰면 "면역력 확실히 높아져요"의 금지 표현까지 지워진다.
+UNSURE_FACTS = frozenset({"kc", "chem_no", "food_mark", "rights", "permit", "supplier_docs"})
+_SURE = re.compile(r"확인했|확인됐|확인해봤|확인해보니|확실히있|있어요|있습니다|있음|받았어요|받았습니다|붙어있어|맞아요")
+_SURE_NOT = re.compile(r"안|못|모르|몰|없|아닐|아니|확실하지|확실치|예정|신청|진행중|위조|가짜|분실|떨어|찢")
+
+
+def _negated(t: Tables, norm: str, start: int, end: int, unsure: bool = False) -> bool:
+    if unsure:
+        window = norm[end : end + 14]
+        if _SURE.search(window) and not _SURE_NOT.search(window):
+            return False  # "KC 마크 있는지 확인했어요 있어요", "확실히 있어요"
     before = norm[max(0, start - 2) : start]
     after = norm[end : end + 4]
     after2 = norm[end + 1 : end + 5] if norm[end : end + 1] in ("은", "는", "을", "를", "도") else ""  # "허락을 못 받았어요"
@@ -58,11 +69,11 @@ def _negated(t: Tables, norm: str, start: int, end: int) -> bool:
         any(before.endswith(n) for n in t.negations_before)
         or any(after.startswith(n) or (after2 and after2.startswith(n)) for n in t.negations_after)
         or bool(_NOT_THAT.match(norm[end : end + 9]))
-        or bool(_UNSURE_AFTER.match(norm[end : end + 12]))
+        or (unsure and bool(_UNSURE_AFTER.match(norm[end : end + 12])))
     )
 
 
-def _find(t: Tables, norm: str, pairs: list[tuple[str, str]]) -> list[Hit]:
+def _find(t: Tables, norm: str, pairs: list[tuple[str, str]], unsure: bool = False) -> list[Hit]:
     """pairs: (별칭, key). 부정되지 않은 모든 등장을 위치순으로."""
     hits: list[Hit] = []
     for alias, key in pairs:
@@ -70,7 +81,7 @@ def _find(t: Tables, norm: str, pairs: list[tuple[str, str]]) -> list[Hit]:
             continue
         i = norm.find(alias)
         while i >= 0:
-            if not _negated(t, norm, i, i + len(alias)):
+            if not _negated(t, norm, i, i + len(alias), unsure):
                 hits.append(Hit(i, i + len(alias), key))
             i = norm.find(alias, i + 1)
     hits.sort(key=lambda h: (h.start, -(h.end - h.start), h.key))
@@ -216,8 +227,10 @@ _ABROAD_BUY = re.compile(
     r"(?:중국|일본|베트남|태국|대만|홍콩|미국|캐나다|호주|유럽|독일|프랑스|이탈리아|영국|스페인|필리핀|인도네시아|말레이시아|"
     r"싱가포르|인도|몽골|러시아|동남아|해외|외국|현지|노르웨이|칠레|뉴질랜드|페루|멕시코|브라질|라쿠텐|큐텐|아이허브)(?:에서|거|꺼|것)"
     r"[가-힣a-z0-9]{0,8}?(?:들여|사와|사온|사왔|떼와|떼온|떼왔|떼다|사다가|사서|주문|보내준|보내온)"
-    r"|(?:여행|출장)(?:가서|갔다가|때|에서|중에)[가-힣a-z0-9]{0,8}?(?:사와|사온|사왔|들여)"
-    r"|(?:수입산|외국산|[가-힣]{2,4}산)[가-힣a-z0-9]{0,8}?(?:들여|떼와|떼온|떼왔|수입)"
+    r"|(?:해외|외국)(?:여행|출장)(?:가서|갔다가|때|에서|중에)?[가-힣a-z0-9]{0,8}?(?:사와|사온|사왔|들여)"
+    r"|(?:수입산|외국산|중국산|일본산|베트남산|태국산|미국산|칠레산|노르웨이산|호주산|뉴질랜드산|필리핀산|페루산|러시아산)"
+    r"[가-힣a-z0-9]{0,8}?(?:들여|떼와|떼온|떼왔|수입)"
+    r"|(?:필리핀|태국|베트남|중국|일본|미국|칠레|노르웨이)[가-힣a-z0-9]{0,8}?(?:들여와|들여온|직수입|대량수입)"
 )
 # "유통기한 지나기 전에", "끝나려면 한 달 남았어요": 아직 안 지난 임박 처분
 _EXPIRY_SOON = re.compile(r"기한(?:이|은|가)?(?:지나|넘기|끝나)(?=기전|기까지|려면|면|기직전)")
@@ -233,7 +246,7 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
     """원문에서 이 사실의 값들을 위치순(중복 없이)으로."""
     norm = _rewrite(normalize(text))
     pairs = [(normalize(a), v) for v in fact.values for a in fact.aliases[v]]
-    hits = [h for h in _find(t, norm, pairs) if not _by_others(fact, norm, h)]
+    hits = [h for h in _find(t, norm, pairs, fact.name in UNSURE_FACTS) if not _by_others(fact, norm, h)]
     hits = [h for h in hits if not any(k.start > h.start and k.key in fact.dropped_if_later.get(h.key, ()) and _drops(norm, h, k) for k in hits)]
     if not hits and fact.weak and not any(w in norm for w in _SELF_MADE):  # 다른 별칭이 하나도 없고 곁말(맡긴다는 뜻의 말)이 있을 때만 약한 별칭을 본다
         weak = [
@@ -368,7 +381,7 @@ def find_certs(t: Tables, text: str) -> list[str]:
     norm = normalize(text)
     pairs = [(normalize(a), c) for c, aliases in t.certs.items() for a in aliases]
     out: list[str] = []
-    for h in _find(t, norm, pairs):
+    for h in _find(t, norm, pairs, unsure=True):  # "인증 신청 중", "인증 만료"는 받은 게 아니다
         if h.key not in out:
             out.append(h.key)
     return [c for c in t.certs if c in out]

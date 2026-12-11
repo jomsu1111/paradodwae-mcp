@@ -29,7 +29,11 @@ def _origin(ing_list: list[str], name: str) -> str:
     )
 
 _SEP = re.compile(r"[,，、·/;|\n]+|\s+(?:와|과|랑|하고|및|그리고)\s+")
-_QTY = re.compile(r"\d+(?:\.\d+)?\s*(?:kg|g|mg|ml|l|리터|그램|개|큰술|작은술|스푼|컵|T|t)(?![가-힣a-z])", re.I)
+_QTY = re.compile(
+    r"\d+(?:[./~-]\d+)?\s*(?:kg|g|mg|ml|l|리터|그램|개|알|마리|장|쪽|줌|봉|팩|큰술|작은술|스푼|컵|T|t)?(?![가-힣a-z])"
+    r"|(?:약간|조금|적당량|소량|한줌)$",
+    re.I,
+)
 
 
 def _top_level(text: str) -> list[str]:
@@ -58,8 +62,9 @@ def _top_level(text: str) -> list[str]:
 def split_ingredients(text: str) -> list[str]:
     out: list[str] = []
     for p in _top_level(text or ""):
-        p = _QTY.sub("", p)
         p = re.sub(r"(?:큰술|작은술|스푼|컵|티스푼)\s*\d+(?:\.\d+)?\s*$", "", p.strip())  # "레몬즙 큰술 2"
+        p = _QTY.sub("", p)
+        p = re.sub(r"^(?:[-•*]|\d{1,2}[.)])\s*", "", p.strip())
         p = re.sub(r"\s+", "", p).strip(".:[]\"'")
         if p and p not in out:
             out.append(p)
@@ -108,9 +113,11 @@ def make_label(
     claims=None,
 ) -> str:
     raw_ing = _as_text(ingredients).strip().strip("[]")
-    if raw_ing and not re.search(r"[,，、·/;|\n]|\s(?:와|과|랑|하고|및|그리고)\s", raw_ing) and len(raw_ing.split()) > 1 \
-            and not re.search(r"\d", raw_ing):
-        raw_ing = ",".join(raw_ing.split())  # "밀가루 설탕 계란 버터"처럼 띄어 쓰기로만 나열한 것
+    if raw_ing and not re.search(r"[,，、·;|\n]|\s(?:와|과|랑|하고|및|그리고)\s", raw_ing) and len(raw_ing.split()) > 1:
+        if re.search(r"\d", raw_ing):  # "밀가루 1kg 설탕 500g": 수량 뒤에서 끊는다
+            raw_ing = re.sub(r"(\d+(?:[./~-]\d+)?\s*[a-zA-Z가-힣]{0,2})\s+(?=[^\d\s])", r"\1,", raw_ing)
+        else:  # "밀가루 설탕 계란 버터"처럼 띄어 쓰기로만 나열한 것
+            raw_ing = ",".join(raw_ing.split())
     ing_list = split_ingredients(raw_ing) or _ingredients_from_message(message)
     name = (product_name or "").strip()
     if not name:

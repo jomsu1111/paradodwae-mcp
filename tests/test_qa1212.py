@@ -161,3 +161,30 @@ def test_round1_tools_inputs():
     assert split_ingredients("박력분 200g, 레몬즙 큰술 2") == ["박력분", "레몬즙"]
     out = check_sale(message="친환경 인증 신청 중인 무농약 사과 팔아요", item="사과", category="농산물")
     assert "이미 받은 것: 친환경" not in out
+
+
+# 라운드 3(qa-1211/round3.md): 부정·모름 어미가 광고 문구를 지우던 회귀, 긍정 문장, 웃돈·나눔, 국산 산지
+ROUND3 = [
+    ("항암 확실한 도라지청 공유주방에서 만들어요", "도라지청", "수제가공식품", "판정:", ["항암"], []),
+    ("KC 마크 있는지 확인했어요 있어요 장난감 사입", "장난감", "어린이제품", "판정: 팔 수 있음", ["- KC 표시: 있음"], []),
+    ("KC 인증 진행 중이에요 장난감 사입", "장난감", "어린이제품", "판정: 아직", [], ["- KC 표시: 있음"]),
+    ("유통기한 지난 건지 확실하지 않아요 사입 과자", "과자", "가공식품 유통", "판정: 판정 불가", [], []),
+    ("정가에 샀는데 웃돈 5만원 붙여서 팔게요 콘서트 티켓", "콘서트 티켓", "입장권·승차권", "판정:", ["파는 값: 웃돈"], ["✅ 판정"]),
+    ("배송비 무료로 드릴게요 집에서 만든 쿠키 팔아요", "쿠키", "수제가공식품", "판정: 팔 수 없음", [], ["무료 나눔"]),
+    ("제주산 귤 떼와서 팔아요", "귤", "농산물", "판정:", [], ["해외 직접 수입"]),
+    ("전기 이불 사입했는데 KC 없어요", "전기 이불", "", "판정: 팔 수 없음", [], []),
+]
+
+
+@pytest.mark.parametrize("message,item,category,head,must,must_not", ROUND3)
+def test_round3_sale(message, item, category, head, must, must_not):
+    test_qa1212(message, item, category, head, must, must_not)
+
+
+@pytest.mark.parametrize("copy", ["면역력 확실히 높아져요", "혈당 떨어뜨려요", "무농약 확실해요"])
+def test_round3_claims_not_erased(copy):
+    from paradodwae.listing import check_listing
+    from paradodwae.tables import load
+
+    out = check_listing(load(), platform="스마트스토어", copy=copy, item="도라지청", category="수제가공식품")
+    assert "🚫 문구 검사" in out
