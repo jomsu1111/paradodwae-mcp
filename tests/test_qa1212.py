@@ -234,3 +234,24 @@ def test_round5_percent_kept():
     from paradodwae.label import split_ingredients
 
     assert split_ingredients("밀가루(50%), 설탕(30%)") == ["밀가루(50%)", "설탕(30%)"]
+
+
+# 라운드 6(qa-1211/round6.md)
+ROUND6 = [
+    ("유통기한 지난 건 안 팔아요 근데 이거 유통기한 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("유통기한 한참 넘게 남았어요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("KC 인증 아직 안 받았어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 마크 달려 있지 않아요 장난감 사입", "장난감", "어린이제품", "❓"),
+]
+
+
+@pytest.mark.parametrize("message,item,category,icon", ROUND6)
+def test_round6_sale(message, item, category, icon):
+    test_round5_sale(message, item, category, icon)
+
+
+def test_round6_store_sentence_not_split():
+    from paradodwae.storecheck import split_items
+
+    assert len(split_items("공유주방에서 만든 반찬, 쿠키를 스마트스토어로 팔래요")[0]) == 1
+    assert len(split_items("마요, 케첩, 머스타드")[0]) == 3
