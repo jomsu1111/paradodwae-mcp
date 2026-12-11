@@ -30,7 +30,7 @@ def _origin(ing_list: list[str], name: str) -> str:
 
 _SEP = re.compile(r"[,，、·/;|\n]+|\s+(?:와|과|랑|하고|및|그리고)\s+")
 _QTY = re.compile(
-    r"\d+(?:[./~-]\d+)?\s*(?:kg|g|mg|ml|l|리터|그램|개|알|마리|장|쪽|줌|봉|팩|큰술|작은술|스푼|컵|T|t|%)?(?![가-힣a-z])"
+    r"\d+(?:[./~-]\d+)?\s*(?:kg|g|mg|ml|l|리터|그램|개|알|마리|장|쪽|줌|봉|팩|큰술|작은술|스푼|컵|T|t)?(?![가-힣a-z%.\d])"
     r"|(?:약간|조금|적당량|소량|한줌)$",
     re.I,
 )
@@ -65,7 +65,8 @@ def split_ingredients(text: str) -> list[str]:
         p = re.sub(r"(?:큰술|작은술|스푼|컵|티스푼)\s*\d+(?:\.\d+)?\s*$", "", p.strip())  # "레몬즙 큰술 2"
         p = _QTY.sub("", p)
         p = re.sub(r"^(?:[-•*]|\d{1,2}[.)])\s*", "", p.strip())
-        p = re.sub(r"\s+", "", p).strip(".:[]\"'")
+        p = re.sub(r"(?<=[^a-zA-Z])\s+|\s+(?=[^a-zA-Z])", "", p.strip())  # 한글 사이 띄어쓰기는 지우고 영어 낱말 사이는 둔다
+        p = re.sub(r"\s+", " ", p).strip(".:[]\"' ")
         if p and p not in out:
             out.append(p)
     return out
@@ -84,6 +85,7 @@ def _ingredients_from_message(message: str) -> list[str]:
 def allergens_of(t: Tables, ingredient: str) -> tuple[str, ...]:
     """재료 하나의 알레르기 유발물질. 표의 재료명이 들어 있으면(한 글자 재료는 앞부분 일치) 해당."""
     name = normalize(ingredient)
+    low = " " + " ".join((ingredient or "").lower().split()) + " "
     found: list[str] = []
     # "카레분말(밀, 우유 함유)": 괄호 안에 적힌 알레르기 이름은 그대로 표시 대상이다
     for inner in re.findall(r"[(\[（［]([^)\]）］]*)", name):
@@ -95,10 +97,14 @@ def allergens_of(t: Tables, ingredient: str) -> tuple[str, ...]:
     # 긴 재료명부터 보고, 찾은 자리는 지워 짧은 이름이 다시 걸리지 않게 한다("땅콩가루"는 땅콩이지 콩가루가 아니다)
     for key in sorted(t.ingredient_allergens, key=lambda k: -len(normalize(k))):
         k = normalize(key)
-        if k.isascii():  # 영어 재료는 낱말 단위로("eggplant"는 egg가 아니다)
-            hit = bool(re.search(rf"(?<![a-z]){re.escape(k)}(?![a-z])", ingredient.lower()))
-        else:
-            hit = name.startswith(k) if len(k) == 1 else k in name
+        if k.isascii():  # 영어 재료는 낱말 단위로("eggplant"는 egg가 아니다, "eggs"는 egg다)
+            pat = re.compile(rf"(?<![a-z]){re.escape(key.lower())}(?:s|es)?(?![a-z])")
+            hit = bool(pat.search(low))
+            if hit:
+                found.extend(a for a in t.ingredient_allergens[key] if a not in found)
+                low = pat.sub("·", low)
+            continue
+        hit = name.startswith(k) if len(k) == 1 else k in name
         if hit:
             found.extend(a for a in t.ingredient_allergens[key] if a not in found)
             name = name.replace(k, "·") if len(k) > 1 else "·" + name[1:]

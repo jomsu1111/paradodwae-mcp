@@ -193,3 +193,44 @@ def test_round3_claims_not_erased(copy):
 
     out = check_listing(load(), platform="스마트스토어", copy=copy, item="도라지청", category="수제가공식품")
     assert "🚫 문구 검사" in out
+
+
+# 라운드 5(qa-1211/round5.md): 4차 수정이 되돌린 것들. 맨 앞 글자로 판정만 본다
+ROUND5 = [
+    ("유통기한 한 달 넘게 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("기한 지난 건 안 팔려서 싸게 팔아요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("유통기한 지난 지 한 달 넘게 남아 있던 과자 사입", "과자", "가공식품 유통", "❔"),
+    ("유통기한 지난 건 안 팔아요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("KC 마크 가짜일 수 있어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 마크 떨어졌어요 박스엔 있어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 마크 확인 안 했는데 있어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 인증 받지 않았어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 마크 있나 봤더니 있었어요 장난감 사입", "장난감", "어린이제품", "✅"),
+    ("사은품 공짜로 드려요 집에서 만든 쿠키 팔아요", "쿠키", "수제가공식품", "❌"),
+    ("중국 업체에서 마늘 떼와서 팔아요", "마늘", "농산물", "⚠️"),
+]
+
+
+@pytest.mark.parametrize("message,item,category,icon", ROUND5)
+def test_round5_sale(message, item, category, icon):
+    out = check_sale(message=message, item=item, category=category)
+    first = next(l for l in out.splitlines() if "판정:" in l)
+    assert first.startswith("### " + icon), first
+
+
+@pytest.mark.parametrize(
+    "ingredients,want,not_want",
+    [
+        ("wheat flour, sugar, whole milk, egg white", ["밀", "우유", "알류"], []),
+        ("eggs, peanuts, soybean", ["알류", "땅콩", "대두"], []),
+        ("rice flour, coconut milk, eggplant", [], ["밀", "우유", "알류(가금류)"]),
+    ],
+)
+def test_round5_english(ingredients, want, not_want):
+    test_round1_allergens(ingredients, want, not_want)
+
+
+def test_round5_percent_kept():
+    from paradodwae.label import split_ingredients
+
+    assert split_ingredients("밀가루(50%), 설탕(30%)") == ["밀가루(50%)", "설탕(30%)"]

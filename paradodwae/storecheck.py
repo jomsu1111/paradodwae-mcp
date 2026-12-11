@@ -44,7 +44,7 @@ def split_items(text: str) -> tuple[list[tuple[str, str, str]], int]:
     filled = [l for l in lines if l.strip()]
     pieces = re.split(r"[,，、]", filled[0]) if len(filled) == 1 else []
     if len(pieces) > 1 and "|" not in filled[0] and "/" not in filled[0] \
-            and all(len(x.strip()) <= 15 and not re.search(r"(?:요|다|고|서|며)\s*$", x.strip()) for x in pieces):
+            and all(len(x.strip()) <= 15 and not re.search(r"(?:[어아해에예이]요|다|고|서|며)\s*$", x.strip()) for x in pieces):
         lines = re.split(r"[,，、]", filled[0])  # "반찬, 고춧가루, 수제 비누"처럼 한 줄에 쉼표로 나열한 것은 물건 여러 개
     for raw in lines:
         line = raw.strip().lstrip("-•*").strip()
