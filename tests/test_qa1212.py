@@ -288,3 +288,16 @@ ROUND8 = [
 @pytest.mark.parametrize("message,item,category,icon", ROUND8)
 def test_round8_sale(message, item, category, icon):
     test_round5_sale(message, item, category, icon)
+
+
+@pytest.mark.parametrize(
+    "message,icon",
+    [
+        ("유통기한 오래전에 지났어요 사입 과자", "❔"),
+        ("유통기한 어제까지였어요 사입 과자", "❔"),
+        ("유통기한 넘었어요 사입 과자", "❔"),
+        ("유통기한 지나기 전에 다 팔아요 사입 과자", "✅"),
+    ],
+)
+def test_round8_expiry_words(message, icon):
+    test_round5_sale(message, "과자", "가공식품 유통", icon)
