@@ -202,7 +202,7 @@ def render(t: Tables, res: Result) -> str:
             said = " · ".join(t.facts[h].shown(p.facts[h]) for h in heard)
             example = "(파는 물건) 팔래요" + "".join(f" / {t.facts[h].label}: {p.facts[h]}" for h in heard)
             blocks += [
-                ("verdict", _headline(wait, f"답({said})은 알아들었는데, 무엇을 파는지 몰라요.")),
+                ("verdict", _headline(wait, f"말씀하신 내용({said})은 알아들었는데, 무엇을 파는지 몰라요.")),
                 ("example", f'**다시 물을 때:** 앞에서 물은 물건과 이번 답을 한 문장으로 보내 주세요. 예: "{example}"\n'
                  f'가게 코드를 받았다면 코드도 함께 보내 주세요. 예: "가게 코드 (영문·숫자 6자), {example}" — 저장된 물건에 이어 붙여요.'),
                 ("notes", notes),
@@ -249,11 +249,12 @@ def render(t: Tables, res: Result) -> str:
             if c.outcome:
                 body = _outcome_short(c.outcome)
             else:
-                body = " 또는 ".join(c.verdicts)
+                body = "·".join(c.verdicts) + " 중 하나"
                 if c.depends:
-                    body += " — " + ", ".join(t.facts[f].label for f in c.depends) + "에 따라 달라요"
+                    body += " — 다른 질문의 답에 따라 달라요"
             case_lines.append(f"- **{label}:** {body}")
-        example = f'**다시 물을 때:** 원래 문장에 답을 붙여 주세요. 예: "{(p.message or p.name).strip()} / {first.label}: {first.example_value}"'
+        said = re.sub(rf"\s*/\s*{re.escape(first.label)}\s*:[^/]*", "", (p.message or p.name).strip())  # 못 알아들은 앞 답은 빼고 다시
+        example = f'**다시 물을 때:** 원래 문장에 답을 붙여 주세요. 예: "{said} / {first.label}: {first.example_value}"'
         blocks += [
             ("verdict", _headline(wait, "아래 답에 따라 달라져요.")),
             ("ask", "**질문**\n" + "\n".join(questions)),
@@ -296,7 +297,7 @@ def render(t: Tables, res: Result) -> str:
         line = f"**💡 다르게 하면:** {phrase} → {_outcome_short(alt)}"
         alt_steps = _steps(t, alt.fired)
         if alt_steps:
-            line += "\n" + "\n".join(f"{i}. {t.steps[s].title}" for i, s in enumerate(alt_steps, 1))
+            line += "\n그렇게 할 때 할 일:\n" + "\n".join(f"{i}. {t.steps[s].title}" for i, s in enumerate(alt_steps, 1))
         blocks.append(("alt", line))
     blocks.append(("sources", _source_line(t, o.deciding)))
     contact_ids = [c for r in rules for c in r.contacts] + list(cat.get("contacts", []))

@@ -113,7 +113,7 @@ def block(t: Tables, state: str, docs: tuple[SupplierDoc, ...]) -> str:
     if not docs:
         return (
             "**📦 공급처 서류:** 이 물건·경로에 맞는 서류 목록은 아직 규칙표에 없어요. "
-            "지어내지 않을게요. 아래 문의처에 확인하세요"
+            "아래 문의처에 확인하세요"
         )
     title = {
         "받음": "**📦 공급처 서류 (받았다고 하셨어요 — 진짜인지 대조하세요)**",

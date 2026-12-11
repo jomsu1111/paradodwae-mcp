@@ -264,7 +264,8 @@ def decide_facts(t: Tables, category: str, known: dict[str, str], wording: tuple
     if banned:
         return _decided(t, known, relevant, outcomes, banned)
     if {oc.verdict for oc in outcomes.values()} == {"팔 수 있음"}:
-        # 어느 답이든 팔 수 있음이면 묻지 않는다. 근거만 갈리는 규칙들은 '경우에 따라'로 함께 보인다
+        # 어느 답이든 팔 수 있음이면 묻지 않는다. 근거만 갈리는 규칙은 '경우에 따라 더'로 함께 보인다.
+        # 팔 수 없음·판정 불가는 이유가 답에 달려 있어 묻고, 조건부는 답에 따라 할 영업 신고가 달라져 묻는다
         order = {r.id: i for i, r in enumerate(t.rules)}
         first = min((oc.deciding for oc in outcomes.values()), key=lambda r: order.get(r.id, len(order)))
         return _decided(t, known, relevant, outcomes, first)

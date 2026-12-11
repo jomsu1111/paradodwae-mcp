@@ -33,7 +33,7 @@ def _category(t: Tables, category: str, item: str) -> tuple[str | None, str]:
         cat = resolve_category(t, category)
         if cat:
             return cat, ""
-        return None, f"분류 '{category}'은(는) 없는 분류라 뺐어요"
+        return None, josa(f"분류 '{category}'", "은", "는") + " 없는 분류라 뺐어요"
     it = find_item(t, item) if item else None
     if it:
         return it.category, ""

@@ -1258,6 +1258,24 @@ rules:
     sources: [COPY_136]
     contacts: [KCC]
 
+  # ── 제조형: 반려동물 사료·간식(사료관리법) ─────────────────────────────
+  - id: PF_MAKE
+    axis: 영업
+    when: {category: 반려동물 사료·간식, source: 직접 제조}
+    verdict: 조건부
+    reason: 반려동물 간식·사료를 직접 만들어 팔면 사료 제조업이라, 집 주방에서 만들어 바로 팔 수는 없고 제조시설을 갖춰 시·도에 등록해야 해요
+    steps: [FEED_MFG_REG, BIZ_REG, ECOM_REPORT]
+    sources: [FEED_2, FEED_8]
+    contacts: [GU_FEED]
+
+  - id: PF_OTHER
+    axis: 영업
+    when: {category: 반려동물 사료·간식, source: [직접 생산, 위탁 제조(OEM), 위탁판매, 사입, 브랜드 공식 판매, 해외 구매대행, 해외 직접 수입, 직구한 물건, 내가 쓰던 물건]}
+    verdict: 판정 불가
+    reason: 반려동물 사료·간식은 직접 만들어 파는 경우(사료 제조업 등록)만 규칙표에 넣었어요. 사서 되팔거나 수입하는 경우는 시·도 축산 담당에 확인하세요
+    sources: [FEED_2, FEED_13]
+    contacts: [GU_FEED]
+
   # ── 개인형·전체: 판매 제한 품목 ──────────────────────────────────────
   - id: X_LENS
     axis: 영업

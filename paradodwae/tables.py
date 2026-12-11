@@ -9,6 +9,14 @@ import csv
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+
+
+def particle(word: str, with_batchim: str, without: str) -> str:
+    """끝 글자 받침에 맞춘 조사(위탁판매면 / 해외 구매대행이면). 끝 괄호 설명은 건너뛴다."""
+    w = re.sub(r"[\s'\"’”)]*$", "", re.sub(r"\s*\([^()]*\)\s*$", "", word or "")) or " "
+    ch = w[-1]
+    has = "가" <= ch <= "힣" and (ord(ch) - 0xAC00) % 28 != 0
+    return word + (with_batchim if has else without)
 from pathlib import Path
 
 import yaml
@@ -51,7 +59,7 @@ class Fact:
         return f"{self.label} {value}" if self.show_label and not value.startswith(self.label) else value
 
     def phrase(self, value: str) -> str:
-        return self.phrases.get(value, f"{value}(이)면")
+        return self.phrases.get(value, particle(value, "이면", "면"))
 
 
 @dataclass(frozen=True)

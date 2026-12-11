@@ -216,3 +216,37 @@ def test_earphone_found_from_sentence_alone():
 
     out = check_sale("아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇 달 전에 받았어요. 당근에 팔아도 돼요?")
     assert out.startswith("### ❌ 판정: 팔 수 없음") and "전파 인증 면제" in out
+
+
+def test_real_seller_sentences_read_right():
+    """심사위원이 자기 말로 칠 법한 문장: 낱말 하나에 무너지지 않는다."""
+    from paradodwae import check_sale as C
+
+    def understood(m, **kw):
+        return next(l for l in C(m, **kw).splitlines() if l.startswith("이렇게 이해했어요"))
+
+    assert "사입" not in understood("인스타에서 수제 마카롱 주문받아서 팔려고요", item="마카롱", category="수제가공식품")
+    assert "직접 제조" in understood("인스타에서 수제 마카롱 주문받아서 팔려고요", item="마카롱", category="수제가공식품")
+    assert "직접 생산" in understood("제주 귤 농장 하는데 직거래로 팔려고요", item="귤", category="농산물")
+    assert "집 주방" not in understood("우리집 사과농사 지은거 스마트스토어에 팔고싶어요", item="사과", category="농산물")
+    assert "SNS" in understood("직접 만든 립밤 플리마켓이랑 인스타에서 팔래요", item="립밤", category="화장품")
+    pet = C("우리 강아지 수제 간식 만들어서 스마트스토어에서 팔래요")
+    assert pet.startswith("### ⚠️ 판정: 조건부") and "사료 제조업" in pet
+    used = C("쓰던 노트북 당근에 팔래요", item="노트북", category="전기·생활용품")
+    assert used.startswith("### ✅") and "한두 번(추정)" in used
+
+
+def test_wheat_flours_carry_wheat_allergen():
+    from paradodwae.label import allergens_of
+    from paradodwae.tables import load
+
+    t = load()
+    for name in ("박력분", "중력분", "강력분", "통밀가루"):
+        assert allergens_of(t, name) == ("밀",)
+
+
+def test_no_unfilled_particles_in_goldens():
+    from pathlib import Path
+
+    for f in (Path(__file__).parent / "golden").glob("*.txt"):
+        assert "(이)면" not in f.read_text(encoding="utf-8"), f.name

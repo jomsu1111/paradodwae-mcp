@@ -128,7 +128,7 @@ def make_product_label(
             )
         return (
             f"### ❔ 포장 표시: {josa(p.category, '은', '는')} 표시 항목을 규칙표에 넣지 않았어요\n"
-            "지어내지 않을게요. 화장품, 전기·생활용품, 어린이제품, 식품(make_food_label)만 다뤄요.\n\n" + _tail(t)
+            "포장 표시는 화장품, 전기·생활용품, 어린이제품, 식품(make_food_label)만 다뤄요.\n\n" + f"{RULE}\n\n{_footer(t)}"
         )
 
     contacts = _contacts(t, k["contacts"])

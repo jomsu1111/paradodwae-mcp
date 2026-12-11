@@ -20,12 +20,14 @@ categories:
     contacts: [GU_HYGIENE, MFDS]
     contrast: workplace
   농산물:
+    assume: {processing: 그대로}
     desc: 채소·과일·곡물·버섯·나물과 산나물·도토리·약초 같은 임산물. 그대로 파는지, 말리거나 빻는지는 processing 칸으로 구분
     implemented: true
     axes: [영업, 판매방식, 표시, 권리, 광고]
     contacts: [GU_HYGIENE, NAQS]
     contrast: processing
   수산물:
+    assume: {processing: 그대로}
     desc: 생선·조개·해조류와 굴비·건멸치 같은 건어물, 젓갈 등 수산물. 직접 잡은 경우 어업인 여부는 fisher 칸으로 구분
     implemented: true
     axes: [영업, 판매방식, 표시, 권리, 광고]
@@ -97,6 +99,11 @@ categories:
     implemented: true
     contrast: rights
     contacts: [KCC]
+  반려동물 사료·간식:
+    desc: 강아지·고양이 수제 간식, 사료, 개껌 등 반려동물이 먹는 것(사람이 먹는 식품이 아님)
+    implemented: true
+    axes: [영업]
+    contacts: [GU_FEED]
   판매 제한 품목:
     desc: 술·담배·의약품·콘택트렌즈·반려동물(분양 포함)·의료기기(체온계·혈압계·콘돔 등)·의약외품(생리대·보건용 마스크 등) 등 법으로 온라인 판매를 막거나 따로 허가·신고가 필요한 것
     implemented: true

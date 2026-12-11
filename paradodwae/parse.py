@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .tables import Fact, Item, Tables, Wording
+from .tables import Fact, Item, Tables, Wording, particle
 
 # 품목 이름 뒤에 붙어도 되는 말(조사·어미). 이것 말고 다른 글자가 붙으면 다른 물건이다.
 # 한국어 합성어는 뒤가 머리라서 "오이소박이"는 오이가 아니라 소박이, "반찬가게"는 가게다.
@@ -339,7 +339,7 @@ def parse(
 
     agent_cat = resolve_category(t, category) if category else None
     if category and not agent_cat:
-        notes.append(f"분류 '{category}'은(는) 없는 분류라 뺐어요")
+        notes.append(particle(f"분류 '{category}'", "은", "는") + " 없는 분류라 뺐어요")
     confirm: tuple[str, ...] = ()
     if it is None:
         cat = agent_cat
@@ -373,7 +373,7 @@ def parse(
         from_msg += [v for v in fact_values(t, fact, joined) if v not in from_msg]
         from_param = _param_values(t, fact, _as_text(fields.get(fname)))
         if fields.get(fname) and not from_param:
-            notes.append(f"{fact.label} '{_as_text(fields.get(fname))}'은(는) 알아듣지 못해 뺐어요")
+            notes.append(particle(f"{fact.label} '{_as_text(fields.get(fname))}'", "은", "는") + " 알아듣지 못해 뺐어요")
         implied = [it.implied[fname]] if it and fname in it.implied else []
         # 받아서 파는 물건(사입·위탁·구매대행·수입)의 "고춧가루=분쇄"는 남이 한 일이라 판매자의 손댐으로 보지 않는다
         if fname == "processing" and facts.get("source") in _NOT_OWN_WORK:
@@ -412,12 +412,16 @@ def parse(
     # 분류가 값을 정해 둔 사실(어린이제품은 모두 KC 대상)은 말과 달라도 그 값으로 본다
     for f2, v2 in ((t.categories[cat].get("fixed") or {}).items() if cat else ()):
         if facts.get(f2) not in (None, v2):
-            notes.append(f"{cat}은(는) 모두 {t.facts[f2].shown(v2)}이라 그렇게 봤어요")
+            notes.append(particle(cat, "은", "는") + f" 모두 {particle(t.facts[f2].shown(v2), '이라', '라')} 그렇게 봤어요")
         facts[f2] = v2
 
     defaults = {f: t.facts[f].default for f in t.fact_order if t.facts[f].default}
     if cat:
         defaults.update(t.categories[cat].get("assume") or {})
+    if cat in ("농산물", "수산물") and facts.get("source") == "직접 제조":
+        defaults.pop("processing", None)  # 직접 만들었다면 '그대로'로 볼 수 없으니 얼마나 손댔는지 묻는다
+    if facts.get("source") == "내가 쓰던 물건":  # 쓰던 걸 판다는 말은 거의 늘 한두 번 처분이다
+        defaults.setdefault("repeat", "한두 번")
     assumed = {f: v for f, v in defaults.items() if f not in facts}
 
     cert_list = find_certs(t, message)

@@ -482,6 +482,13 @@ steps:
     how: "정부24에서 온라인으로 하거나 방문·우편으로 허가를 신청해요. 처리 기간은 총 15일이고 수수료는 1건당 10,000원이에요. 영업장의 시설 명세 및 배치도, 인력 현황, 사업계획서를 내요."
     how_sources: [GOV24_PET_BREED, ANIMAL_69]
     where: [{name: 정부24 동물생산업 허가 신청, url: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=15430000034", source: GOV24_PET_BREED}]
+  FEED_MFG_REG:
+    title: 시·도청에 사료 제조업 등록하기
+    scope: 업종
+    detail: 반려동물 간식·사료를 만들어 팔려면 시설기준에 맞는 제조시설을 갖추고 시·도에 제조업 등록을 해요. 포장에는 성분등록 사항·유통기한 등을 적어요.
+    sources: [FEED_8, FEED_13]
+    penalty: "등록하지 않고 제조업을 하면 1년 이하의 징역 또는 1천만원 이하의 벌금이에요(사료관리법 제34조)."
+    penalty_sources: [PEN_FEED34]
   PET_SALE_LICENSE:
     title: 구청에서 동물판매업 허가 받기
     scope: 업종
