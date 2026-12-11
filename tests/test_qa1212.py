@@ -301,3 +301,21 @@ def test_round8_sale(message, item, category, icon):
 )
 def test_round8_expiry_words(message, icon):
     test_round5_sale(message, "과자", "가공식품 유통", icon)
+
+
+# 라운드 9(qa-1211/round9.md): 부정 꼬리는 넓게, 긍정 꼬리만 예외
+ROUND9 = [
+    ("KC 마크 가지고 있지 않아요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 인증 취득한 적이 없어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("KC 마크 변하지 않았어요 장난감 사입", "장난감", "어린이제품", "✅"),
+    ("기한 지나서 버리기 전에 할인해요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("유통기한 지난 건 폐기해요 이건 안 지났어요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("유통기한 오래전에 지난 건 폐기했어요 이건 넉넉해요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("이건 한 달 전에 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("유통기한이 어제까지였어요 사입 과자", "과자", "가공식품 유통", "❔"),
+]
+
+
+@pytest.mark.parametrize("message,item,category,icon", ROUND9)
+def test_round9_sale(message, item, category, icon):
+    test_round5_sale(message, item, category, icon)
