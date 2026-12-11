@@ -177,15 +177,15 @@ def test_stuck_shows_other_way_and_hides_heavier():
     t = load()
     code = _save()
     out = g.guide_step(t, code, "반찬", "stuck", "만들 곳 마련하기")
-    assert "막히면 — 다르게 하면" in out and "따로 얻은 가게·작업장에서 만들면" in out
-    assert "집 주방" not in out.split("**✅")[0].split("다르게 하면")[1]  # 더 무거운 판정(팔 수 없음)은 안 보인다
+    assert "막히면 이런 길이 있어요" in out and "따로 얻은 가게·작업장에서 만들면" in out
+    assert "집 주방" not in out.split("**✅")[0].split("이런 길이 있어요")[1]  # 더 무거운 판정(팔 수 없음)은 안 보인다
 
 
 def test_stuck_no_path():
     t = load()
     code = _save()
     out = g.guide_step(t, code, "반찬", "stuck", "통신판매업 신고")
-    assert "피하는 길을 찾지 못했어요" in out
+    assert "건너뛸 방법이 없어요" in out
 
 
 def test_not_sellable_shows_alternative():
@@ -193,7 +193,7 @@ def test_not_sellable_shows_alternative():
     code = _save("반찬 | 조리식품 | 집에서 만든 반찬을 스마트스토어로 택배 판매")
     out = g.guide_step(t, code, "반찬", "start")
     assert "아직 안내를 시작할 수 없어요" in out and "❌ 팔 수 없음" in out
-    assert "💡 다르게 하면:" in out and f"가게 코드 {code}, 반찬 / 어디서 만드나:" in out
+    assert "💡 이렇게 하면 팔 수 있어요:" in out and f"가게 코드 {code}, 반찬 / 어디서 만드나:" in out
 
 
 def test_ask_shows_question():

@@ -41,7 +41,7 @@ def test_cannot_sell_skips_and_shows_alternative():
     out = _c(message="엄마가 집에서 만든 반찬", item="반찬", platform="당근")
     assert "**❌ 이대로는 올리면 안 돼요**" in out
     assert out.count("법으로 팔 수 없어 건너뛰었어요") == 2
-    assert "**💡 다르게 하면:** 공유주방에서 만들면 → ⚠️ 조건부" in out
+    assert "**💡 이렇게 하면 팔 수 있어요:** 공유주방에서 만들면 ⚠️ 조건부" in out
 
 
 def test_platform_ban_is_stop():

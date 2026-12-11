@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .formatting import MAX_CHARS, RULE, _footer, _link
+from .formatting import MAX_CHARS, RULE, _footer, _link, sources_block, understood_block
 from .parse import _as_text, find_certs, find_claims, normalize
 from .tables import Tables
 
@@ -122,7 +122,7 @@ def make_label(
     if is_jukseok:
         blocks.append("**📦 택배:** 즉석판매 식품도 택배로 보내면 제품마다 표시를 붙여야 해요")
     src = [t.sources["FOOD_AD4"], t.sources["ALLERGEN_LIST"], t.sources["ORIGIN_ENF3"]]
-    blocks.append("**📚 근거:** " + " · ".join(_link(s) for s in src))
-    blocks.append(f"{RULE}\n\n이렇게 이해했어요: {name or BLANK} · 재료 {len(ing_list)}가지 — 다르면 고쳐서 다시 물어 주세요\n\n{_footer(t)}")
+    blocks.append(sources_block([_link(s) for s in src]))
+    blocks.append(f"{RULE}\n\n{understood_block([f'제품: {name or BLANK}', f'재료: {len(ing_list)}가지'])}\n\n{_footer(t)}")
     text = "\n\n".join(blocks)
     return text if len(text) <= MAX_CHARS else text[: MAX_CHARS - 1] + "…"

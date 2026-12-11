@@ -9,7 +9,7 @@ from functools import lru_cache
 
 import yaml
 
-from .formatting import MAX_CHARS, RULE, _contacts, _footer, _link, josa
+from .formatting import MAX_CHARS, RULE, _contacts, _footer, _link, josa, sources_block
 from .parse import parse
 from .tables import DATA_DIR, Tables
 
@@ -147,7 +147,7 @@ def make_product_label(
         if k.get(key):
             blocks.append(f"**{label}:** {k[key]}")
     blocks.append(f"**쓰는 법:** {k['how']}")
-    blocks.append("**📚 근거:** " + " · ".join(_link(t.sources[s]) for s in k["sources"][:3]))
+    blocks.append(sources_block([_link(t.sources[s]) for s in k["sources"][:3]]))
     blocks.append(contacts)
     blocks.append(_tail(t))
     text = "\n\n".join(blocks)

@@ -1,4 +1,14 @@
-"""12/11 실사용 문장 점검(QA1)에서 잘못 읽던 말. '이렇게 이해했어요' 줄로 지킨다."""
+"""12/11 실사용 문장 점검(QA1)에서 잘못 읽던 말. '이렇게 이해했어요' 블록으로 지킨다."""
+
+
+def _block(out: str) -> str:
+    """'🔎 이렇게 이해했어요' 아래 목록 줄들을 한 줄로(옛 꼴처럼 ' · '로 잇는다)."""
+    lines = out.split("이렇게 이해했어요**", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
+    parts = []
+    for l in lines:  # "허락: 없음"은 옛 꼴 "허락 없음"과 값 "없음" 둘 다로 찾게
+        label, _, value = l[2:].partition(": ")
+        parts.append(f"{value} ({label} {value})" if label != "물건" else value)
+    return "이렇게 이해했어요: " + " · ".join(parts)
 
 import pytest
 
@@ -6,7 +16,7 @@ from paradodwae import check_sale
 
 
 def understood(out: str) -> str:
-    return next(l for l in out.splitlines() if l.startswith("이렇게 이해했어요"))
+    return _block(out)
 
 
 CASES = [
@@ -223,7 +233,7 @@ def test_real_seller_sentences_read_right():
     from paradodwae import check_sale as C
 
     def understood(m, **kw):
-        return next(l for l in C(m, **kw).splitlines() if l.startswith("이렇게 이해했어요"))
+        return _block(C(m, **kw))
 
     assert "사입" not in understood("인스타에서 수제 마카롱 주문받아서 팔려고요", item="마카롱", category="수제가공식품")
     assert "직접 제조" in understood("인스타에서 수제 마카롱 주문받아서 팔려고요", item="마카롱", category="수제가공식품")

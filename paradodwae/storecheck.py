@@ -136,7 +136,7 @@ def _item_lines(t: Tables, name: str, p: Parsed, res: Result, common: list[str],
         lines.append(f'  답은 "{prefix}{answer}"처럼 보내 주세요')
         return lines
     if res.kind == "not_implemented":
-        lines.append(f"- **{name}** — '{p.category}' 분류는 아직 규칙표에 근거를 다 넣지 못했어요")
+        lines.append(f"- **{name}** — '{p.category}' 분류는 아직 판정 근거를 다 갖추지 못했어요")
         return lines
     o = res.outcome
     assert o is not None
@@ -289,7 +289,7 @@ def render_check(
         first = entries[0][0] if entries else "반찬"
         tail = [RULE, f'물건마다 자세한 할 일·근거는 "{first} 팔아도 돼?"처럼 하나씩 물어 보세요.']
         if code:
-            tail.append(f'가게 코드 {code} · 30일 안 쓰면 자동 삭제(다시 할 일 기한이 있으면 그 기한 30일 뒤까지 보관) · 지우려면 "가게 코드 {code} 지워 줘"')
+            tail.append(f'**가게 코드:** {code}\n30일 동안 쓰지 않으면 지워져요. 바로 지우려면 "가게 코드 {code} 지워 줘"라고 해 주세요.')
         else:
             tail.append('저장하려면 "가게에 저장해 줘"라고 해 주세요(물건 이름·판매 방식만 30일 저장).')
         tail.append(_footer(t))
@@ -341,8 +341,10 @@ def save_header(code: str) -> str:
     return (
         f"### 🏪 가게를 저장했어요 — 가게 코드 **{code}**\n"
         f'코드를 메모해 두세요. 다음에 "가게 코드 {code} 점검해 줘"라고 하면 이어서 봐 드려요.\n'
-        f'저장한 것: 물건 이름·분류·판매 방식 사실만(이름·연락처·주소·원래 문장은 저장 안 함) · 30일 안 쓰면 자동 삭제 · '
-        f'지우려면 "가게 코드 {code} 지워 줘" · 코드를 아는 사람은 누구나 볼 수 있어요'
+        "\n"
+        "- 저장한 것: 물건 이름·분류·판매 방식만(이름·연락처·주소·원래 문장은 저장 안 함)\n"
+        "- 30일 동안 쓰지 않으면 지워져요\n"
+        f'- 코드를 아는 사람은 누구나 볼 수 있어요. 지우려면 "가게 코드 {code} 지워 줘"'
     )
 
 

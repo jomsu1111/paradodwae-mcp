@@ -12,7 +12,7 @@ from . import store as st
 from .adcopy import _category
 from .clock import today as _today
 from .engine import Result, decide
-from .formatting import ICON, RULE, _footer, _steps
+from .formatting import ICON, RULE, _footer, _steps, alt_line
 from .parse import Parsed, _as_text, find_certs, find_claims, parse
 from .storecheck import analyze_stored
 from .tables import Tables
@@ -150,14 +150,14 @@ def check_before_upload(t: Tables, message: str = "", item: str = "", category: 
     elif FIX in marks:
         verdict = f"⚠️ 올리기 전에 할 것 {marks.count(FIX)}가지"
     else:
-        verdict = "✅ 표에서 걸리는 것이 없어요"
+        verdict = "✅ 걸리는 것이 없어요"
 
     def build(level: int) -> str:
         blocks = [f"### 🧾 올리기 전 종합 점검 — {name}\n**{verdict}**"]
         blocks.append("\n".join(f"{i}. {m} **{title}** — {line}" for i, (title, m, line) in enumerate(rows, 1)))
         if law_mark == STOP and res.alt:
             phrase, alt = res.alt
-            blocks.append(f"**💡 다르게 하면:** {phrase} → {ICON[alt.verdict]} {alt.verdict} — {alt.deciding.reason}")
+            blocks.append(alt_line(res.outcome.verdict, phrase, alt))
         if left:
             names = " → ".join(t.steps[s].title for s in left) if level < 1 else f"{len(left)}개"
             blocks.append(f"**📋 남은 할 일:** {names}")

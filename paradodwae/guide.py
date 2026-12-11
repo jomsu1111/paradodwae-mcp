@@ -15,7 +15,7 @@ from . import reminders as rm
 from . import store as st
 from .clock import today as _today
 from .engine import Outcome, Result, variants
-from .formatting import ICON, RULE, _footer, josa, _outcome_short, _step_detail, _steps
+from .formatting import ICON, RULE, _footer, alt_line, josa, _step_detail, _steps
 from .parse import Parsed
 from .storecheck import _item_lines, _simple, analyze_stored, bad_code, locked, not_found
 from .tables import SEVERITY, Tables
@@ -216,7 +216,7 @@ def _step_block(t: Tables, plan: Plan, sid: str, short: bool) -> str:
 
 
 def _tail(t: Tables, code: str) -> str:
-    return f"{RULE}\n\n가게 코드 {code} · 완료는 말씀하신 대로 적어요(서버가 확인하지 않아요) · {_footer(t)}"
+    return f"{RULE}\n\n**가게 코드:** {code}\n\n{_footer(t)}"
 
 
 def _title(t: Tables, sid: str, plan: Plan) -> str:
@@ -288,7 +288,7 @@ def _no_steps(t: Tables, plan: Plan, code: str) -> str:
     blocks = [head, f"{ICON[o.verdict]} {o.verdict} — {o.deciding.reason}"]
     if o.verdict == "팔 수 없음" and res.alt:
         phrase, alt = res.alt
-        line = f"**💡 다르게 하면:** {phrase} → {_outcome_short(alt)}"
+        line = alt_line(o.verdict, phrase, alt)
         c = t.categories[p.category].get("contrast") if p.category else None
         value = next((v for v in t.facts[c].values if t.facts[c].phrase(v) == phrase), None) if c else None
         if value:
@@ -307,8 +307,8 @@ def _stuck_block(t: Tables, plan: Plan, code: str, sid: str) -> str:
     paths = stuck_paths(t, plan, sid)
     if not paths:
         c = _contact_line(t, plan, sid)
-        return f"**🚧 {josa(title, '이', '가')} 막히면:** 표에서 이 단계를 피하는 길을 찾지 못했어요. 이 단계는 해야 팔 수 있어요." + (f"\n{c}" if c else "")
-    lines = [f"**🚧 {josa(title, '이', '가')} 막히면 — 다르게 하면:**"]
+        return f"**🚧 {josa(title, '이', '가')} 막히면:** 건너뛸 방법이 없어요. 이 단계를 해야 팔 수 있어요." + (f"\n{c}" if c else "")
+    lines = [f"**🚧 {josa(title, '이', '가')} 막히면 이런 길이 있어요**"]
     for _, _, phrase, out, same, keeps in paths:
         note = "할 일은 같아요" if same else ("이 단계는 그대로" if keeps else "이 단계 없음")
         lines.append(f"- {phrase} → {ICON[out.verdict]} {out.verdict} · {note}")
