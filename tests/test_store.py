@@ -56,7 +56,7 @@ def test_merge_adds_answer_to_saved_item():
     t = load()
     code = _code(sc.save_store(t, ITEMS))
     out = sc.save_store(t, "고춧가루 | 농산물 | 고춧가루는 공유주방에서 만들어요", code=code)
-    assert "❓ 0" in out and "물건 2개" in out
+    assert "❓ 답이 더 필요 0" in out and "물건 2개" in out
 
 
 def test_item_limit():

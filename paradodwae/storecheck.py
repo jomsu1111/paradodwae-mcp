@@ -30,6 +30,7 @@ GROUP_TITLE = {
     "팔 수 있음": "✅ 바로 팔 수 있어요",
 }
 COUNT_ICON = {"팔 수 없음": "❌", "조건부": "⚠️", "판정 불가": "❔", "ask": "❓", "팔 수 있음": "✅"}
+COUNT_LABEL = {"팔 수 없음": "못 팔아요", "조건부": "할 일 있음", "판정 불가": "규칙표 밖", "ask": "답이 더 필요", "팔 수 있음": "바로 팔아요"}
 _CODE_WORDS = re.compile(r"(내\s*)?가게\s*코드(는|가|를)?\s*:?\s*")
 
 
@@ -251,7 +252,7 @@ def render_check(
     groups: dict[str, list] = {k: [] for k in ORDER}
     for e in entries:
         groups[_status(e[2])].append(e)
-    counts = " · ".join(f"{COUNT_ICON[k]} {len(groups[k])}" for k in ORDER)
+    counts = " · ".join(f"{COUNT_ICON[k]} {COUNT_LABEL[k]} {len(groups[k])}" for k in ORDER)
 
     def build(level: int) -> str:
         blocks: list[str] = list(top or [])

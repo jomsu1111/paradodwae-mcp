@@ -201,11 +201,11 @@ scenarios:
       - tool: save_store
         today: "2026-12-10"
         args: {code: "{code}", items: "고춧가루 | 농산물 | 고춧가루는 공유주방에서 만들어요"}
-        expect: ["에 저장했어요 — 고춧가루", "❓ 0"]
+        expect: ["에 저장했어요 — 고춧가루", "❓ 답이 더 필요 0"]
       - tool: check_store
         today: "2026-12-10"
         args: {code: "{code}"}
-        expect: ["❓ 0"]
+        expect: ["❓ 답이 더 필요 0"]
       - tool: check_store
         today: "2027-01-05"
         args: {code: "{code}"}
