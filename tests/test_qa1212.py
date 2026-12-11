@@ -134,3 +134,18 @@ ROUND2 = [
 @pytest.mark.parametrize("message,item,category,head,must,must_not", ROUND2)
 def test_round2_sale(message, item, category, head, must, must_not):
     test_qa1212(message, item, category, head, must, must_not)
+
+
+# 빠진 품목 영역(qa-1211/law_missing_areas.md, A 근거만): 호신용품·옷·이불·유아동
+LAW_AREAS = [
+    ("가스분사기 당근에 팔래요", "가스분사기", "", "판정: 팔 수 없음", ["총포·도검류"], []),
+    ("쓰던 전자충격기 지인한테 팔래요", "전자충격기", "", "판정: 팔 수 없음", [], []),
+    ("티셔츠 중국에서 직수입해서 팔래요", "티셔츠", "", "판정: 조건부", ["안전기준"], []),
+    ("유모차 쓰던 거 당근에 팔래요", "유모차", "", "판정:", ["물건: 유모차 · 어린이제품"], []),
+    ("젖병 사입해서 팔아요", "젖병", "", "판정:", ["식품용 기구·용기"], ["어린이제품"]),
+]
+
+
+@pytest.mark.parametrize("message,item,category,head,must,must_not", LAW_AREAS)
+def test_law_areas(message, item, category, head, must, must_not):
+    test_qa1212(message, item, category, head, must, must_not)

@@ -1190,6 +1190,15 @@ rules:
     sources: [JEONAN_10, JEONAN_38]
     contacts: [KATS, KCS]
 
+  - id: K_IMPORT_STD
+    axis: 영업
+    when: {category: 전기·생활용품, source: 해외 직접 수입, kc_target: 대상 아님, std_item: 해당}
+    verdict: 조건부
+    reason: 옷·이불 같은 안전기준준수 품목을 들여와 팔면 수입한 사람도 안전기준에 맞는 제품만 팔고 정해진 표시를 해야 해요. 정식 수입신고와 함께 안전기준을 확인하세요
+    steps: [STD_COMPLY, CUSTOMS_IMPORT, BIZ_REG]
+    sources: [JEONAN_28, JEONAN_RULE_B6, CUSTOMS_241]
+    contacts: [KATS, KCS]
+
   - id: K_IMPORT_FREE
     axis: 영업
     when: {category: 전기·생활용품, source: 해외 직접 수입, kc_target: 대상 아님}
@@ -1624,6 +1633,41 @@ rules:
     sources: [PHARM_2_7]
     contacts: [MFDS]
 
+
+  # ── 총포·도검류(총포·도검·화약류법): 분사기·전자충격기·도검 ──
+  # 모의총포(제11조)는 사양 판단이 필요해 이 값에 넣지 않았다.
+  - id: X_GUN_ONLINE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 총포·도검류, channel: [온라인몰, SNS, 중고거래 앱]}
+    verdict: 팔 수 없음
+    reason: 분사기·전자충격기·도검은 행상·노점·옥외와 인터넷·통신판매로 팔 수 없어요. 판매업 허가를 받은 사람도 마찬가지예요(허가받은 제품 광고만 예외)
+    sources: [GUN_8, GUN_6]
+    contacts: [POLICE]
+
+  - id: X_GUN_NONSELLER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 총포·도검류, source: 내가 쓰던 물건}
+    verdict: 팔 수 없음
+    reason: 분사기·전자충격기·도검은 시·도경찰청장의 판매업 허가를 받은 판매업자가 아니면 팔 수 없어요. 쓰던 물건을 개인끼리 중고로 넘기는 것도 안 돼요
+    sources: [GUN_6]
+    contacts: [POLICE]
+
+  - id: X_GUN_TRADE
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 총포·도검류, source_group: 국내 유통}
+    verdict: 조건부
+    reason: 분사기·전자충격기·도검을 사다가 팔려면 판매소마다 시·도경찰청장의 판매업 허가를 받아야 해요. 허가를 받아도 인터넷·노점 판매는 안 되고, 사는 사람도 경찰서장의 소지허가를 받아야 가질 수 있어요
+    steps: [GUN_SALE_PERMIT, BIZ_REG]
+    sources: [GUN_6, GUN_8, GUN_10, GUN_12]
+    contacts: [POLICE]
+
+  - id: X_GUN_OTHER
+    axis: 영업
+    when: {category: 판매 제한 품목, restricted: 총포·도검류}
+    verdict: 판정 불가
+    reason: 직접 만들거나 해외에서 들여오는 경우는 제조업·수입 허가가 따로 필요해 규칙표에 근거를 넣지 못했어요. 어떤 경우든 허가 없이 파는 건 안 돼요
+    sources: [GUN_6]
+    contacts: [POLICE]
 
   - id: X_TODO
     axis: 영업

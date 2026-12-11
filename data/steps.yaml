@@ -1016,6 +1016,14 @@ steps:
     how_sources: [IMPFOOD_RULE_B8_3, GG_IMP_B9_D4]
 
 
+  GUN_SALE_PERMIT:
+    title: 시·도경찰청장 총포·도검류 판매업 허가 받기
+    detail: 분사기·전자충격기·도검을 팔려면 판매소마다 판매소 소재지 시·도경찰청장의 허가를 받아요.
+    sources: [GUN_6]
+    scope: 가게
+    how: 판매소 소재지 시·도경찰청에 판매업 허가를 신청해요. 허가를 받아도 인터넷·노점 판매는 안 돼요.
+    how_sources: [GUN_6, GUN_8]
+
 docs:
   DOC_HYG_CERT: 위생교육 수료증
   DOC_HEALTH: 건강진단결과서
