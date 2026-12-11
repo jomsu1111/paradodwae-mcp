@@ -126,3 +126,22 @@ def test_store_error_falls_back(monkeypatch):
 @pytest.mark.parametrize("bad", ["12", "ABCDEFG", "가나다라마바"])
 def test_bad_code_shape(bad):
     assert "모양이 달라요" in sc.check_store(load(), code=bad)
+
+
+def test_falls_back_when_db_path_not_writable(tmp_path, monkeypatch):
+    """설정한 DB 경로에 쓸 수 없으면(읽기 전용 파일시스템) 다른 곳에 저장해 가게 코드가 나온다."""
+    import os
+    import stat
+
+    from paradodwae import store as st
+
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    os.chmod(ro, stat.S_IREAD | stat.S_IEXEC)
+    monkeypatch.setenv("PARADODWAE_DB", str(ro / "sub" / "store.db"))
+    monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path / "tmp"))
+    try:
+        code, _ = st.create_store([st.StoredItem("반찬", "조리식품", {}, (), ())], date(2026, 12, 11))
+        assert code and st.load_store(code, date(2026, 12, 11)).items[0].name == "반찬"
+    finally:
+        os.chmod(ro, stat.S_IRWXU)

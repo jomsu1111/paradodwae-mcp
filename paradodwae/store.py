@@ -139,11 +139,50 @@ def _db_path() -> Path:
     return Path(os.environ.get("PARADODWAE_DB", "").strip() or DEFAULT_DB)
 
 
+_MEMORY = "file:paradodwae_store?mode=memory&cache=shared"
+_chosen: dict[str, str] = {}  # 설정한 경로 → 실제로 쓰는 곳(쓸 수 없으면 다른 곳으로 옮긴다)
+_keeper: sqlite3.Connection | None = None  # 메모리 DB는 연결이 하나라도 열려 있어야 남는다
+
+
+def _open(target: str) -> sqlite3.Connection:
+    if target == _MEMORY:
+        return sqlite3.connect(target, timeout=5, uri=True, check_same_thread=False)
+    Path(target).parent.mkdir(parents=True, exist_ok=True)
+    return sqlite3.connect(target, timeout=5)
+
+
+def _target() -> str:
+    """DB를 둘 곳. 설정한 경로에 쓸 수 없으면(읽기 전용 파일시스템 등) /tmp, 그래도 안 되면 메모리로 옮긴다."""
+    global _keeper
+    want = str(_db_path())
+    if want in _chosen:
+        return _chosen[want]
+    import sys
+    import tempfile
+
+    for cand in (want, os.path.join(tempfile.gettempdir(), "paradodwae", "store.db"), _MEMORY):
+        try:
+            con = _open(cand)
+            with con:
+                con.execute("CREATE TABLE IF NOT EXISTS _probe(x INTEGER)")
+                con.execute("INSERT INTO _probe VALUES (1)")
+                con.execute("DELETE FROM _probe")
+            if cand == _MEMORY:
+                _keeper = con
+            else:
+                con.close()
+            if cand != want:
+                print(f"[paradodwae] DB 경로 {want}에 쓸 수 없어 {cand}를 씁니다", file=sys.stderr, flush=True)
+            _chosen[want] = cand
+            return cand
+        except (sqlite3.Error, OSError) as e:
+            print(f"[paradodwae] DB 후보 {cand} 실패: {e!r}", file=sys.stderr, flush=True)
+    raise StoreError()
+
+
 def _connect() -> sqlite3.Connection:
     try:
-        path = _db_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        con = sqlite3.connect(path, timeout=5)
+        con = _open(_target())
         con.execute(
             "CREATE TABLE IF NOT EXISTS stores(key TEXT PRIMARY KEY, created TEXT, baseline TEXT, checked_on TEXT, used_on TEXT)"
         )
