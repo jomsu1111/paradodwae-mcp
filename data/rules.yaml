@@ -1309,7 +1309,7 @@ rules:
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 의약품}
     verdict: 팔 수 없음
-    reason: 의약품은 약국 개설자만 약국 안에서 팔 수 있어요. 남은 약을 중고로 파는 것도 안 돼요
+    reason: 의약품은 약국 개설자만 약국 안에서 팔 수 있어요. 편의점의 안전상비의약품도 따로 등록한 판매자만 팔 수 있고, 남은 약을 중고로 파는 것도 안 돼요
     sources: [PHARM_44]
     contacts: [MOHW, MFDS]
 
@@ -1325,7 +1325,7 @@ rules:
     axis: 영업
     when: {category: 판매 제한 품목, restricted: 술, channel: [온라인몰, SNS, 중고거래 앱]}
     verdict: 팔 수 없음
-    reason: 술은 승인받은 전통주 제조자 등이 아니면 온라인·SNS·중고거래 앱으로 팔 수 없어요
+    reason: 술은 승인받은 전통주 제조자 등이 아니면 온라인·SNS·중고거래 앱으로 팔 수 없어요. 음식에 곁들여 배달하는 것 같은 예외는 주류 면허를 받은 영업자에게만 있어요
     sources: [LIQUOR_MAIL, LIQUOR_5]
     contacts: [NTS]
 
