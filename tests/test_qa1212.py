@@ -255,3 +255,22 @@ def test_round6_store_sentence_not_split():
 
     assert len(split_items("공유주방에서 만든 반찬, 쿠키를 스마트스토어로 팔래요")[0]) == 1
     assert len(split_items("마요, 케첩, 머스타드")[0]) == 3
+
+
+# 라운드 7(qa-1211/round7.md): '아직'은 부정이 이어질 때만, 기한 지시어·숫자 낱말
+ROUND7 = [
+    ("KC 마크 아직 선명해요 장난감 사입", "장난감", "어린이제품", "✅"),
+    ("KC 마크 없이 아직 팔고 있어요 장난감 사입", "장난감", "어린이제품", "❌"),
+    ("KC 인증 받지도 않았어요 장난감 사입", "장난감", "어린이제품", "❓"),
+    ("유통기한 지난 건 안 팔아요 이건 하루 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("유통기한 열흘 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+]
+
+
+@pytest.mark.parametrize("message,item,category,icon", ROUND7)
+def test_round7_sale(message, item, category, icon):
+    test_round5_sale(message, item, category, icon)
+
+
+def test_round7_english_dairy():
+    test_round1_allergens("soy milk, casein, ghee, yogurt, walnut", ["우유", "대두", "호두"], [])
