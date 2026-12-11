@@ -82,6 +82,8 @@ def parse_orders(text: str, today: date) -> tuple[int, int] | None:
     m = _COUNT.search(text) or re.fullmatch(r"(\d[\d,]*)", text)
     if not m:
         return None
+    if text[: m.start(1)].rstrip().endswith(("-", "−", "마이너스")):
+        return None  # 음수 횟수는 읽지 않는다
     count = int(m.group(1).replace(",", ""))
     y = _YEAR.search(text)
     if y:

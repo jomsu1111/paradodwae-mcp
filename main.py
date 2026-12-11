@@ -18,7 +18,7 @@ from paradodwae.pkglabel import make_product_label as _make_product_label
 from paradodwae import storecheck
 from paradodwae.ready import check_before_upload as _check_before_upload
 from paradodwae.label import make_label
-from paradodwae.safe import clean, guard
+from paradodwae.safe import clean, clean_name, guard
 from paradodwae.tables import load
 
 mcp = MCPServer(
@@ -31,13 +31,18 @@ mcp = MCPServer(
 )
 
 
+_NAME_FIELDS = {"item", "category", "product_name", "platform"}
+
+
 def _safe(fn):
     """들어온 글은 정제하고(clean), 나가는 결과는 한 번 더 거른다(guard). 사용자 글이 지시처럼 읽히지 않게."""
 
     @functools.wraps(fn)
     async def wrapper(*args, **kwargs):
         args = tuple(clean(a) if isinstance(a, str) else a for a in args)
-        kwargs = {k: clean(v) if isinstance(v, str) else v for k, v in kwargs.items()}
+        kwargs = {
+            k: (clean_name(v) if k in _NAME_FIELDS else clean(v)) if isinstance(v, str) else v for k, v in kwargs.items()
+        }
         return guard(await fn(*args, **kwargs))
 
     return wrapper
@@ -79,6 +84,7 @@ async def check_sale(
     wild: str = "",
     permit: str = "",
     opened: str = "",
+    expired: str = "",
     processing: str = "",
     workplace: str = "",
     buyer: str = "",

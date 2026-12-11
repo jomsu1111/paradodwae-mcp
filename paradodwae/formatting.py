@@ -274,9 +274,12 @@ def render(t: Tables, res: Result) -> str:
             if c.outcome:
                 body = _outcome_short(c.outcome)
             else:
-                body = "·".join(c.verdicts) + " 중 하나"
-                if c.depends:
-                    body += " — 다른 질문의 답에 따라 달라요"
+                if len(c.verdicts) == 1:  # 판정은 하나로 정해지고 할 일만 다른 답에 따라 갈린다
+                    body = c.verdicts[0] + (" — 다른 질문의 답에 따라 할 일이 달라요" if c.depends else "")
+                else:
+                    body = "·".join(c.verdicts) + " 중 하나"
+                    if c.depends:
+                        body += " — 다른 질문의 답에 따라 달라요"
             case_lines.append(f"- **{label}:** {body}")
         said = re.sub(rf"\s*/\s*{re.escape(first.label)}\s*:[^/]*", "", (p.message or p.name).strip())  # 못 알아들은 앞 답은 빼고 다시
         example = f'**다시 물을 때:** 원래 문장에 답을 붙여 주세요. 예: "{said} / {first.label}: {first.example_value}"'

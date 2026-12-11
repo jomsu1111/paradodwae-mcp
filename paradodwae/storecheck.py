@@ -40,7 +40,11 @@ def split_items(text: str) -> tuple[list[tuple[str, str, str]], int]:
     """(이름, 분류, 말) 줄들과 버린 줄 수. 입력 2,000자·줄 200자까지."""
     out: list[tuple[str, str, str]] = []
     dropped = 0
-    for raw in _as_text(text)[:MAX_INPUT].splitlines():
+    lines = _as_text(text)[:MAX_INPUT].splitlines()
+    filled = [l for l in lines if l.strip()]
+    if len(filled) == 1 and "|" not in filled[0] and "/" not in filled[0] and re.search(r"[,，、]", filled[0]):
+        lines = re.split(r"[,，、]", filled[0])  # "반찬, 고춧가루, 수제 비누"처럼 한 줄에 쉼표로 나열한 것은 물건 여러 개
+    for raw in lines:
         line = raw.strip().lstrip("-•*").strip()
         if not line:
             continue

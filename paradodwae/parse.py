@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 
@@ -84,10 +85,16 @@ def _token_hits(t: Tables, text: str, pairs: list[tuple[str, str]]) -> list[Hit]
     return hits
 
 
+@functools.lru_cache(maxsize=64)
+def _kept(low: str) -> tuple[int, ...]:
+    """띄어쓰기를 지운 문장의 글자마다 원문 위치(문장당 한 번만 만든다)."""
+    return tuple(i for i, ch in enumerate(low) if not ch.isspace())
+
+
 def _ends_word(text: str, end: int) -> bool:
     """띄어쓰기를 지운 위치 end(끝)가 원문에서 낱말 끝인지(뒤에 조사·어미만 붙었는지)."""
     low = (text or "").lower()
-    kept = [i for i, ch in enumerate(low) if not ch.isspace()]
+    kept = _kept(low)
     j = kept[end - 1] + 1
     suffix = []
     while j < len(low) and (low[j].isalnum()):
@@ -131,6 +138,21 @@ def _item_hits(t: Tables, text: str) -> tuple[list[Item], list[str], list[Hit]]:
     return [by_alias[h.key] for h in kept], partial, kept
 
 
+def _in_head(t: Tables, item: str, it: Item) -> bool:
+    """품목 별칭이 이름의 마지막 낱말(머리 명사)에 걸렸는지. 이름에 그 품목이 없으면(문장에서 찾음) 참."""
+    words = [w for w in re.split(r"\s+", (item or "").lower()) if w]
+    if len(words) < 2 or it.alias not in normalize(item):
+        return True
+    norm = normalize(item)
+    head_start = len(norm) - len(normalize(words[-1]))
+    i = norm.find(it.alias)
+    while i >= 0:  # "수제 비누"의 수제비누처럼 마지막 낱말까지 걸치면 머리 명사다
+        if i + len(it.alias) > head_start:
+            return True
+        i = norm.find(it.alias, i + 1)
+    return False
+
+
 def find_item(t: Tables, text: str) -> Item | None:
     items, _ = item_hits(t, text)
     if not items:
@@ -160,7 +182,7 @@ def _by_others(fact: Fact, norm: str, h: Hit) -> bool:
 
 
 OEM = "위탁 제조(OEM)"
-_WAS = re.compile(r"^[가-힣]{0,5}?(?:던|다가)")
+_WAS = re.compile(r"^[가-힣]{0,5}?(?:던|다가|[었았였]는데(?:이제|지금|요즘)|[었았였]지만(?:이제|지금|요즘))")
 _RESOLD = {"사입", "위탁판매", "내가 쓰던 물건"}
 _GAVE_UP = ("비싸서", "비싸", "려다", "려고했", "할까", "포기", "돈이없", "대신직접")
 def _drops(norm: str, h: Hit, k: Hit) -> bool:
@@ -187,7 +209,7 @@ def fact_values(t: Tables, fact: Fact, text: str) -> list[str]:
         hits = [h for h in _find(t, norm, weak) if not _by_others(fact, norm, h)]
     keys = {h.key for h in hits}
     if len(keys) > 1:  # "공유주방에서 만들던 반찬을 집에서": 하던 것(~던·~다가)은 버리고 바꾸려는 새 상태로 판정한다
-        now = [h for h in hits if not _WAS.match(norm[h.end : h.end + 8])]
+        now = [h for h in hits if not _WAS.match(norm[h.end : h.end + 10])]
         if now and len({h.key for h in now}) < len(keys):
             hits, keys = now, {h.key for h in now}
     brand = any(normalize(a) in norm for a in fact.weak.get(OEM, ()))
@@ -210,11 +232,17 @@ def labeled_answers(t: Tables, message: str) -> tuple[dict[str, str], str]:
         m = re.match(r"^\s*([^:：]{1,20}?)\s*[:：]\s*(.+?)\s*$", seg)
         fact = by_label.get(normalize(m.group(1))) if m else None
         if fact is None:
+            # 되물음에 짧게 한 답("… / 집이요"): 첫 조각(원래 문장)이 아니고 조각 전체가 짧은 답일 때만
+            shorts = [(f.name, v) for f in t.facts.values() if rest and (v := short_value(f, seg))] if not m else []
+            if len(shorts) == 1:
+                found[shorts[0][0]] = shorts[0][1]
+                continue
             rest.append(seg)
             continue
         raw = normalize(m.group(2))
         exact = [v for v in fact.values if normalize(v) == raw]
-        vals = exact or fact_values(t, fact, m.group(2)) or _loose_value(fact, raw, m.group(2))
+        sv = short_value(fact, m.group(2))
+        vals = exact or ([sv] if sv else []) or fact_values(t, fact, m.group(2)) or _loose_value(fact, raw, m.group(2))
         if vals:
             found[fact.name] = _combine(fact, vals)
         else:  # 못 읽은 답은 값만 남긴다(칸 이름 "산 주인 허락"을 '허락 받음'으로 읽지 않게)
@@ -244,13 +272,26 @@ def _loose_value(fact: Fact, raw: str, raw_text: str = "") -> list[str]:
     return hit if len(hit) == 1 else []
 
 
+_SHORT_END = re.compile(r"(?:에서요|에서|이에요|예요|이요|요|입니다|이다|임|[.!~ ])*$")
+
+
+def short_value(fact: Fact, text: str) -> str | None:
+    """조각 전체가 짧은 답("집이요", "가게")이면 그 값."""
+    raw = _SHORT_END.sub("", normalize(text))
+    for v, words in fact.short.items():
+        if raw in words:
+            return v
+    return None
+
+
 def _param_values(t: Tables, fact: Fact, value: str) -> list[str]:
     value = (value or "").strip()
     if not value:
         return []
     if value in fact.values:
         return [value]
-    return fact_values(t, fact, value)
+    sv = short_value(fact, value)
+    return [sv] if sv else fact_values(t, fact, value)
 
 
 def _combine(fact: Fact, values: list[str]) -> str | None:
@@ -298,8 +339,9 @@ def find_certs(t: Tables, text: str) -> list[str]:
 
 
 def find_claims(t: Tables, text: str, certs: tuple[str, ...], category: str | None) -> tuple[Wording, ...]:
-    """그 분류에서 금지된 표현만 찾는다(같은 "치료"도 식품·화장품 근거가 다르다)."""
-    norm = normalize(text)
+    """그 분류에서 금지된 표현만 찾는다(같은 "치료"도 식품·화장품 근거가 다르다).
+    "면.역.력"·"유·기·농"처럼 글자 사이에 점을 찍어 피하는 꼴도 잡는다(99.9%의 점은 숫자 사이라 둔다)."""
+    norm = re.sub(r"(?<=[가-힣a-z])[.·ㆍ•‧_*~-]+(?=[가-힣a-z])", "", normalize(text))
     if category:
         table = [w for w in t.wording if category in w.categories]
     else:  # 분류를 모르면 표현마다 표의 첫 줄로 본다
@@ -347,6 +389,10 @@ def parse(
         cat = it.category
         if it.trap:
             notes.append(it.note)
+    elif it.trap == "고정" and item and not _in_head(t, item, it):
+        # "콘택트렌즈 케이스"·"담배 케이스": 함정 품목이 앞 낱말(꾸미는 말)일 뿐이면 에이전트 분류를 따른다
+        cat = agent_cat
+        notes.append(f"'{item.strip()}'에서 " + particle(it.alias, "은", "는") + f" 꾸미는 말로 보고 {agent_cat} 분류로 봤어요. " + particle(it.alias, "을", "를") + " 파는 거라면 다시 알려 주세요")
     elif it.trap == "고정":
         cat = it.category
         notes.append(f"{it.note}. 그래서 {agent_cat} 대신 {it.category} 분류로 봤어요")
@@ -367,10 +413,18 @@ def parse(
     # 에이전트가 준 물건 이름을 지운 문장도 읽는다("산에서 고사리 뜯어서" → 산에서뜯어서).
     # 이름 안의 사실("블루투스 이어폰", "화장품 샘플")을 잃지 않게 두 문장 결과를 합친다.
     joined = masked.replace(normalize(item), "") if normalize(item) else masked
+    segs = [s for s in message_rest.split("/") if s.strip()]
     for fname in t.fact_order:
         fact = t.facts[fname]
         from_msg = fact_values(t, fact, masked)
         from_msg += [v for v in fact_values(t, fact, joined) if v not in from_msg]
+        # "… / 집 주방이요 / 아 아니다 공유주방이요": 이어 붙인 답끼리 엇갈리면 뒤에 한 답(번복)이 앞선다
+        if len(from_msg) > 1 and len(segs) > 1:
+            for seg in reversed(segs[1:]):
+                later = fact_values(t, fact, mask_items(t, seg))
+                if later:
+                    from_msg = later + [v for v in from_msg if v not in later]
+                    break
         from_param = _param_values(t, fact, _as_text(fields.get(fname)))
         if fields.get(fname) and not from_param:
             notes.append(particle(f"{fact.label} '{_as_text(fields.get(fname))}'", "은", "는") + " 알아듣지 못해 뺐어요")

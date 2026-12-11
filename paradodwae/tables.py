@@ -54,6 +54,8 @@ class Fact:
     weak_cues: dict[str, tuple[str, ...]] = field(default_factory=dict)  # 약한 별칭이 힘을 얻으려면 문장에 함께 있어야 하는 말(하나라도)
     # 값 → 그 값이면 의미가 없어 버리는 다른 사실("공장에 맡겨 만든"의 '어디서 만드나'는 판매자가 만드는 곳이 아니다)
     drops: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # 값 → 되물음에 짧게 한 답("집", "가게"). 답 조각·칸 값 전체가 이 말(+조사)일 때만 쓴다(문장 속 "집"은 보지 않는다)
+    short: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def shown(self, value: str) -> str:
         return f"{self.label} {value}" if self.show_label and not value.startswith(self.label) else value
@@ -243,6 +245,7 @@ def _load() -> Tables:
             dropped_if_later={k: _tuple(v) for k, v in (spec.get("dropped_if_later") or {}).items()},
             weak={k: _tuple(v) for k, v in (spec.get("weak") or {}).items()},
             weak_cues={k: _tuple(v) for k, v in (spec.get("weak_cues") or {}).items()},
+            short={k: _tuple(v) for k, v in (spec.get("short") or {}).items()},
             drops={k: _tuple(v) for k, v in (spec.get("drops") or {}).items()},
         )
 

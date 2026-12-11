@@ -29,7 +29,7 @@ MAX_ITEMS = 10
 MAX_STORES = 2000
 TTL_DAYS = 30
 KEEP_MAX_DAYS = 400  # 다시 해야 할 기한이 있는 가게를 더 두는 한도(오늘부터)
-MISS_LIMIT = 30
+MISS_LIMIT = 120  # 10분에 틀린 코드 120번. 잠금이 모든 사용자에게 걸리므로 여러 사람이 가끔 잘못 쳐도 닿지 않게 넉넉히(코드 6자는 추측 공간이 8억 개 남짓)
 MISS_WINDOW = 600.0  # 초
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "var" / "store.db"
 

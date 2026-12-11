@@ -51,11 +51,15 @@ def _strip(text: str) -> str:
     return s
 
 
+MAX_INPUT = 4000  # 한 칸 글자 상한. 아주 긴 글 하나가 서버 전체를 붙잡지 않게(판매 질문은 이보다 훨씬 짧다)
+_NAME_JUNK = re.compile(r"[\[\]()<>#*`|]")
+
+
 def clean(text: str) -> str:
     """도구에 들어온 사용자 글을 정제한다. 사실을 담은 낱말은 그대로 둔다."""
     if not text:
         return text
-    s = _LINE_MARK.sub("", _strip(text))
+    s = _LINE_MARK.sub("", _strip(text[:MAX_INPUT]))
     s = "\n".join(_SPACES.sub(" ", line).strip() for line in s.split("\n"))
     return s.strip()
 
@@ -68,3 +72,10 @@ def guard(out: str) -> str:
     for pat in (_TOKEN, _TAG, _ROLE, *_INJECT):
         s = pat.sub("", s)
     return s
+
+
+def clean_name(text: str) -> str:
+    """이름 칸(물건 이름·제품명·분류)은 한 줄로 접고 마크다운·태그 기호를 지운다(출력에 가짜 판정 줄이 생기지 않게)."""
+    if not text:
+        return text
+    return " ".join(_NAME_JUNK.sub(" ", clean(text)).split())[:100]

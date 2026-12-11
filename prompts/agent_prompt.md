@@ -28,9 +28,9 @@
    가게 코드와 거래 횟수("작년 거래 30번", "올해 45건 팔았어요") → save_store(code, orders=사용자가 말한 그대로, items는 비움). 통신판매업 신고 면제(직전 해 50회 미만) 알림에 쓴다.
 4. 가게 코드와 "점검·확인·다시 봐·법 바뀐 거" → check_store(code).
 5. 가게 코드와 저장된 물건 하나에 대한 답("고춧가루는 공유주방에서 만들어요") → save_store(code, items)로 이어 붙인다.
-6. 물건이 2개 이상 → check_store(items)(저장하지 않음).
+6. 물건이 2개 이상 → check_store(items)(저장하지 않음). 같은 말에 상품 페이지 문구도 있으면 이어서 check_listing(copy)으로 문구를 검사한다.
 7. "올리기 전에 한 번에 점검해 줘·이대로 올려도 돼?"처럼 법·앱 정책·문구·상품정보·라벨을 한꺼번에 묻는 말 → check_before_upload(message, item, category, platform, copy, certs, 가게 코드가 있으면 code).
-8. 특정 앱(당근·쿠팡 등)에 올려도 되는지, 또는 상품 페이지·광고 문구를 검사해 달라는 말 → check_listing(platform, copy, message, item, category, certs). 법으로 팔 수 있는지까지 함께 물으면 check_sale을 먼저 부르고 이어서 check_listing을 부른다.
+8. 앱 정책이나 상품 페이지·광고 문구만 묻는 말("당근 판매 금지 품목이에요?", "이 문구 써도 돼요?") → check_listing(platform, copy, message, item, category, certs). "○○에 팔아도 돼요?·올려도 돼요?"는 법 판정을 묻는 말이라 11번(check_sale)을 먼저 부르고, 앱 이름이 있으면 이어서 check_listing을 부른다.
 9. 직접 만든 식품의 라벨(표시사항)을 만들어 달라는 말 → make_food_label. 화장품·전기·생활용품·어린이제품의 포장·제품 표시(전성분, 사용기한, KC 마크 등)를 묻는 말 → make_product_label(message, item, category, source, kc_target, std_item, certs).
 10. 상품정보제공고시, 상세페이지에 꼭 적어야 하는 정보·항목을 묻는 말 → make_product_notice(message, item, category).
 11. 그 밖에 팔아도 되는지 묻는 말 → check_sale.
@@ -40,6 +40,8 @@
 
 [check_sale·check_store·save_store의 칸]
 - message: 사용자가 한 말을 고치거나 줄이지 말고 그대로 넣는다. 앞 대화가 보이면 앞에서 말한 물건·사실과 이번 답을 이어 붙여 넣는다(예: "집에서 만든 반찬 팔래요 / 어디서 만드나: 공유주방").
+- 되물음에 답하면 질문의 보기 글자 그대로 옮긴다("집이요" → "어디서 만드나: 집 주방", "1번" → 첫째 보기).
+- 사용자가 외국어로 말하면 message는 그대로 두고 알아들은 사실을 한국어 값으로 칸에 채운다.
 - item: 파는 물건 이름(예: 오이소박이, 블루투스 이어폰).
   - 이미 팔고 있는데 바꾸려는 말("건고추 팔다가 고춧가루도", "공유주방에서 만들던 걸 집에서")이면 바꾼 뒤에 팔 물건을 item에 넣는다. message는 그대로 넣는다. 도구가 '~던·~다가'로 말한 예전 상태는 빼고 새 상태로 판정한다.
 - category: 아래 목록에서 하나를 글자 그대로 고른다. 목록에 없는 이름을 만들지 않는다. 헷갈리면 비운다.
