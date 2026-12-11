@@ -263,6 +263,11 @@ def decide_facts(t: Tables, category: str, known: dict[str, str], wording: tuple
     banned = _banned_anyway(t, category, known, missing, outcomes)
     if banned:
         return _decided(t, known, relevant, outcomes, banned)
+    if {oc.verdict for oc in outcomes.values()} == {"팔 수 있음"}:
+        # 어느 답이든 팔 수 있음이면 묻지 않는다. 근거만 갈리는 규칙들은 '경우에 따라'로 함께 보인다
+        order = {r.id: i for i, r in enumerate(t.rules)}
+        first = min((oc.deciding for oc in outcomes.values()), key=lambda r: order.get(r.id, len(order)))
+        return _decided(t, known, relevant, outcomes, first)
 
     deciding = _deciding_facts(missing, outcomes)
     first_ask = deciding[0]

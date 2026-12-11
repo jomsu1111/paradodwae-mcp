@@ -200,3 +200,19 @@ def test_qa4_regressions(msg, item, cat, head, not_in):
     assert head in out.splitlines()[0]
     if not_in:
         assert not_in not in understood
+
+
+def test_no_question_when_every_answer_is_allowed():
+    """KC 있음·없음 어느 답이든 '팔 수 있음'이면 묻지 않고 바로 판정한다(쓰던 아이폰 한 번 처분)."""
+    from paradodwae import check_sale
+
+    out = check_sale("아이폰을 번개장터에서 팔려고 / 어디서 얻나: 내가 쓰던 물건 / 한번만 팔거야", item="아이폰", category="전기·생활용품")
+    assert out.startswith("### ✅ 판정: 팔 수 있음") and "**질문**" not in out
+
+
+def test_earphone_found_from_sentence_alone():
+    """분류 없이 문장만 와도 이어폰을 찾아 기획서 시나리오 4와 같은 판정을 낸다."""
+    from paradodwae import check_sale
+
+    out = check_sale("아마존에서 직구한 블루투스 이어폰 쓰려고 샀는데 몇 달 전에 받았어요. 당근에 팔아도 돼요?")
+    assert out.startswith("### ❌ 판정: 팔 수 없음") and "전파 인증 면제" in out

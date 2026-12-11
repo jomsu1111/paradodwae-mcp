@@ -176,3 +176,13 @@ KF94 마스크,QUASI,보건용 마스크,판매 제한 품목,restricted=의약�
 살균제,BIOCIDE,살균제,생활화학제품,chem_kind=살생물제품,고정,살균·살충처럼 해로운 생물을 없애는 게 주된 목적이면 살생물제품이에요
 살충제,BIOCIDE,살충제,생활화학제품,chem_kind=살생물제품,고정,살균·살충처럼 해로운 생물을 없애는 게 주된 목적이면 살생물제품이에요
 모기향,BIOCIDE,모기향,생활화학제품,chem_kind=살생물제품,고정,살균·살충처럼 해로운 생물을 없애는 게 주된 목적이면 살생물제품이에요
+블루투스이어폰,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+무선이어폰,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+에어팟,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+블루투스헤드폰,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+무선헤드폰,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+블루투스헤드셋,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+무선헤드셋,EARPHONE_W,무선 이어폰,전기·생활용품,wireless=있음,,
+이어폰,EARPHONE,이어폰,전기·생활용품,,,
+헤드폰,EARPHONE,이어폰,전기·생활용품,,,
+헤드셋,EARPHONE,이어폰,전기·생활용품,,,
