@@ -274,3 +274,17 @@ def test_round7_sale(message, item, category, icon):
 
 def test_round7_english_dairy():
     test_round1_allergens("soy milk, casein, ghee, yogurt, walnut", ["우유", "대두", "호두"], [])
+
+
+# 라운드 8(qa-1211/round8.md)
+ROUND8 = [
+    ("유통기한 지난 건 폐기해요 이건 이미 지났어요 사입 과자", "과자", "가공식품 유통", "❔"),
+    ("이건 만료까지 한 달 남았어요 사입 과자", "과자", "가공식품 유통", "✅"),
+    ("KC 없이 가리지 않고 팔아요 장난감 사입", "장난감", "어린이제품", "❌"),
+    ("KC 마크 잊지 않고 받았어요 장난감 사입", "장난감", "어린이제품", "✅"),
+]
+
+
+@pytest.mark.parametrize("message,item,category,icon", ROUND8)
+def test_round8_sale(message, item, category, icon):
+    test_round5_sale(message, item, category, icon)
